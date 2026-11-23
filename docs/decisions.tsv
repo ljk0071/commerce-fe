@@ -4,3 +4,5 @@ ts	phase	decision	why	evidence	result
 2026-11-24T02:33:00+09:00	contract	장바구니는 PUT으로 수량 지정, 주문과 결제는 Idempotency-Key 필수	재시도와 더블 클릭에도 결과가 하나로 수렴해야 함	contract/openapi.yaml createOrder	open
 2026-11-24T02:33:00+09:00	contract	주문 버튼은 allowedActions 배열로만 그림	상태 전이 규칙을 백엔드 한 곳에 둠	contract/openapi.yaml Order.allowedActions	open
 2026-11-24T02:33:00+09:00	scope	요청된 chrome-extensions 스킬 대신 modern-web-guidance 스킬을 씀	chrome-extensions는 Manifest V3 확장 프로그램용이라 Next.js 웹앱에 적용할 규칙이 없음	modern-web-guidance/1.0.2/skills/chrome-extensions/SKILL.md	decided
+2026-11-24T03:25:00+09:00	merge	spec/tla-planning 브랜치를 feat/frontend에 병합	TLA+ 명세, 기획 문서, 백엔드 가이드를 앱과 한 브랜치에 모음	scripts/verify-specs.sh	TLC 3개 cfg 통과
+2026-11-24T03:25:00+09:00	contract	에이전트가 제안한 계약 수정은 보류	계약은 백엔드 담당자와 공유하므로 사용자 확인 뒤 반영	docs/decisions.tsv	open
