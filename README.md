@@ -1,0 +1,93 @@
+# commerce-fe
+
+모아 상점의 Next.js 프론트엔드다. 백엔드는 따로 만든다. 이 저장소에는 앱, 백엔드 개발자가 참고할 API 계약과 목 서버, 기획 문서, TLA+ 명세가 있다.
+
+- API 계약: [contract/openapi.yaml](contract/openapi.yaml)
+- 구조와 상태 기계: [docs/architecture.md](docs/architecture.md)
+- E2E 테스트 목록: [docs/e2e-tests.md](docs/e2e-tests.md)
+
+## 준비
+
+Node 26 이상과 npm이 필요하다. 목 서버는 Node가 TypeScript를 직접 실행하는 기능을 쓴다.
+
+```bash
+npm install
+```
+
+## 프론트엔드와 목 서버 실행
+
+두 프로세스를 한 번에 띄운다. Ctrl+C를 누르면 둘 다 멈춘다.
+
+```bash
+npm run dev:all
+```
+
+- 앱: http://localhost:3000
+- 목 서버: http://localhost:8080 (`/api/v1/...`)
+- 데모 계정: `demo@example.com` / `demo1234!`
+
+따로 띄우려면 터미널 두 개에서 `npm run mock`과 `npm run dev`를 실행한다.
+
+목 서버는 메모리에만 데이터를 둔다. 다시 띄우면 처음 상태로 돌아간다. 다음 환경 변수로 동작을 바꾼다.
+
+| 변수 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `PORT` | `8080` | 목 서버 포트 |
+| `MOCK_LATENCY_MS` | `0` | `/api/v1` 요청마다 기다리는 시간. 로딩 상태를 볼 때 쓴다 |
+| `MOCK_FAIL_RATE` | `0` | 0에서 1 사이 비율로 `/api/v1` 요청에 500 INTERNAL_ERROR를 준다. 오류 상태를 볼 때 쓴다 |
+| `MOCK_PUBLIC_URL` | `http://localhost:<PORT>` | 상품 이미지 URL의 앞부분 |
+| `MOCK_QUIET` | 없음 | `1`이면 요청 로그를 찍지 않는다 |
+
+예를 들어 느리고 가끔 실패하는 백엔드를 흉내 내려면 다음처럼 실행한다.
+
+```bash
+MOCK_LATENCY_MS=800 MOCK_FAIL_RATE=0.2 npm run mock
+```
+
+## 실제 백엔드에 연결
+
+브라우저는 백엔드를 직접 부르지 않는다. Next.js 서버만 백엔드를 부르므로 백엔드에 CORS 설정이 필요 없다.
+
+1. 백엔드를 띄운다. 기본 주소는 `http://localhost:8080`이다.
+2. 주소가 다르면 `API_BASE_URL`로 알려 준다.
+
+```bash
+API_BASE_URL=http://localhost:9090 npm run dev
+```
+
+상품 이미지가 백엔드와 다른 호스트에 있으면 `IMAGE_ORIGINS`에 쉼표로 구분한 origin을 넣고 다시 빌드한다. 기본값은 `API_BASE_URL`의 origin이다.
+
+```bash
+IMAGE_ORIGINS=https://cdn.example.com API_BASE_URL=https://api.example.com npm run build
+```
+
+실제 백엔드로 E2E 테스트를 돌릴 수도 있다. `API_BASE_URL`을 주면 목 서버를 띄우지 않는다.
+
+```bash
+API_BASE_URL=http://localhost:8080 npm run test:e2e
+```
+
+테스트는 사용자를 새로 가입시키고 재고가 있는 상품을 API로 찾는다. OUT_OF_STOCK 테스트에는 재고가 `maxPerOrder`보다 적은 상품이 하나 이상 있어야 한다.
+
+## 스크립트
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `npm run dev` | Next.js 개발 서버 (포트 3000) |
+| `npm run mock` | 목 서버 (포트 8080) |
+| `npm run dev:all` | 목 서버와 개발 서버를 함께 실행 |
+| `npm run build` | 프로덕션 빌드 |
+| `npm run start` | 프로덕션 서버 |
+| `npm run typecheck` | 라우트 타입을 만든 뒤 `tsc --noEmit` |
+| `npm run lint` | ESLint (Next.js 규칙, React Hooks 규칙 포함) |
+| `npm test` | Vitest 단위 테스트 (피드 상태 기계, 목 서버, API 경계) |
+| `npm run test:e2e` | Playwright E2E와 axe 접근성 검사. `API_BASE_URL`을 따른다 |
+| `npm run gen:api` | `contract/openapi.yaml`에서 `src/lib/api/schema.ts` 타입을 만든다 |
+| `npm run lint:api` | Redocly로 계약 파일을 검사한다 |
+| `npm run doctor` | react-doctor 검사 ([결과](docs/react-doctor.md)) |
+| `npm run verify:spec` | TLA+ 명세 검사 (`scripts/verify-specs.sh`) |
+| `npm run check` | typecheck, lint, test, build, doctor를 차례로 실행 |
+
+계약 파일을 바꾸면 `npm run gen:api`를 실행하고 생성된 `schema.ts`를 함께 커밋한다.
+
+문서용 스크린숏은 `UPDATE_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts`로 다시 만든다. 결과는 `docs/screenshots/`에 저장된다.
