@@ -1,3 +1,4 @@
+import type { UiPage } from "@/lib/paging";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -18,3 +19,10 @@ export type OrderStatus = Schemas["OrderStatus"];
 export type OrderSummary = Schemas["OrderSummary"];
 export type Order = Schemas["Order"];
 export type OrderAction = Order["allowedActions"][number];
+
+export interface ProductQuery {
+  category: string | undefined;
+  q: string | undefined;
+  sort: ProductSort;
+  page: UiPage;
+}

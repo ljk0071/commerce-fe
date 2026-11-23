@@ -1,0 +1,50 @@
+.pagination ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page,
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.5rem;
+  min-inline-size: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.page:hover,
+.step:hover {
+  border-color: var(--control-line);
+  color: var(--text);
+}
+
+.page[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.gap {
+  color: var(--text-muted);
+  padding-inline: 0.25rem;
+}
+
+@media (forced-colors: active) {
+  .page[aria-current="page"] {
+    border-width: 3px;
+  }
+}
