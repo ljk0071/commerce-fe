@@ -280,7 +280,7 @@ paths:
       summary: 결제 확정
       description: |
         결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
-        같은 Idempotency-Key를 다른 method로 보내면 422 IDEMPOTENCY_KEY_REUSED.
+        같은 Idempotency-Key를 다른 method나 다른 주문으로 보내거나 createOrder에 쓴 키로 보내면 422 IDEMPOTENCY_KEY_REUSED.
         실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
       security: [{ bearerAuth: [] }]
       parameters:
