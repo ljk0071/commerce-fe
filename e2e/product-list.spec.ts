@@ -30,6 +30,18 @@ test.describe("desktop product list", () => {
     expect(secondPage.length).toBeGreaterThan(0);
     expect(secondPage.filter((id) => firstPage.includes(id))).toEqual([]);
   });
+
+  test("desktop: an unknown category and a page past the end show an empty list", async ({ page }) => {
+    await page.goto("/?category=no-such-category");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("없는 카테고리");
+    await expect(page.getByText("상품 0개")).toBeVisible();
+    await expect(page.getByText("조건에 맞는 상품이 없습니다.")).toBeVisible();
+
+    await page.goto("/?page=999");
+    await expect(page.getByText("이 페이지에는 상품이 없습니다.")).toBeVisible();
+    await page.getByRole("link", { name: "첫 페이지로 가기" }).click();
+    await expect(cards(page).first()).toBeVisible();
+  });
 });
 
 test.describe("mobile product list", () => {

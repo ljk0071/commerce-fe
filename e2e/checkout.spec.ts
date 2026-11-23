@@ -5,6 +5,7 @@ import {
   createUser,
   DESKTOP,
   findProduct,
+  getCartViaApi,
   orderCount,
   putInCart,
   signIn,
@@ -106,18 +107,65 @@ test("checkout: keyboard-only path from cart to a placed order", async ({ page, 
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
 });
 
+const won = (amount: number) => `${new Intl.NumberFormat("ko-KR").format(amount)}원`;
+
+test("cart: the free-shipping hint uses Cart.freeShippingThreshold", async ({ page, context, request }) => {
+  const user = await createUser(request);
+  await signIn(context, user);
+  const { freeShippingThreshold } = await getCartViaApi(request, user);
+  const product = await findProduct(request, (item) => item.stockQuantity >= 20 && item.price.amount < freeShippingThreshold.amount);
+  await putInCart(request, user, product.id, 1);
+  const { subtotal } = await getCartViaApi(request, user);
+
+  await page.goto("/cart");
+
+  await expect(page.getByRole("region", { name: "결제 예정 금액" })).toContainText(
+    `${won(freeShippingThreshold.amount)} 이상 무료 배송까지 ${won(freeShippingThreshold.amount - subtotal.amount)} 남았습니다.`,
+  );
+});
+
 test.describe.serial("stock limits", () => {
-  test("cart: quantity above stock shows the OUT_OF_STOCK message", async ({ page, context, request }) => {
+  test("cart: the + button stops at maxQuantity when stock is below maxPerOrder", async ({ page, context, request }) => {
     const user = await createUser(request);
     await signIn(context, user);
     const product = await findProduct(request, (item) => item.stockQuantity >= 1 && item.stockQuantity < item.maxPerOrder);
     await putInCart(request, user, product.id, product.stockQuantity);
 
     await page.goto("/cart");
-    await page.getByRole("button", { name: `${product.name} 수량 늘리기` }).click();
+    const line = page.getByRole("main").getByRole("article");
+    const more = page.getByRole("button", { name: `${product.name} 수량 늘리기` });
+    await expect(more).toHaveAttribute("aria-disabled", "true");
+    await expect(more).toHaveAccessibleDescription(`최대 ${product.stockQuantity}개까지 담을 수 있습니다.`);
+    await more.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(line).toContainText(`수량 ${product.stockQuantity}개`);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  });
+
+  test("cart: stock taken after the cart loaded shows OUT_OF_STOCK and the new limit", async ({ page, context, request }) => {
+    const product = await findProduct(
+      request,
+      (item) => item.stockQuantity >= 2 && item.maxPerOrder >= 2 && item.stockQuantity - 1 <= item.maxPerOrder,
+    );
+    const buyer = await createUser(request);
+    const rival = await createUser(request);
+    await signIn(context, buyer);
+    await putInCart(request, buyer, product.id, 1);
+
+    await page.goto("/cart");
+    const more = page.getByRole("button", { name: `${product.name} 수량 늘리기` });
+    await expect(more).not.toHaveAttribute("aria-disabled");
+    await putInCart(request, rival, product.id, product.stockQuantity - 1);
+    const rivalOrder = await createOrderViaApi(request, rival);
+    await more.click();
 
     await expect(page.getByRole("main").getByRole("alert")).toContainText("재고");
-    await expect(page.getByRole("main").getByRole("article")).toContainText(`수량 ${product.stockQuantity}개`);
+    await expect(page.getByRole("main").getByRole("article")).toContainText("수량 1개");
+    await expect(more).toHaveAttribute("aria-disabled", "true");
+    await expect(more).toHaveAccessibleDescription("최대 1개까지 담을 수 있습니다.");
+
+    await cancelOrderViaApi(request, rival, rivalOrder);
   });
 
   test("checkout: ordering more than the remaining stock shows the OUT_OF_STOCK message", async ({

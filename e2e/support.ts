@@ -30,6 +30,7 @@ export async function signIn(context: BrowserContext, user: TestUser) {
 interface ProductDetail {
   id: number;
   name: string;
+  price: { amount: number };
   stockQuantity: number;
   maxPerOrder: number;
 }
@@ -57,6 +58,12 @@ export async function putInCart(request: APIRequestContext, user: TestUser, prod
     data: { quantity },
   });
   expect(response.status()).toBe(200);
+}
+
+export async function getCartViaApi(request: APIRequestContext, user: TestUser) {
+  const response = await request.get(api("/cart"), { headers: { Authorization: `Bearer ${user.token}` } });
+  expect(response.status()).toBe(200);
+  return (await response.json()) as { subtotal: { amount: number }; freeShippingThreshold: { amount: number } };
 }
 
 export async function createOrderViaApi(request: APIRequestContext, user: TestUser): Promise<number> {
