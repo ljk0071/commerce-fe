@@ -14,6 +14,7 @@ import styles from "./page.module.css";
 function headingFor(query: ProductQuery, categories: Category[]) {
   const category = categories.find((item) => item.slug === query.category);
   if (query.q) return `‘${query.q}’ 검색 결과`;
+  if (query.category && !category) return "없는 카테고리";
   return category ? category.name : "전체 상품";
 }
 
