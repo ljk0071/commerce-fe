@@ -252,9 +252,10 @@ export function createApp(options: AppOptions = {}) {
         lineTotal: won(p.price * quantity),
         stockStatus: stockStatus(p.stockQuantity),
         maxPerOrder: p.maxPerOrder,
+        maxQuantity: Math.min(p.stockQuantity, p.maxPerOrder),
       };
     });
-    return { items, itemCount: items.reduce((sum, item) => sum + item.quantity, 0), ...totals(items) };
+    return { items, itemCount: items.reduce((sum, item) => sum + item.quantity, 0), ...totals(items), freeShippingThreshold: won(FREE_SHIPPING_FROM) };
   }
 
   function issueToken(user: User, at: Date): Schemas['AuthResponse'] {

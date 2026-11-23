@@ -199,7 +199,7 @@ describe('cart', () => {
     const twice = await putItem(token, cheap.id, 2);
     expect(twice.body).toEqual(once.body);
     expect(twice.body).toMatchObject({ itemCount: 2, subtotal: { amount: 19_800 }, shippingFee: { amount: 3_000 }, total: { amount: 22_800, currency: 'KRW' } });
-    expect(twice.body.items[0]).toMatchObject({ productId: cheap.id, quantity: 2, unitPrice: { amount: 9_900 }, lineTotal: { amount: 19_800 }, stockStatus: 'IN_STOCK' });
+    expect(twice.body.items[0]).toMatchObject({ productId: cheap.id, quantity: 2, unitPrice: { amount: 9_900 }, lineTotal: { amount: 19_800 }, stockStatus: 'IN_STOCK', maxQuantity: cheap.maxPerOrder });
 
     await putItem(token, pricey.id, 1);
     const updated = await putItem(token, cheap.id, 1);
@@ -215,8 +215,21 @@ describe('cart', () => {
       itemCount: 0,
       subtotal: { amount: 0, currency: 'KRW' },
       shippingFee: { amount: 0, currency: 'KRW' },
+      freeShippingThreshold: { amount: 50_000, currency: 'KRW' },
       total: { amount: 0, currency: 'KRW' },
     });
+  });
+
+  it('caps maxQuantity at the current stock and drops it when another order takes the stock', async () => {
+    const { login, signup, putItem, order } = await start();
+    const demo = await login();
+    const rival = await signup('rival@example.com');
+    const mine = await putItem(demo, limited.id, 1);
+    expect(mine.body.items[0]).toMatchObject({ productId: limited.id, maxPerOrder: 5, maxQuantity: 1 });
+    await putItem(rival, limited.id, 1);
+    expect((await order(rival)).status).toBe(201);
+    const after = await putItem(demo, cheap.id, 1);
+    expect(after.body.items.find((i: { productId: number }) => i.productId === limited.id)).toMatchObject({ quantity: 1, maxQuantity: 0, stockStatus: 'SOLD_OUT' });
   });
 
   it('refuses unknown products, quantities over maxPerOrder and quantities over stock', async () => {

@@ -84,6 +84,7 @@ export interface paths {
          * @description 데스크톱 페이지네이션과 모바일 무한 스크롤이 같은 엔드포인트를 쓴다.
          *     모바일은 page=0,1,2… 순서로 이어 붙이고, 데스크톱은 원하는 page를 바로 요청한다.
          *     같은 조건이면 정렬 결과가 결정적이어야 한다(동점이면 id 내림차순으로 정렬).
+         *     마지막 페이지를 넘는 page를 요청하면 content는 빈 배열이고 page 메타데이터는 그대로 준다(200).
          */
         get: operations["listProducts"];
         put?: never;
@@ -211,6 +212,7 @@ export interface paths {
         /**
          * 결제 확정
          * @description 결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
+         *     같은 Idempotency-Key를 다른 method로 보내면 422 IDEMPOTENCY_KEY_REUSED.
          *     실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
          */
         post: operations["payOrder"];
@@ -345,6 +347,8 @@ export interface components {
             lineTotal: components["schemas"]["Money"];
             stockStatus: components["schemas"]["StockStatus"];
             maxPerOrder: number;
+            /** @description 지금 지정할 수 있는 최대 수량. min(현재 재고, maxPerOrder). 0이면 품절이다. */
+            maxQuantity: number;
         };
         Cart: {
             /** @description 담은 순서대로 */
@@ -352,8 +356,10 @@ export interface components {
             /** @description 수량 합계 */
             itemCount: number;
             subtotal: components["schemas"]["Money"];
-            /** @description subtotal 50,000원 이상이면 0, 아니면 3,000원. 빈 장바구니는 0 */
+            /** @description subtotal이 freeShippingThreshold 이상이면 0, 아니면 3,000원. 빈 장바구니는 0 */
             shippingFee: components["schemas"]["Money"];
+            /** @description 무료 배송 기준 금액 (현재 50,000원). 프론트엔드는 이 값으로 안내 문구를 만든다. */
+            freeShippingThreshold: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
         };
         SetCartItemRequest: {
@@ -420,19 +426,19 @@ export interface components {
             createdAt: string;
             /**
              * Format: date-time
-             * @description PENDING_PAYMENT일 때만 값이 있다
+             * @description PENDING_PAYMENT일 때만 값이 있다. 기한이 지난 PENDING_PAYMENT 주문은 응답 전에 CANCELLED로 바뀌므로, 응답의 paymentDueAt은 항상 미래다.
              */
-            paymentDueAt?: string | null;
+            paymentDueAt: string | null;
             /** Format: date-time */
-            paidAt?: string | null;
+            paidAt: string | null;
             /** Format: date-time */
-            cancelledAt?: string | null;
+            cancelledAt: string | null;
             lines: components["schemas"]["OrderLine"][];
             subtotal: components["schemas"]["Money"];
             shippingFee: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
             shippingAddress: components["schemas"]["ShippingAddress"];
-            paymentMethod?: components["schemas"]["PaymentMethod"] | null;
+            paymentMethod: components["schemas"]["PaymentMethod"] | null;
             /**
              * @description 지금 상태에서 사용자가 할 수 있는 행동. 프론트엔드는 상태값으로 버튼을 계산하지 않고 이 배열만 본다.
              *     PENDING_PAYMENT → [PAY, CANCEL], PAID → [CANCEL], 그 외 → []
@@ -645,7 +651,7 @@ export interface operations {
                 /** @description 0부터 시작하는 페이지 번호 (Spring Data Pageable 기본값과 같다) */
                 page?: components["parameters"]["Page"];
                 size?: components["parameters"]["Size"];
-                /** @description Category.slug. 없으면 전체. */
+                /** @description Category.slug. 없으면 전체. 존재하지 않는 slug면 빈 페이지(200). */
                 category?: string;
                 /** @description 상품명 부분 일치 검색어. 앞뒤 공백 제거 후 빈 문자열이면 무시. */
                 q?: string;
@@ -898,10 +904,20 @@ export interface operations {
                     "application/json": components["schemas"]["Order"];
                 };
             };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             /** @description code: ORDER_NOT_PAYABLE (CANCELLED 등) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: IDEMPOTENCY_KEY_REUSED */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
