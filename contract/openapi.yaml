@@ -108,12 +108,13 @@ paths:
         데스크톱 페이지네이션과 모바일 무한 스크롤이 같은 엔드포인트를 쓴다.
         모바일은 page=0,1,2… 순서로 이어 붙이고, 데스크톱은 원하는 page를 바로 요청한다.
         같은 조건이면 정렬 결과가 결정적이어야 한다(동점이면 id 내림차순으로 정렬).
+        마지막 페이지를 넘는 page를 요청하면 content는 빈 배열이고 page 메타데이터는 그대로 준다(200).
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
         - name: category
           in: query
-          description: Category.slug. 없으면 전체.
+          description: Category.slug. 없으면 전체. 존재하지 않는 slug면 빈 페이지(200).
           schema: { type: string }
         - name: q
           in: query
@@ -279,6 +280,7 @@ paths:
       summary: 결제 확정
       description: |
         결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
+        같은 Idempotency-Key를 다른 method로 보내면 422 IDEMPOTENCY_KEY_REUSED.
         실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
       security: [{ bearerAuth: [] }]
       parameters:
@@ -295,10 +297,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: 'code: ORDER_NOT_PAYABLE (CANCELLED 등)'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: 'code: IDEMPOTENCY_KEY_REUSED'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -484,7 +492,7 @@ components:
         user: { $ref: '#/components/schemas/User' }
     CartItem:
       type: object
-      required: [productId, name, thumbnail, unitPrice, quantity, lineTotal, stockStatus, maxPerOrder]
+      required: [productId, name, thumbnail, unitPrice, quantity, lineTotal, stockStatus, maxPerOrder, maxQuantity]
       properties:
         productId: { type: integer, format: int64 }
         name: { type: string }
@@ -494,9 +502,13 @@ components:
         lineTotal: { $ref: '#/components/schemas/Money' }
         stockStatus: { $ref: '#/components/schemas/StockStatus' }
         maxPerOrder: { type: integer, minimum: 1 }
+        maxQuantity:
+          type: integer
+          minimum: 0
+          description: 지금 지정할 수 있는 최대 수량. min(현재 재고, maxPerOrder). 0이면 품절이다.
     Cart:
       type: object
-      required: [items, itemCount, subtotal, shippingFee, total]
+      required: [items, itemCount, subtotal, shippingFee, freeShippingThreshold, total]
       properties:
         items:
           type: array
@@ -506,7 +518,10 @@ components:
         subtotal: { $ref: '#/components/schemas/Money' }
         shippingFee:
           $ref: '#/components/schemas/Money'
-          description: 'subtotal 50,000원 이상이면 0, 아니면 3,000원. 빈 장바구니는 0'
+          description: 'subtotal이 freeShippingThreshold 이상이면 0, 아니면 3,000원. 빈 장바구니는 0'
+        freeShippingThreshold:
+          $ref: '#/components/schemas/Money'
+          description: 무료 배송 기준 금액 (현재 50,000원). 프론트엔드는 이 값으로 안내 문구를 만든다.
         total: { $ref: '#/components/schemas/Money' }
     SetCartItemRequest:
       type: object
@@ -568,7 +583,7 @@ components:
         lineCount: { type: integer, minimum: 1 }
     Order:
       type: object
-      required: [id, orderNumber, status, createdAt, lines, subtotal, shippingFee, total, shippingAddress, allowedActions]
+      required: [id, orderNumber, status, createdAt, paymentDueAt, paidAt, cancelledAt, lines, subtotal, shippingFee, total, shippingAddress, paymentMethod, allowedActions]
       properties:
         id: { type: integer, format: int64 }
         orderNumber: { type: string }
@@ -577,7 +592,7 @@ components:
         paymentDueAt:
           type: [string, 'null']
           format: date-time
-          description: PENDING_PAYMENT일 때만 값이 있다
+          description: PENDING_PAYMENT일 때만 값이 있다. 기한이 지난 PENDING_PAYMENT 주문은 응답 전에 CANCELLED로 바뀌므로, 응답의 paymentDueAt은 항상 미래다.
         paidAt: { type: [string, 'null'], format: date-time }
         cancelledAt: { type: [string, 'null'], format: date-time }
         lines:
