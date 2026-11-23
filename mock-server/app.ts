@@ -232,7 +232,14 @@ export function createApp(options: AppOptions = {}) {
   const products = new Map(db.products.map((p) => [p.id, p]));
   const sessions = new Map<string, { user: User; expiresAt: number }>();
   const carts = new Map<number, Map<number, number>>();
-  const orderKeys = new Map<string, { fingerprint: string; order: Order }>();
+  const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
+
+  /** One record per (user, key) across createOrder and payOrder, like the backend's idempotency_record table. */
+  function replay(key: string, fingerprint: string): Order | undefined {
+    const previous = idempotencyKeys.get(key);
+    if (previous && previous.fingerprint !== fingerprint) throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED', '이 요청은 이미 다른 내용으로 처리되었습니다. 새로 고친 뒤 다시 시도해 주세요.');
+    return previous?.order;
+  }
 
   function cartOf(user: User): Map<number, number> {
     const cart = carts.get(user.id) ?? new Map<number, number>();
@@ -361,12 +368,9 @@ export function createApp(options: AppOptions = {}) {
       const me = r.user();
       const key = `${me.id}:${idempotencyKey(r)}`;
       const body = parseBody(r, CREATE_ORDER);
-      const fingerprint = JSON.stringify(body);
-      const previous = orderKeys.get(key);
-      if (previous) {
-        if (previous.fingerprint !== fingerprint) throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED', '이 주문 요청은 이미 다른 내용으로 처리되었습니다. 새로 고친 뒤 다시 주문해 주세요.');
-        return ok(toOrder(previous.order));
-      }
+      const fingerprint = JSON.stringify({ operation: 'CREATE_ORDER', body });
+      const previous = replay(key, fingerprint);
+      if (previous) return ok(toOrder(previous));
 
       const cart = cartOf(me);
       const wanted = [...cart].map(([productId, quantity]) => ({ product: products.get(productId)!, quantity }));
@@ -391,7 +395,7 @@ export function createApp(options: AppOptions = {}) {
       };
       db.orders.push(order);
       cart.clear();
-      orderKeys.set(key, { fingerprint, order });
+      idempotencyKeys.set(key, { fingerprint, order });
       return { status: 201, body: toOrder(order) };
     },
 
@@ -400,10 +404,13 @@ export function createApp(options: AppOptions = {}) {
     'POST /orders/:orderId/payment': (r) => {
       const me = r.user();
       const orderId = pathId(r, 'orderId');
-      idempotencyKey(r);
+      const key = `${me.id}:${idempotencyKey(r)}`;
       const { method } = parseBody(r, PAY_ORDER);
       const order = ownOrder(me, orderId);
+      const fingerprint = JSON.stringify({ operation: 'PAY_ORDER', orderId, method });
+      if (replay(key, fingerprint)) return ok(toOrder(order));
       pay(order, method, r.now);
+      idempotencyKeys.set(key, { fingerprint, order });
       return ok(toOrder(order));
     },
 

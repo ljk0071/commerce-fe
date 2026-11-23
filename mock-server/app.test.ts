@@ -349,6 +349,47 @@ describe('orders', () => {
     expect(refused.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
+  it('replays a payment Idempotency-Key with the same method and refuses it with another method or operation', async () => {
+    const { call, login, putItem, order } = await start();
+    const token = await login();
+    await putItem(token, cheap.id, 1);
+    const orderKey = randomUUID();
+    const { body: created } = await order(token, orderKey);
+    const key = randomUUID();
+    const pay = (method: string, k: string = key) => call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: k, body: { method } });
+
+    const missing = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, body: { method: 'CARD' } });
+    expect(missing.status).toBe(400);
+    expect(missing.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
+
+    const paid = await pay('CARD');
+    expect(paid.status).toBe(200);
+    expect(paid.body).toMatchObject({ status: 'PAID', paymentMethod: 'CARD' });
+    const replayed = await pay('CARD', key.toUpperCase());
+    expect(replayed.status).toBe(200);
+    expect(replayed.body).toEqual(paid.body);
+
+    const reused = await pay('BANK_TRANSFER');
+    expect(reused.status).toBe(422);
+    expect(reused.headers.get('content-type')).toBe('application/problem+json');
+    expect(reused.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect((await pay('CARD', orderKey)).body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect((await call('GET', `/api/v1/orders/${created.id}`, { token })).body).toEqual(paid.body);
+  });
+
+  it('keeps no key for a refused payment, so the same key works once the order is payable', async () => {
+    const { call, login, putItem, order } = await start();
+    const token = await login();
+    const list = (await call('GET', '/api/v1/orders?size=60', { token })).body.content as { id: number; status: string }[];
+    const shipped = list.find((o) => o.status === 'SHIPPED')!;
+    const key = randomUUID();
+    expect((await call('POST', `/api/v1/orders/${shipped.id}/payment`, { token, key, body: { method: 'CARD' } })).body.code).toBe('ORDER_NOT_PAYABLE');
+    await putItem(token, cheap.id, 1);
+    const { body: created } = await order(token);
+    const paid = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key, body: { method: 'BANK_TRANSFER' } });
+    expect(paid.body).toMatchObject({ status: 'PAID', paymentMethod: 'BANK_TRANSFER' });
+  });
+
   it('cancels a paid order and releases its stock exactly once', async () => {
     const time = clock();
     const { call, login, putItem, product, order } = await start({ now: time.now });
@@ -385,6 +426,30 @@ describe('orders', () => {
     expect((await product(limited.id)).stockQuantity).toBe(before);
     const late = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
     expect(late.body.code).toBe('ORDER_NOT_PAYABLE');
+  });
+
+  it('expires an overdue order before listOrders, cancelOrder and payOrder answer', async () => {
+    const time = clock();
+    const { call, signup, putItem, order } = await start({ now: time.now });
+    const token = await signup('late@example.com');
+    const overdue = async () => {
+      await putItem(token, cheap.id, 1);
+      const { body } = await order(token);
+      return body as { id: number; paymentDueAt: string };
+    };
+    const listed = await overdue();
+    const cancelled = await overdue();
+    const paid = await overdue();
+    time.advance(30 * MINUTE);
+
+    const list = (await call('GET', '/api/v1/orders', { token })).body.content as { id: number; status: string }[];
+    expect(list.find((o) => o.id === listed.id)?.status).toBe('CANCELLED');
+    const cancel = await call('POST', `/api/v1/orders/${cancelled.id}/cancel`, { token });
+    expect(cancel.status).toBe(200);
+    expect(cancel.body).toMatchObject({ status: 'CANCELLED', cancelledAt: cancelled.paymentDueAt, paymentDueAt: null });
+    const pay = await call('POST', `/api/v1/orders/${paid.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
+    expect(pay.status).toBe(409);
+    expect(pay.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
   it('lists the demo history newest first in two pages with id-desc ties', async () => {
