@@ -1,0 +1,24 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge[data-status="PENDING_PAYMENT"] {
+  color: var(--warning);
+}
+
+.badge[data-status="PAID"],
+.badge[data-status="SHIPPED"],
+.badge[data-status="DELIVERED"] {
+  color: var(--success);
+}
+
+.badge[data-status="CANCELLED"] {
+  color: var(--text-muted);
+}

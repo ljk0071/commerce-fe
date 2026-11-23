@@ -1,0 +1,115 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.status {
+  font-size: 1.125rem;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.main,
+.side {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.lines {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--line);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.thumb {
+  inline-size: 4.5rem;
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-small);
+  background: var(--surface-sunken);
+}
+
+.lineName {
+  font-weight: 600;
+}
+
+.lineMeta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.lineTotal {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.box {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.address {
+  font-style: normal;
+}
+
+.totals {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.grand {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+@media (min-width: 60em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
