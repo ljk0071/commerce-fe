@@ -1,0 +1,92 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 86%;
+  gap: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  border-radius: var(--radius);
+}
+
+.gallery > * {
+  scroll-snap-align: start;
+}
+
+.gallery:only-child,
+.gallery:has(> :only-child) {
+  grid-auto-columns: 100%;
+}
+
+.image {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.info {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.price {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.description {
+  max-inline-size: 60ch;
+  color: var(--text-muted);
+}
+
+.soldOut {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--surface-sunken);
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 48em) {
+  .layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .gallery {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow: visible;
+  }
+
+  .info {
+    position: sticky;
+    inset-block-start: calc(var(--header-size) + 1.5rem);
+  }
+}

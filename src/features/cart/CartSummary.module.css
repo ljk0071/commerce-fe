@@ -1,0 +1,38 @@
+.summary {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.rows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
