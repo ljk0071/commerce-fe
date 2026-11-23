@@ -34,12 +34,13 @@ properties: [CartClearedAfterOrder]
 - Then 같은 항목에 요청이 진행 중일 때 수량을 또 바꾸면, 앞 요청이 끝난 뒤 마지막 값 하나만 보낸다
 - 검증: e2e: CT-02 수량을 바꾸면 서버가 준 합계로 다시 그린다
 
-### CT-03 재고보다 많은 수량
+### CT-03 장바구니를 연 뒤 줄어든 재고
 
-- Given 상품의 남은 재고가 2개다
-- When 사용자가 수량을 3으로 바꾸고 `setCartItem`이 409 `OUT_OF_STOCK`을 준다
+- Given 장바구니를 열 때 `maxQuantity`가 2였고, 그 뒤 다른 주문이 재고를 가져가 남은 재고가 1개다
+- When 사용자가 수량을 2로 늘리고 `setCartItem`이 409 `OUT_OF_STOCK`을 준다
 - Then `Problem.detail` 문장이 그 항목 옆에 보이고, 수량은 서버 값으로 돌아간다
-- 검증: e2e: CT-03 재고보다 많이 지정하면 안내가 보이고 수량이 돌아간다
+- Then 장바구니를 다시 읽어 새 `maxQuantity`로 수량 버튼을 그린다. CT-10처럼 "+" 버튼이 멈춘다
+- 검증: e2e: CT-03 장바구니를 연 뒤 재고가 줄면 재고 부족 안내와 새 상한이 보인다
 
 ### CT-04 항목 삭제
 
@@ -51,9 +52,10 @@ properties: [CartClearedAfterOrder]
 
 ### CT-05 배송비
 
-- Given `subtotal`이 50,000원보다 적다
+- Given `subtotal`이 `Cart.freeShippingThreshold`(현재 50,000원)보다 적다
 - When 사용자가 장바구니를 본다
-- Then 배송비 3,000원과 "50,000원 이상 무료배송까지 N원 남았습니다"가 보인다. `subtotal`이 50,000원 이상이면 배송비는 0원이다
+- Then 배송비 3,000원과 "50,000원 이상 무료 배송까지 N원 남았습니다"가 보인다. 기준 금액과 N은 `freeShippingThreshold`와 `subtotal`에서 나온다. 프론트엔드는 기준 금액을 코드에 두지 않는다
+- Then `subtotal`이 기준 금액 이상이면 배송비는 0원이다
 - 검증: e2e: CT-05 소계에 따라 배송비가 3000원 또는 0원이다
 
 ### CT-06 빈 장바구니
@@ -84,6 +86,17 @@ properties: [CartClearedAfterOrder]
 - When 사용자가 장바구니를 본다
 - Then 그 항목에 "품절" 표시와 "삭제" 버튼이 보이고, "주문하기" 버튼은 비활성이며 이유를 문장으로 보여 준다
 - 검증: e2e: CT-09 품절 항목이 있으면 주문하기가 비활성이다
+
+### CT-10 수량 상한
+
+- Given 항목의 `CartItem.maxQuantity`는 장바구니를 읽은 때의 `min(재고, maxPerOrder)`다
+- When 수량이 `maxQuantity`와 같다
+- Then "+" 버튼은 `aria-disabled="true"`이고 눌러도 요청을 보내지 않는다. "최대 N개까지 담을 수 있습니다" 문구가 보이고 `aria-describedby`로 "+" 버튼에 연결된다
+- When 수량이 `maxQuantity`보다 크다
+- Then "지금은 최대 N개까지 주문할 수 있습니다. 수량을 줄여 주세요"가 보이고, "-" 버튼은 수량을 `maxQuantity`로 바로 줄인다
+- When `maxQuantity`가 0이다
+- Then "품절된 상품입니다. 삭제한 뒤 주문해 주세요"가 보인다
+- 검증: e2e: CT-10 수량이 maxQuantity에 닿으면 + 버튼이 멈추고 상한 문구가 보인다
 
 ## 화면 상태
 

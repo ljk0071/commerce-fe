@@ -93,6 +93,7 @@ properties: [StockNonNegative, StockConservation, AtMostOneOrderPerKey, CartClea
 - Given 주문이 `PENDING_PAYMENT`다
 - When 사용자가 주문 화면을 본다
 - Then `paymentDueAt`이 "11월 24일 10:30까지"처럼 날짜와 시각으로 보인다. 기한이 지나면 주문은 `CANCELLED`가 되고, 예약한 재고가 돌아가고, "결제하기" 버튼이 사라진다
+- Then 서버는 기한이 지난 `PENDING_PAYMENT` 주문을 응답 전에 취소한다. 그래서 응답의 `paymentDueAt`은 늘 미래이고, 프론트엔드는 기한을 직접 비교하지 않는다
 - 검증: tla: PendingPaymentEnds, StockConservation
 - 검증: e2e: CO-10 결제 기한이 지나면 주문이 취소되고 결제 버튼이 사라진다
 
@@ -104,11 +105,18 @@ properties: [StockNonNegative, StockConservation, AtMostOneOrderPerKey, CartClea
 - 검증: tla: AllowedActionsMatchStatus
 - 검증: e2e: CO-11 결제할 수 없는 주문이면 안내 뒤 주문을 다시 그린다
 
+### CO-12 같은 결제 키를 다른 결제 수단으로 재전송
+
+- Given 결제 요청이 성공했지만 응답을 받지 못했고, 사용자가 결제 수단을 바꿨다
+- When 같은 `Idempotency-Key`로 다시 보내 `payOrder`가 422 `IDEMPOTENCY_KEY_REUSED`를 준다
+- Then "이 결제는 이미 다른 결제 수단으로 처리되었습니다. 아래 주문 상태를 확인해 주세요"가 보이고 주문을 다시 불러온다. 버튼은 새 `allowedActions`로 그린다
+- 검증: e2e: CO-12 같은 결제 키를 다른 결제 수단으로 보내면 이미 처리된 결제를 안내한다
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 제출 중에는 "주문하기"나 "결제하기"가 비활성이고 "처리 중"을 보여 준다. 폼 입력은 그대로 둔다 |
 | empty | 장바구니가 비면 CO-01과 CO-06처럼 `/cart`로 보낸다 |
-| error | 입력 오류는 CO-04. 409와 422는 CO-05, CO-06, CO-07, CO-11. 네트워크 오류는 `role="alert"`로 "연결이 끊겼습니다"와 "다시 시도"를 보여 주고, 다시 시도는 같은 `Idempotency-Key`를 쓴다 |
+| error | 입력 오류는 CO-04. 409와 422는 CO-05, CO-06, CO-07, CO-11, CO-12. 네트워크 오류는 `role="alert"`로 "연결이 끊겼습니다"와 "다시 시도"를 보여 주고, 다시 시도는 같은 `Idempotency-Key`를 쓴다 |
 | success | 주문 화면에 주문 번호, 상태 "결제 대기", 결제 기한, 결제 수단 선택, `allowedActions` 버튼이 보인다 |

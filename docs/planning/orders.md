@@ -46,6 +46,7 @@ properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation]
 - When 사용자가 `/orders/{orderId}`를 연다
 - Then 주문 시점 상품명과 가격(`OrderLine`), `subtotal`, `shippingFee`, `total`, 배송지, 상태, 시각이 보인다
 - Then 버튼은 `allowedActions`에 있는 것만 그린다. `status`로 버튼을 계산하지 않는다
+- Then `paymentDueAt`, `paidAt`, `cancelledAt`, `paymentMethod`는 늘 오고, 값이 없으면 `null`이다. `null`인 항목은 화면에 그리지 않는다
 - 검증: tla: AllowedActionsMatchStatus
 - 검증: e2e: OR-04 주문 상세는 allowedActions에 있는 버튼만 보여 준다
 

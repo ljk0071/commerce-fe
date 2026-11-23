@@ -53,7 +53,7 @@ properties: [AtMostOneInFlight, OneRequestWhileLoading, NoDuplicateItems, Contig
 - When 사용자가 `/products?page=0`이나 `/products?page=abc`를 연다
 - Then `/products`로 이동해 1페이지를 보여 준다
 - When 사용자가 `/products?page=99`를 연다
-- Then 빈 상태 문구와 "첫 페이지로" 링크가 보인다
+- Then `listProducts`는 200, 빈 `content`, 정상 `page` 메타데이터를 준다. 빈 상태 문구와 "첫 페이지로" 링크가 보인다
 - 검증: e2e: CB-04 잘못된 page 값은 1페이지로 보낸다
 
 ### CB-05 카테고리 필터
@@ -151,12 +151,19 @@ properties: [AtMostOneInFlight, OneRequestWhileLoading, NoDuplicateItems, Contig
 - 검증: tla: ContiguousPages
 - 검증: e2e: CB-16 모바일에서 page=2로 열면 2페이지부터 이어 붙인다
 
+### CB-17 없는 카테고리
+
+- Given 어떤 `Category.slug`와도 같지 않은 slug가 있다
+- When 사용자가 `/products?category=<그 slug>`를 연다
+- Then `listProducts`는 오류 대신 200과 빈 페이지를 준다. 제목은 "없는 카테고리", 개수는 "상품 0개"이고, 빈 상태 문구와 "전체 상품 보기" 링크가 보인다
+- 검증: e2e: CB-17 없는 카테고리는 빈 목록과 전체 상품 링크를 보여 준다
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 첫 페이지는 서버가 렌더링한다. 조건을 바꿀 때는 `loading.tsx`가 카드 자리 20개를 같은 비율로 그려 레이아웃이 밀리지 않는다. 모바일 다음 페이지는 목록 끝에 "불러오는 중" 표시를 두고 목록에 `aria-busy="true"`를 붙인다 |
-| empty | CB-08의 빈 상태. 범위 밖 `page`는 CB-04 |
+| empty | CB-08의 빈 상태. 범위 밖 `page`는 CB-04, 없는 카테고리는 CB-17 |
 | error | 첫 페이지가 실패하면 `error.tsx`가 "상품을 불러오지 못했습니다"와 "다시 시도" 버튼을 보여 준다. 모바일 다음 페이지 실패는 CB-13 |
 | success | 카드마다 썸네일(`Image.alt`), 상품명, 가격("39,000원"), 재고 표시(`LOW_STOCK`은 "품절 임박", `SOLD_OUT`은 "품절")가 있다. 모바일 `exhausted`는 CB-12 |
 
