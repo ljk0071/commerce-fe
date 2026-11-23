@@ -1,51 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
-import buttonStyles from "@/components/button.module.css";
+import { useRef } from "react";
 import formStyles from "@/components/form/form.module.css";
+import { FormAlert } from "@/components/form/FormAlert";
+import { SubmitButton } from "@/components/form/SubmitButton";
 import { TextField } from "@/components/form/TextField";
-import { useUserInvalidAria } from "@/components/form/useUserInvalidAria";
-import { Spinner } from "@/components/Spinner";
-import { IDLE } from "@/lib/form-state";
+import { useServerForm } from "@/components/form/useServerForm";
+import type { FormState } from "@/lib/form-state";
+import { uuidV4 } from "@/lib/uuid";
 import { placeOrder } from "./actions";
 
-export function CheckoutForm({ idempotencyKey }: { idempotencyKey: string }) {
-  const [key] = useState(idempotencyKey);
-  const [state, formAction, pending] = useActionState(placeOrder, IDLE);
-  const formRef = useRef<HTMLFormElement>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
-  useUserInvalidAria(formRef);
-
-  const failed = state.status === "error" ? state : null;
-  const values = failed?.values ?? {};
-  const fieldErrors = failed?.fieldErrors ?? {};
-
-  useEffect(() => {
-    if (!failed) return;
-    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    (firstInvalid ?? alertRef.current)?.focus();
-  }, [failed]);
+export function CheckoutForm() {
+  const idempotencyKey = useRef<string | null>(null);
+  const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(async (previous: FormState, formData: FormData) => {
+    idempotencyKey.current ??= uuidV4();
+    formData.set("idempotencyKey", idempotencyKey.current);
+    return placeOrder(previous, formData);
+  });
 
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-      className={formStyles.form}
-      onSubmit={(event) => {
-        if (pending) event.preventDefault();
-      }}
-    >
-      <input type="hidden" name="idempotencyKey" value={key} />
+    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={formStyles.form}>
       {failed ? (
-        <div ref={alertRef} tabIndex={-1} role="alert" className={formStyles.alert}>
+        <FormAlert ref={alertRef}>
           <p>{failed.message}</p>
           {failed.code === "OUT_OF_STOCK" || failed.code === "CART_EMPTY" ? (
             <p>
               <Link href="/cart">장바구니에서 수량 바꾸기</Link>
             </p>
           ) : null}
-        </div>
+        </FormAlert>
       ) : null}
       <fieldset className={formStyles.fieldset}>
         <legend className={formStyles.legend}>배송지</legend>
@@ -124,14 +108,7 @@ export function CheckoutForm({ idempotencyKey }: { idempotencyKey: string }) {
         />
       </fieldset>
       <div className={formStyles.submitRow}>
-        <button
-          type="submit"
-          className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
-          aria-disabled={pending || undefined}
-        >
-          {pending ? <Spinner label="주문하는 중" /> : null}
-          주문하고 결제 단계로
-        </button>
+        <SubmitButton pending={pending} label="주문하고 결제 단계로" pendingLabel="주문하는 중" />
       </div>
     </form>
   );

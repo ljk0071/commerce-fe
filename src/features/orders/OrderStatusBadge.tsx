@@ -1,7 +1,7 @@
 import type { OrderStatus } from "@/lib/api/types";
 import styles from "./OrderStatusBadge.module.css";
 
-export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "결제 대기",
   PAID: "결제 완료",
   SHIPPED: "배송 중",

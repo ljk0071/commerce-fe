@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { announce } from "@/components/LiveRegion";
+import { announce } from "@/components/announce";
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 

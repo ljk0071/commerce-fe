@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useId, useRef, useState } from "react";
+import { useActionState, useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
-import { announce } from "@/components/LiveRegion";
+import { announce } from "@/components/announce";
 import { Spinner } from "@/components/Spinner";
 import type { OrderAction } from "@/lib/api/types";
 import { IDLE, type FormState } from "@/lib/form-state";
+import { uuidV4 } from "@/lib/uuid";
 import { cancelAction, payAction } from "./actions";
 import styles from "./OrderActions.module.css";
 
@@ -20,19 +21,21 @@ function announced(action: (previous: FormState, formData: FormData) => Promise<
   };
 }
 
-const pay = announced(payAction);
 const cancel = announced(cancelAction);
 
 interface OrderActionsProps {
   orderId: number;
   allowedActions: readonly OrderAction[];
-  idempotencyKey: string;
 }
 
 /** Renders exactly the actions the backend allows. It never derives buttons from the order status. */
-export function OrderActions({ orderId, allowedActions, idempotencyKey }: OrderActionsProps) {
-  const [payKey] = useState(idempotencyKey);
-  const [payState, payFormAction, paying] = useActionState(pay, IDLE);
+export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
+  const payKey = useRef<string | null>(null);
+  const [payState, payFormAction, paying] = useActionState(async (previous: FormState, formData: FormData) => {
+    payKey.current ??= uuidV4();
+    formData.set("idempotencyKey", payKey.current);
+    return announced(payAction)(previous, formData);
+  }, IDLE);
   const [cancelState, cancelFormAction, cancelling] = useActionState(cancel, IDLE);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogTitleId = useId();
@@ -58,7 +61,6 @@ export function OrderActions({ orderId, allowedActions, idempotencyKey }: OrderA
           }}
         >
           <input type="hidden" name="orderId" value={orderId} />
-          <input type="hidden" name="idempotencyKey" value={payKey} />
           <fieldset className={styles.methods}>
             <legend>결제 수단</legend>
             <label className={styles.method}>

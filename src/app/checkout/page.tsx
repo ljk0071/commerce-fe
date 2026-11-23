@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { randomUUID } from "node:crypto";
 import buttonStyles from "@/components/button.module.css";
 import { PageHeading } from "@/components/PageHeading";
 import { CartSummary } from "@/features/cart/CartSummary";
@@ -32,7 +31,7 @@ export default async function CheckoutPage() {
     <div className={styles.page}>
       <PageHeading>주문서</PageHeading>
       <div className={styles.layout}>
-        <CheckoutForm idempotencyKey={randomUUID()} />
+        <CheckoutForm />
         <div className={styles.side}>
           <section aria-labelledby="checkout-items-heading" className={styles.items}>
             <h2 id="checkout-items-heading">주문 상품 {cart.itemCount}개</h2>

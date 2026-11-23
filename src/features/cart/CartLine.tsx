@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import buttonStyles from "@/components/button.module.css";
-import { announce } from "@/components/LiveRegion";
+import { announce } from "@/components/announce";
 import { ProductImage } from "@/components/ProductImage";
 import type { CartItem } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";

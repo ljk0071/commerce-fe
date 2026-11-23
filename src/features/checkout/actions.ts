@@ -11,8 +11,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ADDRESS_FIELDS = ["recipient", "phone", "postalCode", "address1", "address2", "memo"] as const;
 
 /**
- * Creates the order from the current cart. The form sends the same idempotencyKey on every retry,
- * so double submits and retries after a network error all resolve to one order.
+ * Creates the order from the current cart. The form creates its idempotencyKey once per mount and
+ * sends it on every retry, so double submits and retries after a network error resolve to one order.
  */
 export async function placeOrder(_previous: FormState, formData: FormData): Promise<FormState> {
   const { idempotencyKey, ...raw } = readFields(formData, ["idempotencyKey", ...ADDRESS_FIELDS]);

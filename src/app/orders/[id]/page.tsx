@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { randomUUID } from "node:crypto";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageHeading } from "@/components/PageHeading";
 import { ProductImage } from "@/components/ProductImage";
@@ -113,11 +112,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               </div>
             </dl>
           </section>
-          <OrderActions
-            orderId={order.id}
-            allowedActions={order.allowedActions}
-            idempotencyKey={randomUUID()}
-          />
+          <OrderActions orderId={order.id} allowedActions={order.allowedActions} />
         </div>
       </div>
     </div>

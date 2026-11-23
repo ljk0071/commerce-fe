@@ -65,9 +65,9 @@ test("checkout: double submit creates exactly one order", async ({ page, context
 
   await page.goto("/checkout");
   await fillAddress(page);
-  await page.locator("form:has(input[name=idempotencyKey])").evaluate((form: HTMLFormElement) => {
-    form.requestSubmit();
-    form.requestSubmit();
+  await page.getByRole("button", { name: "주문하고 결제 단계로" }).evaluate((button: HTMLButtonElement) => {
+    button.form!.requestSubmit(button);
+    button.form!.requestSubmit(button);
   });
 
   await expect(page).toHaveURL(/\/orders\/\d+$/);

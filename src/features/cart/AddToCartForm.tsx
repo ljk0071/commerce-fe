@@ -3,7 +3,7 @@
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { Spinner } from "@/components/Spinner";
-import { showToast } from "@/components/toast/Toaster";
+import { showToast } from "@/components/toast/toast-store";
 import { IDLE, type FormState } from "@/lib/form-state";
 import { addToCart } from "./actions";
 import styles from "./AddToCartForm.module.css";

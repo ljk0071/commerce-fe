@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/PageHeading";
-import { AuthForm } from "@/features/auth/AuthForm";
+import { SignupForm } from "@/features/auth/SignupForm";
 import { safeNextPath } from "@/lib/safe-next";
 import styles from "../auth.module.css";
 
@@ -11,7 +11,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   return (
     <div className={styles.page}>
       <PageHeading>회원가입</PageHeading>
-      <AuthForm mode="signup" next={next} />
+      <SignupForm next={next} />
     </div>
   );
 }

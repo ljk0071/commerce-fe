@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import buttonStyles from "@/components/button.module.css";
-import { announce } from "@/components/LiveRegion";
+import { announce } from "@/components/announce";
 import { Spinner } from "@/components/Spinner";
 import { formatCount } from "@/lib/format";
 import { feedReducer, startFeed, type FeedPage } from "./feedReducer";
@@ -69,12 +69,11 @@ export function ResponsiveList<T extends Identified>({
   useEffect(() => {
     if (status !== "loading") return;
     const controller = new AbortController();
-    fetchPage<T>(endpoint, lastPage + 1, controller.signal).then(
-      (page) => dispatch({ type: "LOADED", generation, ...page }),
-      () => {
+    fetchPage<T>(endpoint, lastPage + 1, controller.signal)
+      .then((page) => dispatch({ type: "LOADED", generation, ...page }))
+      .catch(() => {
         if (!controller.signal.aborted) dispatch({ type: "FAILED", generation });
-      },
-    );
+      });
     return () => controller.abort();
   }, [status, generation, lastPage, endpoint]);
 
