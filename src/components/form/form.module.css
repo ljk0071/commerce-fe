@@ -1,0 +1,137 @@
+.form {
+  display: grid;
+  gap: 1.25rem;
+  max-inline-size: 32rem;
+}
+
+.fieldset {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.legend {
+  margin-block-end: 0.75rem;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.requiredNote {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.required {
+  color: var(--danger);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.input {
+  min-block-size: var(--control-size);
+  inline-size: 100%;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.input:user-invalid,
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+
+.error {
+  display: none;
+  color: var(--danger);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.error > [role="img"] {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--surface);
+  font-size: 0.8125rem;
+}
+
+.field:has(.input:user-invalid) .error {
+  display: block;
+}
+
+.serverError {
+  color: var(--danger);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.alert {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-inline-start: 0.25rem solid var(--danger);
+  border-radius: var(--radius-small);
+  background: var(--danger-soft);
+}
+
+.alert:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+.submitRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.passwordRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.passwordRow > .input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.reveal {
+  flex: none;
+  min-block-size: var(--control-size);
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.reveal[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.field:has(.passwordRow > .input:user-invalid) .error {
+  display: block;
+}

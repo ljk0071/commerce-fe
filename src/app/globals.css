@@ -1,0 +1,223 @@
+/* Design tokens, base elements and the few global utilities. Component styles live in CSS Modules. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg-light: #faf9f6;
+  --bg-dark: #121314;
+  --surface-light: #ffffff;
+  --surface-dark: #1c1d20;
+  --surface-sunken-light: #f1efea;
+  --surface-sunken-dark: #26282c;
+  --text-light: #1b1c1f;
+  --text-dark: #ececee;
+  --text-muted-light: #575a61;
+  --text-muted-dark: #a9acb3;
+  --line-light: #dcd9d1;
+  --line-dark: #3a3d42;
+  --control-line-light: #74777e;
+  --control-line-dark: #8d9097;
+  --accent-light: #1d5c47;
+  --accent-dark: #86d3b3;
+  --accent-hover-light: #164a39;
+  --accent-hover-dark: #a6e2c8;
+  --on-accent-light: #ffffff;
+  --on-accent-dark: #0b1f18;
+  --accent-soft-light: #e3f0ea;
+  --accent-soft-dark: #1d3a30;
+  --danger-light: #b3261e;
+  --danger-dark: #ffb4ab;
+  --danger-soft-light: #fceeee;
+  --danger-soft-dark: #3b1f1d;
+  --warning-light: #8a4b00;
+  --warning-dark: #ffc27a;
+  --success-light: #1d6b33;
+  --success-dark: #93d9a3;
+  --focus-light: #0b57d0;
+  --focus-dark: #a8c7fa;
+
+  --bg: light-dark(var(--bg-light), var(--bg-dark));
+  --surface: light-dark(var(--surface-light), var(--surface-dark));
+  --surface-sunken: light-dark(var(--surface-sunken-light), var(--surface-sunken-dark));
+  --text: light-dark(var(--text-light), var(--text-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --line: light-dark(var(--line-light), var(--line-dark));
+  --control-line: light-dark(var(--control-line-light), var(--control-line-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --warning: light-dark(var(--warning-light), var(--warning-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --focus: light-dark(var(--focus-light), var(--focus-dark));
+
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --radius: 0.75rem;
+  --radius-small: 0.5rem;
+  --page-inline: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --target-size: 24px;
+  --control-size: 2.75rem;
+  --header-size: 3.75rem;
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--control-line) var(--surface-sunken);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+    --control-size: 3rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  @supports not (color: light-dark(white, black)) {
+    :root {
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --surface-sunken: var(--surface-sunken-dark);
+      --text: var(--text-dark);
+      --text-muted: var(--text-muted-dark);
+      --line: var(--line-dark);
+      --control-line: var(--control-line-dark);
+      --accent: var(--accent-dark);
+      --accent-hover: var(--accent-hover-dark);
+      --on-accent: var(--on-accent-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --danger: var(--danger-dark);
+      --danger-soft: var(--danger-soft-dark);
+      --warning: var(--warning-dark);
+      --success: var(--success-dark);
+      --focus: var(--focus-dark);
+    }
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block-start: calc(var(--header-size) + 1rem);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  text-wrap: balance;
+  margin-block: 0;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  text-wrap: pretty;
+  margin-block: 0;
+}
+
+img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  color: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.visually-hidden:not(:focus-within, :active) {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  translate: 0 -200%;
+}
+
+.skip-link:focus-visible {
+  translate: 0 0;
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skip-link {
+    transition: translate 0.15s ease-out;
+  }
+}

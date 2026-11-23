@@ -1,0 +1,19 @@
+.status {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-inline-size: 40rem;
+  padding-block: 2rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-block-size: 40dvh;
+}

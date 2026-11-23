@@ -1,0 +1,15 @@
+.main {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--page-inline) 4rem;
+}
+
+.footer {
+  border-block-start: 1px solid var(--line);
+  padding: 1.5rem var(--page-inline) max(1.5rem, env(safe-area-inset-bottom, 0px));
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
