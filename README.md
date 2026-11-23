@@ -67,7 +67,7 @@ IMAGE_ORIGINS=https://cdn.example.com API_BASE_URL=https://api.example.com npm r
 API_BASE_URL=http://localhost:8080 npm run test:e2e
 ```
 
-테스트는 사용자를 새로 가입시키고 재고가 있는 상품을 API로 찾는다. OUT_OF_STOCK 테스트에는 재고가 `maxPerOrder`보다 적은 상품이 하나 이상 있어야 한다.
+테스트는 사용자를 새로 가입시키고 재고가 있는 상품을 API로 찾는다. 재고 테스트에는 재고가 1인 상품과, 재고가 2 이상 `maxPerOrder` 이하인 상품이 하나씩 있어야 한다.
 
 ## 스크립트
 

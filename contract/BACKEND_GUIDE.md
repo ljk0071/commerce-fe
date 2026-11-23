@@ -20,7 +20,7 @@
 | GET | `/orders` | `listOrders` | Bearer | 200 `OrderPage` | 401 `UNAUTHORIZED` |
 | POST | `/orders` | `createOrder` | Bearer, `Idempotency-Key` | 201 `Order`, 재전송이면 200 `Order` | 400, 401, 409 `CART_EMPTY` 또는 `OUT_OF_STOCK`, 422 `IDEMPOTENCY_KEY_REUSED` |
 | GET | `/orders/{orderId}` | `getOrder` | Bearer | 200 `Order` | 401, 404 `NOT_FOUND` |
-| POST | `/orders/{orderId}/payment` | `payOrder` | Bearer, `Idempotency-Key` | 200 `Order` | 401, 404, 409 `ORDER_NOT_PAYABLE` |
+| POST | `/orders/{orderId}/payment` | `payOrder` | Bearer, `Idempotency-Key` | 200 `Order` | 400, 401, 404, 409 `ORDER_NOT_PAYABLE`, 422 `IDEMPOTENCY_KEY_REUSED` |
 | POST | `/orders/{orderId}/cancel` | `cancelOrder` | Bearer | 200 `Order` | 401, 404, 409 `ORDER_NOT_CANCELLABLE` |
 
 브라우저는 백엔드를 직접 부르지 않는다. Next.js 서버만 부르므로 CORS 설정은 필요 없다.
@@ -123,7 +123,7 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 | `CART_EMPTY` | 409 | 빈 장바구니로 주문했다 |
 | `ORDER_NOT_PAYABLE` | 409 | `PENDING_PAYMENT`가 아니거나 결제 기한이 지났다 |
 | `ORDER_NOT_CANCELLABLE` | 409 | `SHIPPED`나 `DELIVERED`다 |
-| `IDEMPOTENCY_KEY_REUSED` | 422 | 같은 키를 다른 요청 본문으로 보냈다 |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | 같은 키를 다른 요청 본문, 다른 주문, 다른 operation으로 보냈다 |
 | `INTERNAL_ERROR` | 500 | 그 밖의 서버 오류 |
 
 ## 인증
@@ -138,6 +138,8 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 
 - `setCartItem`은 수량을 더하지 않고 지정한다. 같은 요청을 여러 번 받아도 결과가 같다.
 - `quantity`가 1보다 작거나 `maxPerOrder`보다 크면 400, `stockQuantity`보다 크면 409 `OUT_OF_STOCK`, 상품이 없으면 404다.
+- `CartItem.maxQuantity`는 응답을 만들 때의 `min(stockQuantity, maxPerOrder)`다. 재고가 0이면 0이다. 장바구니 수량은 재고를 잡지 않으므로, 다른 주문이 재고를 가져가면 다음 응답에서 `maxQuantity`가 `quantity`보다 작아질 수 있다. 그래도 `quantity`는 그대로 둔다.
+- 프론트엔드는 `maxQuantity`에서 수량 버튼을 멈춘다. 그 사이 재고가 줄면 `setCartItem`의 409 `OUT_OF_STOCK`이 여전히 마지막 검사다.
 - `removeCartItem`은 항목이 없어도 200과 현재 장바구니를 준다.
 - 두 요청 모두 변경 후 장바구니 전체를 돌려준다.
 - 항목은 처음 담은 순서대로 준다. 수량을 바꿔도 순서는 그대로다.
@@ -149,7 +151,8 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 | --- | --- |
 | `lineTotal` | `unitPrice × quantity`. `unitPrice`는 현재 상품 가격이다 |
 | `subtotal` | `lineTotal`의 합 |
-| `shippingFee` | `subtotal`이 0이거나 50,000 이상이면 0, 아니면 3,000 |
+| `freeShippingThreshold` | 무료 배송 기준 금액. 지금은 50,000. 설정값 하나에서 읽고 `shippingFee` 계산에도 같은 값을 쓴다. 프론트엔드는 이 값으로 안내 문구를 만든다 |
+| `shippingFee` | `subtotal`이 0이거나 `freeShippingThreshold` 이상이면 0, 아니면 3,000 |
 | `total` | `subtotal + shippingFee` |
 | `itemCount` | `quantity`의 합 |
 
@@ -164,7 +167,7 @@ create table idempotency_record (
     user_id         bigint      not null,
     idempotency_key uuid        not null,
     operation       varchar(20) not null, -- CREATE_ORDER, PAY_ORDER
-    request_hash    char(64)    not null, -- 요청 본문의 SHA-256 16진수
+    request_hash    char(64)    not null, -- 요청 본문의 SHA-256 16진수. PAY_ORDER는 orderId도 넣는다
     order_id        bigint,
     created_at      timestamptz not null default now(),
     primary key (user_id, idempotency_key)
@@ -235,7 +238,11 @@ fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
 ```
 
 - `payOrder`: `PAID`면 200과 현재 주문을 준다. `PENDING_PAYMENT`이고 `payment_due_at > now()`면 결제하고 `PAID`, `paid_at`, `payment_method`를 쓴다. 그 밖은 409 `ORDER_NOT_PAYABLE`이다.
-- `payOrder`의 `Idempotency-Key`는 `operation = PAY_ORDER`로 같은 테이블에 저장한다. 같은 키를 다른 `method`로 보내면 422 `IDEMPOTENCY_KEY_REUSED`다. 계약의 `payOrder` 응답 목록에는 아직 400과 422가 없다.
+- `payOrder`의 `Idempotency-Key`는 `operation = PAY_ORDER`로 같은 테이블에 저장한다. `request_hash`는 경로의 `orderId`와 본문을 함께 해시한다. `createOrder`와 같은 순서로 처리한다.
+  - 같은 키, 같은 주문, 같은 `method`면 200과 현재 주문을 준다.
+  - 같은 키를 다른 `method`나 다른 주문, 또는 `createOrder`에 쓴 키로 보내면 422 `IDEMPOTENCY_KEY_REUSED`다.
+  - 409 `ORDER_NOT_PAYABLE`로 끝나면 롤백하므로 키 행이 남지 않는다. 같은 키로 다시 보내면 처음부터 처리한다.
+  - `Idempotency-Key`가 없거나 UUID가 아니거나 `method`가 enum에 없으면 400 `VALIDATION_FAILED`다.
 - PG를 부를 때 주문 id를 PG 쪽 멱등 키(가맹점 주문 번호)로 넘긴다. 재전송이 두 번 결제하지 않는다.
 - `cancelOrder`: `CANCELLED`면 200과 현재 주문을 준다. `PENDING_PAYMENT`나 `PAID`면 `CANCELLED`, `cancelled_at`을 쓰고 재고를 돌려준다. `PAID`였다면 환불한다. `SHIPPED`, `DELIVERED`는 409 `ORDER_NOT_CANCELLABLE`이다.
 - 다른 사용자의 주문은 잠그기 전 조회에서 걸러 404를 준다.
@@ -246,7 +253,8 @@ fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
 결제 기한은 주문 생성 시각에서 30분이다.
 
 - `@Scheduled(fixedDelay = 60_000)` 작업이 `status = 'PENDING_PAYMENT' and payment_due_at <= now()`인 주문을 찾는다. 주문마다 트랜잭션 하나에서 행을 잠그고, 상태와 기한을 다시 확인하고, `CANCELLED`로 바꾸고, 재고를 돌려준다.
-- `getOrder`, `listOrders`, `payOrder`, `cancelOrder`는 기한이 지난 `PENDING_PAYMENT` 주문을 만나면 같은 만료 처리를 먼저 하고 응답한다. 그래서 응답의 `PENDING_PAYMENT` 주문은 항상 `paymentDueAt`이 미래이고, `allowedActions`의 `PAY`가 실제로 성공한다.
+- `getOrder`, `listOrders`, `payOrder`, `cancelOrder`는 기한이 지난 `PENDING_PAYMENT` 주문을 만나면 같은 만료 처리를 먼저 하고 응답한다. 계약(`Order.paymentDueAt`)이 이 규칙을 정한다. 응답의 `PENDING_PAYMENT` 주문은 항상 `paymentDueAt`이 미래이고, `allowedActions`의 `PAY`가 실제로 성공한다.
+- 목 서버는 모든 요청 앞에서 만료 처리를 한다. 그래서 목 서버에서는 만료로 돌아온 재고가 `getProduct`와 `setCartItem`에 바로 보인다. 백엔드는 이 두 경로에서 예약 작업 주기(60초)만큼 늦을 수 있고, 계약은 이를 허용한다.
 
 ## 호환성 확인
 
@@ -256,6 +264,7 @@ fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
 - 카테고리 6개 이상
 - 상품 45개 이상. `size=20`에서 3페이지 이상이 된다
 - `stockQuantity`가 1인 상품 1개 이상. 재고 부족 테스트가 쓴다
+- `stockQuantity`가 2 이상 `maxPerOrder` 이하인 상품 1개 이상. 장바구니를 연 뒤 재고가 줄어드는 테스트가 쓴다
 
 다음 순서로 확인한다.
 
