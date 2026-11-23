@@ -13,12 +13,14 @@ function readLine(formData: FormData) {
   return { productId, quantity };
 }
 
+/** Refreshes on failure too, so a 409 OUT_OF_STOCK shows the new CartItem.maxQuantity next to its message. */
 async function changeCart(returnTo: string, change: (token: string) => Promise<unknown>): Promise<FormState | null> {
   try {
     await withSession(returnTo, change);
   } catch (error) {
-    if (error instanceof ApiError) return failure(error);
-    throw error;
+    if (!(error instanceof ApiError)) throw error;
+    refresh();
+    return failure(error);
   }
   refresh();
   return null;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { ProductImage } from "@/components/ProductImage";
@@ -27,12 +27,23 @@ async function removeAndRefocus(previous: FormState, formData: FormData): Promis
   return result;
 }
 
+/** Why the + button stops. maxQuantity is min(stock, maxPerOrder) when the cart was read. */
+function limitNote({ quantity, maxQuantity }: CartItem): string | null {
+  if (maxQuantity === 0) return "품절된 상품입니다. 삭제한 뒤 주문해 주세요.";
+  if (quantity > maxQuantity) return `지금은 최대 ${maxQuantity}개까지 주문할 수 있습니다. 수량을 줄여 주세요.`;
+  if (quantity === maxQuantity) return `최대 ${maxQuantity}개까지 담을 수 있습니다.`;
+  return null;
+}
+
 export function CartLine({ item }: { item: CartItem }) {
   const [quantityState, quantityAction, quantityPending] = useActionState(changeQuantity, IDLE);
   const [removeState, removeAction, removePending] = useActionState(removeAndRefocus, IDLE);
   const error = [quantityState, removeState].find((state) => state.status === "error");
   const atMin = item.quantity <= 1;
-  const atMax = item.quantity >= item.maxPerOrder;
+  const atMax = item.quantity >= item.maxQuantity;
+  const lower = Math.min(item.quantity - 1, Math.max(item.maxQuantity, 1));
+  const limit = limitNote(item);
+  const limitId = useId();
   const busy = quantityPending || removePending;
 
   return (
@@ -49,7 +60,7 @@ export function CartLine({ item }: { item: CartItem }) {
             <button
               type="submit"
               name="quantity"
-              value={item.quantity - 1}
+              value={lower}
               className={styles.step}
               aria-label={`${item.name} 수량 줄이기`}
               aria-disabled={atMin || undefined}
@@ -71,6 +82,7 @@ export function CartLine({ item }: { item: CartItem }) {
               className={styles.step}
               aria-label={`${item.name} 수량 늘리기`}
               aria-disabled={atMax || undefined}
+              aria-describedby={limit ? limitId : undefined}
               onClick={(event) => {
                 if (atMax) event.preventDefault();
               }}
@@ -85,6 +97,11 @@ export function CartLine({ item }: { item: CartItem }) {
             </button>
           </form>
         </div>
+        {limit ? (
+          <p id={limitId} className={styles.limit}>
+            {limit}
+          </p>
+        ) : null}
         {error?.status === "error" ? (
           <p role="alert" className={styles.error}>
             {error.message}
