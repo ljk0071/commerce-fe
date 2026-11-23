@@ -1,0 +1,154 @@
+// Deterministic seed data for the mock server: categories, 120 products, the demo user and their past orders.
+import { createHash } from 'node:crypto';
+import type { components } from '../src/lib/api/schema.ts';
+
+type Schemas = components['schemas'];
+type Category = Schemas['Category'];
+type Image = Schemas['Image'];
+
+export type Product = {
+  id: number;
+  name: string;
+  price: number;
+  category: Category;
+  description: string;
+  images: [Image, ...Image[]];
+  stockQuantity: number;
+  maxPerOrder: number;
+  createdAt: Date;
+};
+export type User = { id: number; email: string; name: string; passwordHash: string };
+export type OrderLine = { productId: number; name: string; thumbnail: Image; unitPrice: number; quantity: number };
+export type Order = {
+  id: number;
+  userId: number;
+  status: Schemas['OrderStatus'];
+  createdAt: Date;
+  paymentDueAt: Date;
+  paidAt: Date | null;
+  cancelledAt: Date | null;
+  paymentMethod: Schemas['PaymentMethod'] | null;
+  lines: [OrderLine, ...OrderLine[]];
+  shippingAddress: Schemas['ShippingAddress'];
+};
+export type Db = { categories: Category[]; products: Product[]; users: User[]; orders: Order[] };
+
+export const PAYMENT_WINDOW_MS = 30 * 60_000;
+export const IMAGE_WIDTH = 600;
+export const IMAGE_HEIGHT = 750;
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+const CATALOG = [
+  { slug: 'outer', name: '아우터', items: ['코트', '트렌치코트', '재킷', '패딩', 'MA-1 점퍼'], materials: ['울', '캐시미어', '나일론', '코튼', '가죽'], prices: [79_000, 99_000, 129_000, 159_000, 189_000] },
+  { slug: 'top', name: '상의', items: ['셔츠', '니트', '티셔츠', '맨투맨', '후드티'], materials: ['코튼', '린넨', '울', '캐시미어', '모달'], prices: [19_900, 29_900, 39_000, 49_000, 59_000] },
+  { slug: 'bottom', name: '하의', items: ['청바지', '슬랙스', '치노 팬츠', '와이드 팬츠', '스커트'], materials: ['데님', '울', '코튼', '린넨', '코듀로이'], prices: [29_900, 39_900, 49_000, 59_000, 69_000] },
+  { slug: 'shoes', name: '신발', items: ['스니커즈', '로퍼', '첼시 부츠', '러닝화', '샌들'], materials: ['가죽', '캔버스', '스웨이드', '메쉬', '니트'], prices: [59_000, 79_000, 89_000, 119_000, 139_000] },
+  { slug: 'bag', name: '가방', items: ['백팩', '토트백', '크로스백', '에코백', '숄더백'], materials: ['나일론', '가죽', '캔버스', '코튼', '스웨이드'], prices: [29_000, 49_000, 69_000, 99_000, 129_000] },
+  { slug: 'accessory', name: '액세서리', items: ['머플러', '비니', '볼캡', '벨트', '장갑'], materials: ['울', '캐시미어', '코튼', '가죽', '니트'], prices: [9_900, 12_900, 15_900, 19_900, 25_000] },
+] as const;
+const STYLES = ['베이직', '오버핏', '슬림', '클래식', '데일리', '프리미엄', '소프트', '릴렉스'] as const;
+const COLORS = ['네이비', '블랙', '아이보리', '그레이', '베이지', '카키', '차콜', '브라운'] as const;
+
+const LIMITED_ID = 120;
+const STOCK_OVERRIDES: Record<number, number> = { 4: 9, 9: 0, 12: 10, 18: 3, 33: 1, 47: 5, 52: 0, 61: 2, 76: 7, 90: 4, 97: 0, [LIMITED_ID]: 1 };
+const CATALOG_START = new Date('2026-09-01T10:00:00+09:00');
+const ORDER_START = new Date('2026-05-10T14:20:00+09:00');
+const DEMO_ADDRESS = { recipient: '데모 사용자', phone: '010-1234-5678', postalCode: '06236', address1: '서울특별시 강남구 테헤란로 123', address2: '4층' };
+
+export const hashPassword = (password: string) => createHash('sha256').update(password).digest('hex');
+
+const plus = (date: Date, ms: number) => new Date(date.getTime() + ms);
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+function productImages(publicUrl: string, id: number, name: string, count: number): [Image, ...Image[]] {
+  const image = (n: number): Image => ({ url: `${publicUrl}/images/products/${id}/${n}.svg`, alt: `${name} 사진 ${n}`, width: IMAGE_WIDTH, height: IMAGE_HEIGHT });
+  return [image(1), ...Array.from({ length: count - 1 }, (_, i) => image(i + 2))];
+}
+
+export function seed(publicUrl: string): Db {
+  const random = mulberry32(20_261_124);
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+  const categories: Category[] = CATALOG.map((c, i) => ({ id: i + 1, slug: c.slug, name: c.name }));
+
+  const products: Product[] = [];
+  const names = new Set<string>();
+  for (let id = 1; id < LIMITED_ID; id++) {
+    const index = (id - 1) % CATALOG.length;
+    const kind = CATALOG[index]!;
+    const item = kind.items[Math.floor((id - 1) / CATALOG.length) % kind.items.length]!;
+    const draw = () => ({ style: pick(STYLES), material: pick(kind.materials), item, color: pick(COLORS) });
+    const nameOf = (d: ReturnType<typeof draw>) => `${d.style} ${d.material} ${d.item} ${d.color}`;
+    let d = draw();
+    while (names.has(nameOf(d))) d = draw();
+    const name = nameOf(d);
+    names.add(name);
+    const intro = `${d.material} 소재로 만든 ${d.item}입니다.`;
+    products.push({
+      id,
+      name,
+      price: pick(kind.prices),
+      category: categories[index]!,
+      description: random() < 0.5 ? intro : `${intro} ${d.color} 색상이라 어디에나 잘 어울립니다.`,
+      images: productImages(publicUrl, id, name, 1 + Math.floor(random() * 3)),
+      stockQuantity: STOCK_OVERRIDES[id] ?? 50 + Math.floor(random() * 151),
+      maxPerOrder: random() < 0.5 ? 5 : 10,
+      createdAt: plus(CATALOG_START, Math.floor(random() * 60) * DAY),
+    });
+  }
+  const limitedName = '한정판 캐시미어 코트 블랙';
+  products.push({
+    id: LIMITED_ID,
+    name: limitedName,
+    price: 189_000,
+    category: categories[0]!,
+    description: '한정 수량으로 만든 캐시미어 코트입니다. 다시 생산하지 않습니다.',
+    images: productImages(publicUrl, LIMITED_ID, limitedName, 3),
+    stockQuantity: STOCK_OVERRIDES[LIMITED_ID]!,
+    maxPerOrder: 5,
+    createdAt: new Date('2026-11-20T10:00:00+09:00'),
+  });
+
+  const regular = products.filter((p) => p.id !== LIMITED_ID);
+  const orders: Order[] = [];
+  for (let id = 1; id <= 30; id++) {
+    const createdAt = id === 15 ? orders[13]!.createdAt : plus(ORDER_START, (id - 1) * 6 * DAY);
+    const status: Order['status'] = id % 5 === 0 ? 'CANCELLED' : id >= 28 ? 'PAID' : id >= 24 ? 'SHIPPED' : 'DELIVERED';
+    const paid = status !== 'CANCELLED' || id % 10 === 0;
+    const paymentDueAt = plus(createdAt, PAYMENT_WINDOW_MS);
+    const start = Math.floor(random() * regular.length);
+    const lineAt = (k: number): OrderLine => {
+      const p = regular[(start + k * 7) % regular.length]!;
+      return { productId: p.id, name: p.name, thumbnail: p.images[0], unitPrice: p.price, quantity: 1 + Math.floor(random() * 2) };
+    };
+    orders.push({
+      id,
+      userId: 1,
+      status,
+      createdAt,
+      paymentDueAt,
+      paidAt: paid ? plus(createdAt, 2 * MINUTE) : null,
+      cancelledAt: status !== 'CANCELLED' ? null : paid ? plus(createdAt, DAY) : paymentDueAt,
+      paymentMethod: !paid ? null : id % 3 === 0 ? 'BANK_TRANSFER' : 'CARD',
+      lines: [lineAt(0), ...Array.from({ length: Math.floor(random() * 3) }, (_, k) => lineAt(k + 1))],
+      shippingAddress: { ...DEMO_ADDRESS },
+    });
+  }
+
+  return {
+    categories,
+    products,
+    users: [{ id: 1, email: 'demo@example.com', name: '데모 사용자', passwordHash: hashPassword('demo1234!') }],
+    orders,
+  };
+}

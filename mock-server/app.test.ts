@@ -1,0 +1,488 @@
+// HTTP-level tests for the mock server: the behaviors the frontend, its e2e tests and the backend developer rely on.
+import { randomUUID } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApp, type AppOptions } from './app.ts';
+import { seed, type Product } from './seed.ts';
+
+const servers: Server[] = [];
+afterEach(() => {
+  for (const server of servers.splice(0)) server.close();
+});
+
+type CallOptions = { token?: string; key?: string; body?: unknown; raw?: string };
+
+async function start(options: AppOptions = {}) {
+  const server = createServer(createApp(options));
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('server has no port');
+  const origin = `http://127.0.0.1:${address.port}`;
+  async function call(method: string, path: string, { token, key, body, raw }: CallOptions = {}) {
+    const headers: Record<string, string> = {};
+    if (token) headers.authorization = `Bearer ${token}`;
+    if (key) headers['idempotency-key'] = key;
+    if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json';
+    const res = await fetch(origin + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
+    const text = await res.text();
+    return { status: res.status, headers: res.headers, body: res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
+  }
+  const login = async (email = 'demo@example.com', password = 'demo1234!') =>
+    (await call('POST', '/api/v1/auth/login', { body: { email, password } })).body.accessToken as string;
+  const signup = async (email: string) =>
+    (await call('POST', '/api/v1/auth/signup', { body: { email, password: 'password123', name: '테스터' } })).body.accessToken as string;
+  const product = async (id: number) => (await call('GET', `/api/v1/products/${id}`)).body;
+  const search = async (q: string) => (await call('GET', `/api/v1/products?size=60&q=${encodeURIComponent(q)}`)).body.content;
+  const putItem = (token: string, productId: number, quantity: number) => call('PUT', `/api/v1/cart/items/${productId}`, { token, body: { quantity } });
+  const order = (token: string, key: string = randomUUID(), shippingAddress: object = ADDRESS) => call('POST', '/api/v1/orders', { token, key, body: { shippingAddress } });
+  return { origin, call, login, signup, product, search, putItem, order };
+}
+
+const ADDRESS = { recipient: '홍길동', phone: '010-1234-5678', postalCode: '06236', address1: '서울특별시 강남구 테헤란로 1' };
+const MINUTE = 60_000;
+const catalog = seed('http://unused').products;
+const limited = catalog.find((p) => p.name.startsWith('한정판'))!;
+const plentiful = catalog.filter((p) => p.stockQuantity >= 50 && p.id !== limited.id);
+const cheap = plentiful.find((p) => p.price === 9_900)!;
+
+function clock(start = '2026-11-24T10:00:00+09:00') {
+  let t = new Date(start).getTime();
+  return { now: () => new Date(t), advance: (ms: number) => void (t += ms) };
+}
+
+async function allIds(call: Awaited<ReturnType<typeof start>>['call'], query: string) {
+  const ids: number[] = [];
+  for (let page = 0; ; page++) {
+    const { body } = await call('GET', `/api/v1/products?size=7&page=${page}&${query}`);
+    ids.push(...body.content.map((p: { id: number }) => p.id));
+    if (page + 1 >= body.page.totalPages) return ids;
+  }
+}
+
+describe('catalog', () => {
+  it('lists categories in display order', async () => {
+    const { call } = await start();
+    const { body } = await call('GET', '/api/v1/categories');
+    expect(body.map((c: { slug: string }) => c.slug)).toEqual(['outer', 'top', 'bottom', 'shoes', 'bag', 'accessory']);
+    expect(body[0]).toEqual({ id: 1, slug: 'outer', name: '아우터' });
+  });
+
+  it('pages with PagedModel metadata, and a page past the end is empty', async () => {
+    const { call } = await start();
+    const first = await call('GET', '/api/v1/products');
+    expect(first.body.content).toHaveLength(20);
+    expect(first.body.page).toEqual({ size: 20, number: 0, totalElements: 120, totalPages: 6 });
+    const past = await call('GET', '/api/v1/products?page=6');
+    expect(past.body).toEqual({ content: [], page: { size: 20, number: 6, totalElements: 120, totalPages: 6 } });
+    const odd = await call('GET', '/api/v1/products?size=7&page=17');
+    expect(odd.body.content).toHaveLength(1);
+    expect(odd.body.page).toEqual({ size: 7, number: 17, totalElements: 120, totalPages: 18 });
+  });
+
+  it('sorts deterministically, breaks ties by id desc and never repeats an id across pages', async () => {
+    const { call } = await start();
+    const orders: Record<string, (a: Product, b: Product) => number> = {
+      NEWEST: (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id,
+      PRICE_ASC: (a, b) => a.price - b.price || b.id - a.id,
+      PRICE_DESC: (a, b) => b.price - a.price || b.id - a.id,
+    };
+    expect(new Set(catalog.map((p) => p.createdAt.getTime())).size).toBeLessThan(catalog.length);
+    expect(new Set(catalog.map((p) => p.price)).size).toBeLessThan(catalog.length);
+    for (const [sort, compare] of Object.entries(orders)) {
+      const ids = await allIds(call, `sort=${sort}`);
+      expect(new Set(ids).size).toBe(120);
+      expect(ids).toEqual([...catalog].sort(compare).map((p) => p.id));
+    }
+    expect(await allIds(call, '')).toEqual(await allIds(call, 'sort=NEWEST'));
+  });
+
+  it('filters by trimmed case-insensitive q and by category slug', async () => {
+    const { call, search } = await start();
+    const coats = await search('코트');
+    expect(coats.length).toBe(catalog.filter((p) => p.name.includes('코트')).length);
+    expect(coats.length).toBeGreaterThan(0);
+    expect(coats.every((p: { name: string }) => p.name.includes('코트'))).toBe(true);
+    expect(await search('  코트  ')).toEqual(coats);
+    const jumpers = await search('ma-1');
+    expect(jumpers.length).toBeGreaterThan(0);
+    expect(jumpers.every((p: { name: string }) => p.name.includes('MA-1'))).toBe(true);
+    expect((await call('GET', '/api/v1/products?q=%20%20')).body.page.totalElements).toBe(120);
+
+    const shoes = await call('GET', '/api/v1/products?category=shoes&size=60');
+    expect(shoes.body.page.totalElements).toBe(catalog.filter((p) => p.category.slug === 'shoes').length);
+    expect(shoes.body.content.every((p: { category: { slug: string } }) => p.category.slug === 'shoes')).toBe(true);
+    const sneakers = await call('GET', '/api/v1/products?category=shoes&q=스니커즈&size=60');
+    expect(sneakers.body.page.totalElements).toBe(catalog.filter((p) => p.category.slug === 'shoes' && p.name.includes('스니커즈')).length);
+    const unknown = await call('GET', '/api/v1/products?category=nope');
+    expect(unknown.body).toEqual({ content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } });
+  });
+
+  it('returns product detail with absolute image urls and serves each image as svg', async () => {
+    const { origin, call } = await start({ publicUrl: 'http://img.test' });
+    const { status, body } = await call('GET', '/api/v1/products/1');
+    expect(status).toBe(200);
+    expect(body.images[0]).toEqual({ url: 'http://img.test/images/products/1/1.svg', alt: `${body.name} 사진 1`, width: 600, height: 750 });
+    expect(body.thumbnail).toEqual(body.images[0]);
+    const image = await fetch(origin + new URL(body.images[0].url).pathname);
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/svg+xml');
+    expect(image.headers.get('cache-control')).toBe('public, max-age=86400');
+    expect(await image.text()).toContain('viewBox="0 0 600 750"');
+    expect((await fetch(`${origin}/images/products/1/${body.images.length + 1}.svg`)).status).toBe(404);
+    expect((await call('GET', '/api/v1/products/999')).body.code).toBe('NOT_FOUND');
+  });
+
+  it('derives stockStatus from stockQuantity and seeds the stock e2e needs', async () => {
+    const { product } = await start();
+    const details = await Promise.all(catalog.map((p) => product(p.id)));
+    for (const d of details) {
+      expect(d.stockStatus).toBe(d.stockQuantity >= 10 ? 'IN_STOCK' : d.stockQuantity >= 1 ? 'LOW_STOCK' : 'SOLD_OUT');
+    }
+    expect(details.filter((d) => d.stockStatus === 'SOLD_OUT').length).toBeGreaterThanOrEqual(3);
+    expect(details.filter((d) => d.stockStatus === 'LOW_STOCK').length).toBeGreaterThanOrEqual(3);
+    const limitedOnes = details.filter((d) => d.name.startsWith('한정판'));
+    expect(limitedOnes).toHaveLength(1);
+    expect(limitedOnes[0]).toMatchObject({ stockQuantity: 1, maxPerOrder: 5, stockStatus: 'LOW_STOCK' });
+  });
+});
+
+describe('auth', () => {
+  it('rejects protected routes without a valid bearer token', async () => {
+    const { call } = await start();
+    for (const [method, path] of [['GET', '/api/v1/me'], ['GET', '/api/v1/cart'], ['GET', '/api/v1/orders'], ['POST', '/api/v1/orders'], ['PUT', '/api/v1/cart/items/1']]) {
+      const res = await call(method!, path!);
+      expect(res.status).toBe(401);
+      expect(res.headers.get('content-type')).toBe('application/problem+json');
+      expect(res.body.code).toBe('UNAUTHORIZED');
+    }
+    expect((await call('GET', '/api/v1/me', { token: 'not-a-token' })).status).toBe(401);
+  });
+
+  it('signs up, logs in, and refuses a taken email case-insensitively', async () => {
+    const { call, signup } = await start();
+    const created = await call('POST', '/api/v1/auth/signup', { body: { email: 'new@example.com', password: 'password123', name: '새 사용자' } });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ expiresIn: 86_400, user: { email: 'new@example.com', name: '새 사용자' } });
+    expect((await call('GET', '/api/v1/me', { token: created.body.accessToken })).body).toEqual(created.body.user);
+
+    const taken = await call('POST', '/api/v1/auth/signup', { body: { email: 'NEW@example.com', password: 'password123', name: '중복' } });
+    expect(taken.status).toBe(409);
+    expect(taken.body.code).toBe('EMAIL_TAKEN');
+    expect((await call('POST', '/api/v1/auth/signup', { body: { email: 'Demo@Example.com', password: 'password123', name: 'x' } })).body.code).toBe('EMAIL_TAKEN');
+    expect(await signup('other@example.com')).toEqual(expect.any(String));
+
+    const wrong = await call('POST', '/api/v1/auth/login', { body: { email: 'demo@example.com', password: 'wrong-password' } });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
+    const demo = await call('POST', '/api/v1/auth/login', { body: { email: 'demo@example.com', password: 'demo1234!' } });
+    expect(demo.body.user).toEqual({ id: 1, email: 'demo@example.com', name: '데모 사용자' });
+  });
+
+  it('expires tokens after expiresIn seconds', async () => {
+    const time = clock();
+    const { call, login } = await start({ now: time.now });
+    const token = await login();
+    time.advance(86_400_000 - 1);
+    expect((await call('GET', '/api/v1/me', { token })).status).toBe(200);
+    time.advance(1);
+    expect((await call('GET', '/api/v1/me', { token })).status).toBe(401);
+  });
+});
+
+describe('cart', () => {
+  it('sets absolute quantities idempotently, keeps insertion order and computes totals', async () => {
+    const { call, login, putItem } = await start();
+    const token = await login();
+    const pricey = plentiful.find((p) => p.price >= 50_000)!;
+    const once = await putItem(token, cheap.id, 2);
+    const twice = await putItem(token, cheap.id, 2);
+    expect(twice.body).toEqual(once.body);
+    expect(twice.body).toMatchObject({ itemCount: 2, subtotal: { amount: 19_800 }, shippingFee: { amount: 3_000 }, total: { amount: 22_800, currency: 'KRW' } });
+    expect(twice.body.items[0]).toMatchObject({ productId: cheap.id, quantity: 2, unitPrice: { amount: 9_900 }, lineTotal: { amount: 19_800 }, stockStatus: 'IN_STOCK' });
+
+    await putItem(token, pricey.id, 1);
+    const updated = await putItem(token, cheap.id, 1);
+    expect(updated.body.items.map((i: { productId: number }) => i.productId)).toEqual([cheap.id, pricey.id]);
+    expect(updated.body).toMatchObject({ itemCount: 2, subtotal: { amount: 9_900 + pricey.price }, shippingFee: { amount: 0 } });
+
+    const removed = await call('DELETE', `/api/v1/cart/items/${pricey.id}`, { token });
+    expect((await call('DELETE', `/api/v1/cart/items/${pricey.id}`, { token })).body).toEqual(removed.body);
+    expect(removed.status).toBe(200);
+    await call('DELETE', `/api/v1/cart/items/${cheap.id}`, { token });
+    expect((await call('GET', '/api/v1/cart', { token })).body).toEqual({
+      items: [],
+      itemCount: 0,
+      subtotal: { amount: 0, currency: 'KRW' },
+      shippingFee: { amount: 0, currency: 'KRW' },
+      total: { amount: 0, currency: 'KRW' },
+    });
+  });
+
+  it('refuses unknown products, quantities over maxPerOrder and quantities over stock', async () => {
+    const { login, putItem } = await start();
+    const token = await login();
+    expect((await putItem(token, 999, 1)).status).toBe(404);
+    const tooMany = await putItem(token, limited.id, 6);
+    expect(tooMany.status).toBe(400);
+    expect(tooMany.body.errors).toEqual([{ field: 'quantity', message: expect.stringContaining('5개') }]);
+    const short = await putItem(token, limited.id, 2);
+    expect(short.status).toBe(409);
+    expect(short.body.code).toBe('OUT_OF_STOCK');
+    expect(short.body.detail).toContain(limited.name);
+    expect(short.body.detail).toContain('1개');
+    const soldOut = catalog.find((p) => p.stockQuantity === 0)!;
+    expect((await putItem(token, soldOut.id, 1)).body.code).toBe('OUT_OF_STOCK');
+    expect((await putItem(token, limited.id, 1)).status).toBe(200);
+  });
+});
+
+describe('orders', () => {
+  it('creates an order from the cart, reserves stock and clears the cart', async () => {
+    const time = clock('2026-11-24T23:30:00+09:00');
+    const { call, login, putItem, product, order } = await start({ now: time.now, publicUrl: 'http://img.test' });
+    const token = await login();
+    const before = (await product(cheap.id)).stockQuantity;
+    await putItem(token, cheap.id, 3);
+    const created = await order(token, randomUUID(), { ...ADDRESS, memo: '문 앞에 놓아 주세요' });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({
+      id: 31,
+      orderNumber: '20261124-000031',
+      status: 'PENDING_PAYMENT',
+      createdAt: '2026-11-24T23:30:00+09:00',
+      paymentDueAt: '2026-11-25T00:00:00+09:00',
+      paidAt: null,
+      cancelledAt: null,
+      paymentMethod: null,
+      allowedActions: ['PAY', 'CANCEL'],
+      subtotal: { amount: 29_700 },
+      shippingFee: { amount: 3_000 },
+      total: { amount: 32_700 },
+      shippingAddress: { ...ADDRESS, memo: '문 앞에 놓아 주세요' },
+    });
+    expect(created.body.lines).toEqual([
+      { productId: cheap.id, name: cheap.name, thumbnail: { ...cheap.images[0], url: `http://img.test/images/products/${cheap.id}/1.svg` }, unitPrice: { amount: 9_900, currency: 'KRW' }, quantity: 3, lineTotal: { amount: 29_700, currency: 'KRW' } },
+    ]);
+    expect((await product(cheap.id)).stockQuantity).toBe(before - 3);
+    expect((await call('GET', '/api/v1/cart', { token })).body.items).toEqual([]);
+    expect((await call('GET', `/api/v1/orders/${created.body.id}`, { token })).body).toEqual(created.body);
+  });
+
+  it('replays the same Idempotency-Key with the same body and refuses it with a different body', async () => {
+    const { login, putItem, product, order } = await start();
+    const token = await login();
+    const key = randomUUID();
+    await putItem(token, cheap.id, 1);
+    const created = await order(token, key);
+    const stock = (await product(cheap.id)).stockQuantity;
+    const replay = await order(token, key.toUpperCase(), { postalCode: ADDRESS.postalCode, address1: ADDRESS.address1, phone: ADDRESS.phone, recipient: ADDRESS.recipient });
+    expect(replay.status).toBe(200);
+    expect(replay.body).toEqual(created.body);
+    expect((await product(cheap.id)).stockQuantity).toBe(stock);
+    const reused = await order(token, key, { ...ADDRESS, recipient: '다른 사람' });
+    expect(reused.status).toBe(422);
+    expect(reused.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    const empty = await order(token);
+    expect(empty.status).toBe(409);
+    expect(empty.body.code).toBe('CART_EMPTY');
+  });
+
+  it('fails OUT_OF_STOCK without touching the cart, the stock or the key', async () => {
+    const { call, login, signup, putItem, product, order } = await start();
+    const demo = await login();
+    const other = await signup('rival@example.com');
+    await putItem(demo, cheap.id, 2);
+    await putItem(demo, limited.id, 1);
+    await putItem(other, limited.id, 1);
+    const rivalOrder = await order(other);
+    expect(rivalOrder.status).toBe(201);
+
+    const cartBefore = (await call('GET', '/api/v1/cart', { token: demo })).body;
+    const cheapStock = (await product(cheap.id)).stockQuantity;
+    const key = randomUUID();
+    const failed = await order(demo, key);
+    expect(failed.status).toBe(409);
+    expect(failed.body.code).toBe('OUT_OF_STOCK');
+    expect(failed.body.detail).toContain(limited.name);
+    expect(failed.body.detail).toContain('0개');
+    expect((await call('GET', '/api/v1/cart', { token: demo })).body).toEqual(cartBefore);
+    expect((await product(cheap.id)).stockQuantity).toBe(cheapStock);
+    expect((await product(limited.id)).stockQuantity).toBe(0);
+
+    await call('POST', `/api/v1/orders/${rivalOrder.body.id}/cancel`, { token: other });
+    expect((await order(demo, key)).status).toBe(201);
+  });
+
+  it('pays idempotently and refuses to pay a cancelled order', async () => {
+    const time = clock();
+    const { call, login, putItem, order } = await start({ now: time.now });
+    const token = await login();
+    await putItem(token, cheap.id, 1);
+    const { body: created } = await order(token);
+    time.advance(5 * MINUTE);
+    const pay = (method: string) => call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method } });
+    const paid = await pay('CARD');
+    expect(paid.status).toBe(200);
+    expect(paid.body).toMatchObject({ status: 'PAID', paidAt: '2026-11-24T10:05:00+09:00', paymentMethod: 'CARD', paymentDueAt: null, allowedActions: ['CANCEL'] });
+    time.advance(MINUTE);
+    const again = await pay('BANK_TRANSFER');
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(paid.body);
+
+    await call('POST', `/api/v1/orders/${created.id}/cancel`, { token });
+    const refused = await pay('CARD');
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('ORDER_NOT_PAYABLE');
+  });
+
+  it('cancels a paid order and releases its stock exactly once', async () => {
+    const time = clock();
+    const { call, login, putItem, product, order } = await start({ now: time.now });
+    const token = await login();
+    const before = (await product(cheap.id)).stockQuantity;
+    await putItem(token, cheap.id, 2);
+    const { body: created } = await order(token);
+    await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
+    expect((await product(cheap.id)).stockQuantity).toBe(before - 2);
+    time.advance(MINUTE);
+    const cancelled = await call('POST', `/api/v1/orders/${created.id}/cancel`, { token });
+    expect(cancelled.body).toMatchObject({ status: 'CANCELLED', cancelledAt: '2026-11-24T10:01:00+09:00', allowedActions: [] });
+    expect((await product(cheap.id)).stockQuantity).toBe(before);
+    time.advance(MINUTE);
+    const again = await call('POST', `/api/v1/orders/${created.id}/cancel`, { token });
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(cancelled.body);
+    expect((await product(cheap.id)).stockQuantity).toBe(before);
+  });
+
+  it('cancels an unpaid order when its 30-minute payment window passes', async () => {
+    const time = clock();
+    const { call, login, putItem, product, order } = await start({ now: time.now });
+    const token = await login();
+    const before = (await product(limited.id)).stockQuantity;
+    await putItem(token, limited.id, 1);
+    const { body: created } = await order(token);
+    expect((await product(limited.id)).stockQuantity).toBe(before - 1);
+    time.advance(30 * MINUTE - 1);
+    expect((await call('GET', `/api/v1/orders/${created.id}`, { token })).body.status).toBe('PENDING_PAYMENT');
+    time.advance(1);
+    const expired = await call('GET', `/api/v1/orders/${created.id}`, { token });
+    expect(expired.body).toMatchObject({ status: 'CANCELLED', cancelledAt: created.paymentDueAt, paymentDueAt: null, allowedActions: [] });
+    expect((await product(limited.id)).stockQuantity).toBe(before);
+    const late = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
+    expect(late.body.code).toBe('ORDER_NOT_PAYABLE');
+  });
+
+  it('lists the demo history newest first in two pages with id-desc ties', async () => {
+    const { call, login } = await start();
+    const token = await login();
+    const first = await call('GET', '/api/v1/orders', { token });
+    const second = await call('GET', '/api/v1/orders?page=1', { token });
+    expect(first.body.page).toEqual({ size: 20, number: 0, totalElements: 30, totalPages: 2 });
+    expect(second.body.content).toHaveLength(10);
+    const all = [...first.body.content, ...second.body.content];
+    expect(new Set(all.map((o) => o.id)).size).toBe(30);
+    for (let i = 1; i < all.length; i++) {
+      const [a, b] = [all[i - 1], all[i]];
+      expect(a.createdAt > b.createdAt || (a.createdAt === b.createdAt && a.id > b.id)).toBe(true);
+    }
+    expect(all.some((o, i) => i > 0 && all[i - 1].createdAt === o.createdAt)).toBe(true);
+    expect(all.every((o) => o.status !== 'PENDING_PAYMENT' && /^\d{8}-\d{6}$/.test(o.orderNumber) && o.createdAt.endsWith('+09:00'))).toBe(true);
+    expect(all[0]).toEqual({ id: expect.any(Number), orderNumber: expect.any(String), status: expect.any(String), createdAt: expect.any(String), total: { amount: expect.any(Number), currency: 'KRW' }, firstLineName: expect.any(String), lineCount: expect.any(Number) });
+  });
+
+  it('derives allowedActions from status and refuses transitions they exclude', async () => {
+    const { call, login } = await start();
+    const token = await login();
+    const list = (await call('GET', '/api/v1/orders?size=60', { token })).body.content as { id: number; status: string }[];
+    const expected: Record<string, string[]> = { PAID: ['CANCEL'], SHIPPED: [], DELIVERED: [], CANCELLED: [] };
+    for (const status of Object.keys(expected)) {
+      const summary = list.find((o) => o.status === status)!;
+      const detail = (await call('GET', `/api/v1/orders/${summary.id}`, { token })).body;
+      expect(detail).toMatchObject({ status, allowedActions: expected[status], paymentDueAt: null });
+      expect(Object.keys(detail)).toEqual(expect.arrayContaining(['paymentDueAt', 'paidAt', 'cancelledAt', 'paymentMethod']));
+    }
+    const shipped = list.find((o) => o.status === 'SHIPPED')!;
+    const delivered = list.find((o) => o.status === 'DELIVERED')!;
+    expect((await call('POST', `/api/v1/orders/${shipped.id}/cancel`, { token })).body.code).toBe('ORDER_NOT_CANCELLABLE');
+    expect((await call('POST', `/api/v1/orders/${delivered.id}/cancel`, { token })).status).toBe(409);
+    expect((await call('POST', `/api/v1/orders/${shipped.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } })).body.code).toBe('ORDER_NOT_PAYABLE');
+  });
+
+  it("hides another user's order behind 404", async () => {
+    const { call, signup } = await start();
+    const stranger = await signup('stranger@example.com');
+    for (const [method, path, init] of [
+      ['GET', '/api/v1/orders/1', {}],
+      ['POST', '/api/v1/orders/1/cancel', {}],
+      ['POST', '/api/v1/orders/1/payment', { key: randomUUID(), body: { method: 'CARD' } }],
+    ] as const) {
+      const res = await call(method, path, { token: stranger, ...init });
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('NOT_FOUND');
+    }
+    expect((await call('GET', '/api/v1/orders', { token: stranger })).body.page.totalElements).toBe(0);
+  });
+});
+
+describe('errors', () => {
+  it('reports every invalid field with its JSON path', async () => {
+    const { call, login, order } = await start();
+    const token = await login();
+    const bad = await order(token, randomUUID(), { recipient: '', phone: '02-123-4567', address1: 'x'.repeat(101), memo: 7 });
+    expect(bad.status).toBe(400);
+    expect(bad.headers.get('content-type')).toBe('application/problem+json');
+    expect(bad.body).toMatchObject({ type: 'about:blank', title: 'Bad Request', status: 400, code: 'VALIDATION_FAILED', instance: '/api/v1/orders' });
+    expect(bad.body.errors.map((e: { field: string }) => e.field)).toEqual([
+      'shippingAddress.recipient',
+      'shippingAddress.phone',
+      'shippingAddress.postalCode',
+      'shippingAddress.address1',
+      'shippingAddress.memo',
+    ]);
+    expect(bad.body.errors.every((e: { message: string }) => /[가-힣]/.test(e.message))).toBe(true);
+    const empty = await call('POST', '/api/v1/orders', { token, key: randomUUID(), body: {} });
+    expect(empty.body.errors).toEqual([{ field: 'shippingAddress', message: '배송지를 입력해 주세요.' }]);
+
+    const noKey = await call('POST', '/api/v1/orders', { token, body: { shippingAddress: ADDRESS } });
+    expect(noKey.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
+    expect((await order(token, 'not-a-uuid')).body.errors[0].field).toBe('Idempotency-Key');
+    const noMethod = await call('POST', '/api/v1/orders/1/payment', { token, key: randomUUID(), body: { method: 'CASH' } });
+    expect(noMethod.body.errors).toEqual([{ field: 'method', message: expect.any(String) }]);
+
+    const query = await call('GET', `/api/v1/products?page=-1&size=61&sort=OLDEST&q=${'가'.repeat(101)}`);
+    expect(query.body.errors.map((e: { field: string }) => e.field)).toEqual(['page', 'size', 'q', 'sort']);
+    expect((await call('GET', '/api/v1/products?page=1.5')).body.errors[0].field).toBe('page');
+    expect((await call('GET', '/api/v1/products/abc')).body.errors).toEqual([{ field: 'productId', message: expect.any(String) }]);
+    expect((await call('GET', '/api/v1/orders/0', { token })).body.errors[0].field).toBe('orderId');
+    expect((await call('PUT', '/api/v1/cart/items/1', { token, body: { quantity: 1.5 } })).body.errors[0].field).toBe('quantity');
+
+    const signup = await call('POST', '/api/v1/auth/signup', { body: { email: 'nope', password: 'short', name: '' } });
+    expect(signup.body.errors).toEqual([
+      { field: 'email', message: '이메일 형식이 올바르지 않습니다.' },
+      { field: 'password', message: '비밀번호는 8자 이상이어야 합니다.' },
+      { field: 'name', message: '이름을 입력해 주세요.' },
+    ]);
+    const malformed = await call('POST', '/api/v1/auth/login', { raw: '{"email":' });
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [] });
+  });
+
+  it('answers unknown routes with a NOT_FOUND problem', async () => {
+    const { call } = await start();
+    const res = await call('GET', '/api/v1/nope?x=1');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('content-type')).toBe('application/problem+json');
+    expect(res.body).toEqual({ type: 'about:blank', title: 'Not Found', status: 404, detail: expect.any(String), instance: '/api/v1/nope', code: 'NOT_FOUND' });
+    expect((await call('DELETE', '/api/v1/products')).status).toBe(404);
+    expect((await call('GET', '/elsewhere')).body.code).toBe('NOT_FOUND');
+  });
+
+  it('fails the configured fraction of requests with INTERNAL_ERROR', async () => {
+    const { call } = await start({ failRate: 1 });
+    const res = await call('POST', '/api/v1/auth/signup', { body: { email: 'x@example.com', password: 'password123', name: 'x' } });
+    expect(res.status).toBe(500);
+    expect(res.body).toMatchObject({ title: 'Internal Server Error', code: 'INTERNAL_ERROR' });
+  });
+});

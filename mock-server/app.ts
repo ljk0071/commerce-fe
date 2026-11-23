@@ -1,0 +1,469 @@
+// Mock Commerce API: a node:http handler that implements every operation in contract/openapi.yaml on in-memory state.
+import { randomBytes } from 'node:crypto';
+import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { components, operations } from '../src/lib/api/schema.ts';
+import { hashPassword, IMAGE_HEIGHT, IMAGE_WIDTH, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
+import { check, type FieldError, type Rule, type Shape } from './validate.ts';
+
+type Schemas = components['schemas'];
+type Money = Schemas['Money'];
+type OrderStatus = Schemas['OrderStatus'];
+type Action = Schemas['Order']['allowedActions'][number];
+
+export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; publicUrl?: string };
+
+const TOKEN_TTL_SECONDS = 86_400;
+const FREE_SHIPPING_FROM = 50_000;
+const SHIPPING_FEE = 3_000;
+const SEOUL_OFFSET_MS = 9 * 3_600_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const IMAGE_PATH = /^\/images\/products\/(\d+)\/(\d+)\.svg$/;
+
+const ALLOWED_ACTIONS: Record<OrderStatus, Action[]> = {
+  PENDING_PAYMENT: ['PAY', 'CANCEL'],
+  PAID: ['CANCEL'],
+  SHIPPED: [],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+const STATUS_PHRASE: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: '결제 대기 중인',
+  PAID: '결제가 끝난',
+  SHIPPED: '배송이 시작된',
+  DELIVERED: '배송이 끝난',
+  CANCELLED: '취소된',
+};
+const SORTS: Record<Schemas['ProductSort'], (a: Product, b: Product) => number> = {
+  NEWEST: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  PRICE_ASC: (a, b) => a.price - b.price,
+  PRICE_DESC: (a, b) => b.price - a.price,
+};
+
+const PAGING: Shape<NonNullable<operations['listOrders']['parameters']['query']>> = {
+  page: { type: 'integer', label: '페이지 번호', optional: true, minimum: 0 },
+  size: { type: 'integer', label: '페이지 크기', optional: true, minimum: 1, maximum: 60 },
+};
+const PRODUCT_QUERY: Shape<NonNullable<operations['listProducts']['parameters']['query']>> = {
+  ...PAGING,
+  category: { type: 'string', label: '카테고리', optional: true },
+  q: { type: 'string', label: '검색어', optional: true, maxLength: 100 },
+  sort: { type: 'enum', label: '정렬 기준', optional: true, values: Object.keys(SORTS) },
+};
+const SIGNUP: Shape<Schemas['SignupRequest']> = {
+  email: { type: 'string', label: '이메일', email: true, maxLength: 254 },
+  password: { type: 'string', label: '비밀번호', minLength: 8, maxLength: 64 },
+  name: { type: 'string', label: '이름', minLength: 1, maxLength: 30 },
+};
+const LOGIN: Shape<Schemas['LoginRequest']> = {
+  email: { type: 'string', label: '이메일', email: true },
+  password: { type: 'string', label: '비밀번호' },
+};
+const SET_CART_ITEM: Shape<Schemas['SetCartItemRequest']> = {
+  quantity: { type: 'integer', label: '수량', minimum: 1 },
+};
+const SHIPPING_ADDRESS: Shape<Schemas['ShippingAddress']> = {
+  recipient: { type: 'string', label: '받는 분', minLength: 1, maxLength: 30 },
+  phone: { type: 'string', label: '휴대폰 번호', pattern: { regex: /^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$/, message: '휴대폰 번호 형식이 올바르지 않습니다. 예: 010-1234-5678' } },
+  postalCode: { type: 'string', label: '우편번호', pattern: { regex: /^[0-9]{5}$/, message: '우편번호는 숫자 5자리입니다.' } },
+  address1: { type: 'string', label: '주소', minLength: 1, maxLength: 100 },
+  address2: { type: 'string', label: '상세 주소', optional: true, maxLength: 100 },
+  memo: { type: 'string', label: '배송 메모', optional: true, maxLength: 100 },
+};
+const CREATE_ORDER: Shape<Schemas['CreateOrderRequest']> = {
+  shippingAddress: { type: 'object', label: '배송지', fields: SHIPPING_ADDRESS },
+};
+const PAY_ORDER: Shape<Schemas['PayOrderRequest']> = {
+  method: { type: 'enum', label: '결제 수단', values: ['CARD', 'BANK_TRANSFER'] },
+};
+
+class ApiError extends Error {
+  readonly status: number;
+  readonly code: Schemas['ErrorCode'];
+  readonly errors: FieldError[] | undefined;
+  constructor(status: number, code: Schemas['ErrorCode'], detail: string, errors?: FieldError[]) {
+    super(detail);
+    this.status = status;
+    this.code = code;
+    this.errors = errors;
+  }
+}
+
+const invalid = (errors: FieldError[], detail = errors.length === 1 ? errors[0]!.message : '입력한 내용을 확인해 주세요.') =>
+  new ApiError(400, 'VALIDATION_FAILED', detail, errors);
+const notFound = (detail: string) => new ApiError(404, 'NOT_FOUND', detail);
+const outOfStock = (p: Product) => new ApiError(409, 'OUT_OF_STOCK', `${p.name} 상품의 재고가 부족합니다. 남은 수량은 ${p.stockQuantity}개입니다.`);
+
+type Req = { params: Record<string, string>; query: URLSearchParams; headers: IncomingHttpHeaders; body: string; now: Date; user: () => User };
+type Reply = { status: number; body: unknown };
+const ok = (body: unknown): Reply => ({ status: 200, body });
+
+function validated<T>(input: Record<string, unknown>, fields: Shape<T>): T {
+  const errors: FieldError[] = [];
+  const value = check(input, { type: 'object', label: '요청', fields }, '', errors);
+  if (errors.length > 0) throw invalid(errors);
+  return value as T;
+}
+
+function parseBody<T>(r: Req, fields: Shape<T>): T {
+  let json: unknown;
+  try {
+    json = JSON.parse(r.body);
+  } catch {
+    throw invalid([], '요청 본문을 읽을 수 없습니다.');
+  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) throw invalid([], '요청 본문을 읽을 수 없습니다.');
+  return validated(json as Record<string, unknown>, fields);
+}
+
+function parseQuery<T>(r: Req, fields: Shape<T>): T {
+  const input: Record<string, unknown> = {};
+  for (const [name, rule] of Object.entries(fields) as [string, Rule][]) {
+    const raw = r.query.get(name) || undefined;
+    input[name] = rule.type === 'integer' && raw !== undefined && /^-?\d+$/.test(raw) ? Number(raw) : raw;
+  }
+  return validated(input, fields);
+}
+
+function pathId(r: Req, name: 'productId' | 'orderId'): number {
+  const raw = r.params[name] ?? '';
+  const id = /^\d+$/.test(raw) ? Number(raw) : 0;
+  if (!Number.isSafeInteger(id) || id < 1) throw invalid([{ field: name, message: `${name === 'productId' ? '상품' : '주문'} 번호가 올바르지 않습니다.` }]);
+  return id;
+}
+
+function idempotencyKey(r: Req): string {
+  const field = 'Idempotency-Key';
+  const key = r.headers['idempotency-key'];
+  if (typeof key !== 'string' || key === '') throw invalid([{ field, message: 'Idempotency-Key 헤더가 필요합니다.' }]);
+  if (!UUID.test(key)) throw invalid([{ field, message: 'Idempotency-Key는 UUID 형식이어야 합니다.' }]);
+  return key.toLowerCase();
+}
+
+const won = (amount: number): Money => ({ amount, currency: 'KRW' });
+const iso = (date: Date) => new Date(date.getTime() + SEOUL_OFFSET_MS).toISOString().slice(0, 19) + '+09:00';
+const stockStatus = (quantity: number): Schemas['StockStatus'] => (quantity >= 10 ? 'IN_STOCK' : quantity > 0 ? 'LOW_STOCK' : 'SOLD_OUT');
+
+function totals(lines: { lineTotal: Money }[]) {
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal.amount, 0);
+  const shippingFee = subtotal === 0 || subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
+  return { subtotal: won(subtotal), shippingFee: won(shippingFee), total: won(subtotal + shippingFee) };
+}
+
+function pageOf<T, R>(items: T[], page: number, size: number, render: (item: T) => R) {
+  const metadata: Schemas['PageMetadata'] = { size, number: page, totalElements: items.length, totalPages: Math.ceil(items.length / size) };
+  return { content: items.slice(page * size, page * size + size).map(render), page: metadata };
+}
+
+const toUser = (u: User): Schemas['User'] => ({ id: u.id, email: u.email, name: u.name });
+
+const toSummary = (p: Product): Schemas['ProductSummary'] => ({
+  id: p.id,
+  name: p.name,
+  price: won(p.price),
+  thumbnail: p.images[0],
+  stockStatus: stockStatus(p.stockQuantity),
+  category: p.category,
+});
+
+const toDetail = (p: Product): Schemas['ProductDetail'] => ({
+  ...toSummary(p),
+  description: p.description,
+  images: p.images,
+  stockQuantity: p.stockQuantity,
+  maxPerOrder: p.maxPerOrder,
+});
+
+const toOrderLine = (l: OrderLine): Schemas['OrderLine'] => ({ ...l, unitPrice: won(l.unitPrice), lineTotal: won(l.unitPrice * l.quantity) });
+const orderNumber = (o: Order) => `${iso(o.createdAt).slice(0, 10).replaceAll('-', '')}-${String(o.id).padStart(6, '0')}`;
+
+function toOrder(o: Order): Schemas['Order'] {
+  const lines = o.lines.map(toOrderLine);
+  return {
+    id: o.id,
+    orderNumber: orderNumber(o),
+    status: o.status,
+    createdAt: iso(o.createdAt),
+    paymentDueAt: o.status === 'PENDING_PAYMENT' ? iso(o.paymentDueAt) : null,
+    paidAt: o.paidAt && iso(o.paidAt),
+    cancelledAt: o.cancelledAt && iso(o.cancelledAt),
+    lines,
+    ...totals(lines),
+    shippingAddress: o.shippingAddress,
+    paymentMethod: o.paymentMethod,
+    allowedActions: ALLOWED_ACTIONS[o.status],
+  };
+}
+
+const toOrderSummary = (o: Order): Schemas['OrderSummary'] => ({
+  id: o.id,
+  orderNumber: orderNumber(o),
+  status: o.status,
+  createdAt: iso(o.createdAt),
+  total: totals(o.lines.map(toOrderLine)).total,
+  firstLineName: o.lines[0].name,
+  lineCount: o.lines.length,
+});
+
+function productSvg(p: Product, n: number): string {
+  const hue = (p.id * 37 + n * 101) % 360;
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${IMAGE_WIDTH}" height="${IMAGE_HEIGHT}" viewBox="0 0 ${IMAGE_WIDTH} ${IMAGE_HEIGHT}">`,
+    `<rect width="${IMAGE_WIDTH}" height="${IMAGE_HEIGHT}" fill="hsl(${hue}, 40%, 86%)"/>`,
+    `<circle cx="300" cy="340" r="190" fill="hsl(${hue}, 45%, 72%)"/>`,
+    `<text x="300" y="410" text-anchor="middle" font-family="sans-serif" font-size="200" font-weight="700" fill="hsl(${hue}, 50%, 28%)">${[...p.name][0]}</text>`,
+    '</svg>',
+  ].join('');
+}
+
+function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}) {
+  res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body), ...headers }).end(body);
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  req.setEncoding('utf8');
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  return body;
+}
+
+export function createApp(options: AppOptions = {}) {
+  const { now = () => new Date(), latencyMs = 0, failRate = 0, publicUrl = 'http://localhost:8080' } = options;
+  const db = seed(publicUrl);
+  const products = new Map(db.products.map((p) => [p.id, p]));
+  const sessions = new Map<string, { user: User; expiresAt: number }>();
+  const carts = new Map<number, Map<number, number>>();
+  const orderKeys = new Map<string, { fingerprint: string; order: Order }>();
+
+  function cartOf(user: User): Map<number, number> {
+    const cart = carts.get(user.id) ?? new Map<number, number>();
+    carts.set(user.id, cart);
+    return cart;
+  }
+
+  function toCart(cart: Map<number, number>): Schemas['Cart'] {
+    const items = [...cart].map(([productId, quantity]): Schemas['CartItem'] => {
+      const p = products.get(productId)!;
+      return {
+        productId,
+        name: p.name,
+        thumbnail: p.images[0],
+        unitPrice: won(p.price),
+        quantity,
+        lineTotal: won(p.price * quantity),
+        stockStatus: stockStatus(p.stockQuantity),
+        maxPerOrder: p.maxPerOrder,
+      };
+    });
+    return { items, itemCount: items.reduce((sum, item) => sum + item.quantity, 0), ...totals(items) };
+  }
+
+  function issueToken(user: User, at: Date): Schemas['AuthResponse'] {
+    const accessToken = randomBytes(32).toString('base64url');
+    sessions.set(accessToken, { user, expiresAt: at.getTime() + TOKEN_TTL_SECONDS * 1000 });
+    return { accessToken, expiresIn: TOKEN_TTL_SECONDS, user: toUser(user) };
+  }
+
+  const findUser = (email: string) => db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+
+  function ownOrder(user: User, id: number): Order {
+    const order = db.orders.find((o) => o.id === id && o.userId === user.id);
+    if (!order) throw notFound('주문을 찾을 수 없습니다.');
+    return order;
+  }
+
+  function pay(order: Order, method: Schemas['PaymentMethod'], at: Date) {
+    if (order.status === 'PAID') return;
+    if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATUS_PHRASE[order.status]} 주문은 결제할 수 없습니다.`);
+    order.status = 'PAID';
+    order.paidAt = at;
+    order.paymentMethod = method;
+  }
+
+  function cancel(order: Order, at: Date) {
+    if (order.status === 'CANCELLED') return;
+    if (!ALLOWED_ACTIONS[order.status].includes('CANCEL')) throw new ApiError(409, 'ORDER_NOT_CANCELLABLE', `${STATUS_PHRASE[order.status]} 주문은 취소할 수 없습니다.`);
+    for (const line of order.lines) products.get(line.productId)!.stockQuantity += line.quantity;
+    order.status = 'CANCELLED';
+    order.cancelledAt = at;
+  }
+
+  function expireOverdueOrders(at: Date) {
+    for (const order of db.orders) {
+      if (order.status === 'PENDING_PAYMENT' && order.paymentDueAt.getTime() <= at.getTime()) cancel(order, order.paymentDueAt);
+    }
+  }
+
+  const routes: Record<string, (r: Req) => Reply> = {
+    'POST /auth/signup': (r) => {
+      const body = parseBody(r, SIGNUP);
+      if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입된 이메일입니다.');
+      const user: User = { id: db.users.length + 1, email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
+      db.users.push(user);
+      return { status: 201, body: issueToken(user, r.now) };
+    },
+
+    'POST /auth/login': (r) => {
+      const body = parseBody(r, LOGIN);
+      const user = findUser(body.email);
+      if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.');
+      return ok(issueToken(user, r.now));
+    },
+
+    'GET /me': (r) => ok(toUser(r.user())),
+
+    'GET /categories': () => ok(db.categories),
+
+    'GET /products': (r) => {
+      const { page = 0, size = 20, sort = 'NEWEST', category, q } = parseQuery(r, PRODUCT_QUERY);
+      const term = q?.trim().toLowerCase();
+      const matches = db.products
+        .filter((p) => (!category || p.category.slug === category) && (!term || p.name.toLowerCase().includes(term)))
+        .sort((a, b) => SORTS[sort](a, b) || b.id - a.id);
+      return ok(pageOf(matches, page, size, toSummary));
+    },
+
+    'GET /products/:productId': (r) => {
+      const product = products.get(pathId(r, 'productId'));
+      if (!product) throw notFound('상품을 찾을 수 없습니다.');
+      return ok(toDetail(product));
+    },
+
+    'GET /cart': (r) => ok(toCart(cartOf(r.user()))),
+
+    'PUT /cart/items/:productId': (r) => {
+      const me = r.user();
+      const productId = pathId(r, 'productId');
+      const { quantity } = parseBody(r, SET_CART_ITEM);
+      const product = products.get(productId);
+      if (!product) throw notFound('상품을 찾을 수 없습니다.');
+      if (quantity > product.maxPerOrder) throw invalid([{ field: 'quantity', message: `한 번에 최대 ${product.maxPerOrder}개까지 담을 수 있습니다.` }]);
+      if (quantity > product.stockQuantity) throw outOfStock(product);
+      return ok(toCart(cartOf(me).set(productId, quantity)));
+    },
+
+    'DELETE /cart/items/:productId': (r) => {
+      const cart = cartOf(r.user());
+      cart.delete(pathId(r, 'productId'));
+      return ok(toCart(cart));
+    },
+
+    'GET /orders': (r) => {
+      const me = r.user();
+      const { page = 0, size = 20 } = parseQuery(r, PAGING);
+      const mine = db.orders
+        .filter((o) => o.userId === me.id)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
+      return ok(pageOf(mine, page, size, toOrderSummary));
+    },
+
+    'POST /orders': (r) => {
+      const me = r.user();
+      const key = `${me.id}:${idempotencyKey(r)}`;
+      const body = parseBody(r, CREATE_ORDER);
+      const fingerprint = JSON.stringify(body);
+      const previous = orderKeys.get(key);
+      if (previous) {
+        if (previous.fingerprint !== fingerprint) throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED', '이 주문 요청은 이미 다른 내용으로 처리되었습니다. 새로 고친 뒤 다시 주문해 주세요.');
+        return ok(toOrder(previous.order));
+      }
+
+      const cart = cartOf(me);
+      const wanted = [...cart].map(([productId, quantity]) => ({ product: products.get(productId)!, quantity }));
+      const [first, ...rest] = wanted;
+      if (!first) throw new ApiError(409, 'CART_EMPTY', '장바구니가 비어 있습니다.');
+      const short = wanted.find((w) => w.quantity > w.product.stockQuantity);
+      if (short) throw outOfStock(short.product);
+
+      for (const w of wanted) w.product.stockQuantity -= w.quantity;
+      const snapshot = ({ product: p, quantity }: (typeof wanted)[number]): OrderLine => ({ productId: p.id, name: p.name, thumbnail: p.images[0], unitPrice: p.price, quantity });
+      const order: Order = {
+        id: db.orders.length + 1,
+        userId: me.id,
+        status: 'PENDING_PAYMENT',
+        createdAt: r.now,
+        paymentDueAt: new Date(r.now.getTime() + PAYMENT_WINDOW_MS),
+        paidAt: null,
+        cancelledAt: null,
+        paymentMethod: null,
+        lines: [snapshot(first), ...rest.map(snapshot)],
+        shippingAddress: body.shippingAddress,
+      };
+      db.orders.push(order);
+      cart.clear();
+      orderKeys.set(key, { fingerprint, order });
+      return { status: 201, body: toOrder(order) };
+    },
+
+    'GET /orders/:orderId': (r) => ok(toOrder(ownOrder(r.user(), pathId(r, 'orderId')))),
+
+    'POST /orders/:orderId/payment': (r) => {
+      const me = r.user();
+      const orderId = pathId(r, 'orderId');
+      idempotencyKey(r);
+      const { method } = parseBody(r, PAY_ORDER);
+      const order = ownOrder(me, orderId);
+      pay(order, method, r.now);
+      return ok(toOrder(order));
+    },
+
+    'POST /orders/:orderId/cancel': (r) => {
+      const order = ownOrder(r.user(), pathId(r, 'orderId'));
+      cancel(order, r.now);
+      return ok(toOrder(order));
+    },
+  };
+
+  const table = Object.entries(routes).map(([key, handle]) => {
+    const [method, path = ''] = key.split(' ');
+    return { method, pattern: new RegExp(`^/api/v1${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), handle };
+  });
+
+  async function handle(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    try {
+      const image = req.method === 'GET' ? IMAGE_PATH.exec(url.pathname) : null;
+      if (image) {
+        const product = products.get(Number(image[1]));
+        const n = Number(image[2]);
+        if (!product || n < 1 || n > product.images.length) throw notFound('이미지를 찾을 수 없습니다.');
+        return send(res, 200, 'image/svg+xml', productSvg(product, n), { 'cache-control': 'public, max-age=86400' });
+      }
+      if (!url.pathname.startsWith('/api/v1/')) throw notFound('요청한 주소를 찾을 수 없습니다.');
+
+      const body = await readBody(req);
+      if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
+      if (Math.random() < failRate) throw new ApiError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+
+      const at = now();
+      expireOverdueOrders(at);
+      for (const route of table) {
+        const match = route.method === req.method ? route.pattern.exec(url.pathname) : null;
+        if (!match) continue;
+        const user = () => {
+          const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
+          const session = token === undefined ? undefined : sessions.get(token);
+          if (!session || session.expiresAt <= at.getTime()) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+          return session.user;
+        };
+        const reply = route.handle({ params: match.groups ?? {}, query: url.searchParams, headers: req.headers, body, now: at, user });
+        return send(res, reply.status, 'application/json', JSON.stringify(reply.body));
+      }
+      throw notFound('요청한 주소를 찾을 수 없습니다.');
+    } catch (error) {
+      if (!(error instanceof ApiError)) console.error(error);
+      const e = error instanceof ApiError ? error : new ApiError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      const problem: Schemas['Problem'] = {
+        type: 'about:blank',
+        title: STATUS_CODES[e.status] ?? 'Error',
+        status: e.status,
+        detail: e.message,
+        instance: url.pathname,
+        code: e.code,
+        ...(e.errors && { errors: e.errors }),
+      };
+      send(res, e.status, 'application/problem+json', JSON.stringify(problem));
+    }
+  }
+
+  return (req: IncomingMessage, res: ServerResponse): void => void handle(req, res);
+}
