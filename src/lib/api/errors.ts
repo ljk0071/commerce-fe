@@ -1,0 +1,83 @@
+import type { components } from "./schema";
+
+export type ErrorCode = components["schemas"]["ErrorCode"];
+export type FieldError = components["schemas"]["FieldError"];
+
+const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
+  "VALIDATION_FAILED",
+  "UNAUTHORIZED",
+  "NOT_FOUND",
+  "INVALID_CREDENTIALS",
+  "EMAIL_TAKEN",
+  "OUT_OF_STOCK",
+  "CART_EMPTY",
+  "ORDER_NOT_PAYABLE",
+  "ORDER_NOT_CANCELLABLE",
+  "IDEMPOTENCY_KEY_REUSED",
+  "INTERNAL_ERROR",
+]);
+
+const FALLBACK_DETAIL: Record<ErrorCode, string> = {
+  VALIDATION_FAILED: "입력한 내용을 다시 확인해 주세요.",
+  UNAUTHORIZED: "로그인이 필요합니다.",
+  NOT_FOUND: "요청한 정보를 찾을 수 없습니다.",
+  INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
+  EMAIL_TAKEN: "이미 가입된 이메일입니다.",
+  OUT_OF_STOCK: "재고가 부족합니다.",
+  CART_EMPTY: "장바구니가 비어 있습니다.",
+  ORDER_NOT_PAYABLE: "결제할 수 없는 주문입니다.",
+  ORDER_NOT_CANCELLABLE: "취소할 수 없는 주문입니다.",
+  IDEMPOTENCY_KEY_REUSED: "같은 주문 요청을 다른 내용으로 다시 보냈습니다. 페이지를 새로고침해 주세요.",
+  INTERNAL_ERROR: "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.",
+};
+
+/** A backend failure parsed from an RFC 9457 Problem body, or synthesized when the body is not one. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: ErrorCode;
+  readonly fieldErrors: readonly FieldError[];
+
+  constructor(status: number, code: ErrorCode, detail: string, fieldErrors: readonly FieldError[] = []) {
+    super(detail);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+function codeForStatus(status: number): ErrorCode {
+  if (status === 401) return "UNAUTHORIZED";
+  if (status === 404) return "NOT_FOUND";
+  if (status === 400) return "VALIDATION_FAILED";
+  return "INTERNAL_ERROR";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseFieldErrors(value: unknown): FieldError[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) =>
+    isRecord(item) && typeof item.field === "string" && typeof item.message === "string"
+      ? [{ field: item.field, message: item.message }]
+      : [],
+  );
+}
+
+export function parseProblem(status: number, body: unknown): ApiError {
+  const code =
+    isRecord(body) && typeof body.code === "string" && ERROR_CODES.has(body.code)
+      ? (body.code as ErrorCode)
+      : codeForStatus(status);
+  const detail =
+    isRecord(body) && typeof body.detail === "string" && body.detail.trim() !== ""
+      ? body.detail
+      : FALLBACK_DETAIL[code];
+  return new ApiError(status, code, detail, isRecord(body) ? parseFieldErrors(body.errors) : []);
+}
+
+export function unreachableBackend(): ApiError {
+  return new ApiError(503, "INTERNAL_ERROR", "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+}
