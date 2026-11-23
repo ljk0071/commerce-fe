@@ -10,6 +10,8 @@ import { withSession } from "@/lib/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METHODS: readonly PaymentMethod[] = ["CARD", "BANK_TRANSFER"];
+/** 422 on payOrder: this page's key already paid with another method, so the refreshed order shows the result. */
+const PAY_KEY_REUSED = "이 결제는 이미 다른 결제 수단으로 처리되었습니다. 아래 주문 상태를 확인해 주세요.";
 
 async function run(orderId: number, change: (token: string) => Promise<unknown>, done: string): Promise<FormState> {
   try {
@@ -29,7 +31,8 @@ export async function payAction(_previous: FormState, formData: FormData): Promi
   const method = METHODS.find((item) => item === fields.method);
   if (orderId === null || !UUID.test(fields.idempotencyKey)) return invalid("페이지를 새로 고친 뒤 다시 시도해 주세요.");
   if (!method) return invalid("결제 수단을 선택해 주세요.");
-  return run(orderId, (token) => payOrder(token, orderId, fields.idempotencyKey, method), "결제를 마쳤습니다.");
+  const result = await run(orderId, (token) => payOrder(token, orderId, fields.idempotencyKey, method), "결제를 마쳤습니다.");
+  return result.status === "error" && result.code === "IDEMPOTENCY_KEY_REUSED" ? { ...result, message: PAY_KEY_REUSED } : result;
 }
 
 export async function cancelAction(_previous: FormState, formData: FormData): Promise<FormState> {
