@@ -15,6 +15,6 @@ export function safeNextPath(raw: unknown): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function loginHref(next: string): string {
+export function safeLoginHref(next: string): string {
   return `/login?${new URLSearchParams({ next: safeNextPath(next) })}`;
 }

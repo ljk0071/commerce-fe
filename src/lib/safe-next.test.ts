@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginHref, safeNextPath } from "./safe-next";
+import { safeLoginHref, safeNextPath } from "./safe-next";
 
 describe("safeNextPath", () => {
   it.each([
@@ -24,6 +24,6 @@ describe("safeNextPath", () => {
   });
 
   it("builds a login link that carries the return path", () => {
-    expect(loginHref("/products/7")).toBe("/login?next=%2Fproducts%2F7");
+    expect(safeLoginHref("/products/7")).toBe("/login?next=%2Fproducts%2F7");
   });
 });
