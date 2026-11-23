@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+coverage/
+.tools/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+test-results/
+playwright-report/
+spec/tla/**/states/
+spec/tla/**/*_TTrace_*

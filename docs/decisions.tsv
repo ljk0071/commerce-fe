@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-11-24T02:33:00+09:00	contract	목록 응답을 Spring Data PagedModel 형식(content, page.number 0부터)으로 정함	백엔드가 Spring이라 기본 직렬화를 그대로 쓸 수 있음	contract/openapi.yaml#/components/schemas/PageMetadata	redocly lint 통과
+2026-11-24T02:33:00+09:00	contract	모바일 무한 스크롤과 데스크톱 페이지네이션이 같은 offset 페이지 API를 씀	엔드포인트 하나로 두 화면을 처리하고 중복은 클라이언트가 id로 걸러냄	docs/architecture.md	open
+2026-11-24T02:33:00+09:00	contract	장바구니는 PUT으로 수량 지정, 주문과 결제는 Idempotency-Key 필수	재시도와 더블 클릭에도 결과가 하나로 수렴해야 함	contract/openapi.yaml createOrder	open
+2026-11-24T02:33:00+09:00	contract	주문 버튼은 allowedActions 배열로만 그림	상태 전이 규칙을 백엔드 한 곳에 둠	contract/openapi.yaml Order.allowedActions	open
+2026-11-24T02:33:00+09:00	scope	요청된 chrome-extensions 스킬 대신 modern-web-guidance 스킬을 씀	chrome-extensions는 Manifest V3 확장 프로그램용이라 Next.js 웹앱에 적용할 규칙이 없음	modern-web-guidance/1.0.2/skills/chrome-extensions/SKILL.md	decided

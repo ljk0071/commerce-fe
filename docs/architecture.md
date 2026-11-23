@@ -1,0 +1,75 @@
+# 프론트엔드 구조
+
+이 문서는 commerce-fe의 경계, 데이터 모양, 목록 상태 기계를 설명한다. 백엔드와 맞출 내용은 [API 계약](../contract/openapi.yaml)과 [백엔드 가이드](../contract/BACKEND_GUIDE.md)에 있다.
+
+## 역할 분담
+
+- 프론트엔드(이 저장소)는 Next.js 앱, 개발용 목 서버(`mock-server/`), 계약 파일, 기획 문서, TLA+ 명세를 가진다.
+- 백엔드는 `contract/openapi.yaml`을 구현한다. 목 서버와 같은 포트(8080)에서 뜨면 프론트엔드는 설정 변경 없이 붙는다.
+
+## 요청 경로
+
+```text
+브라우저 ──▶ Next.js 서버 (RSC, Server Action, /bff/* Route Handler) ──▶ 백엔드 API (API_BASE_URL)
+```
+
+- 브라우저는 백엔드를 직접 부르지 않는다. 그래서 백엔드에 CORS 설정이 필요 없다.
+- 로그인 토큰은 Next.js가 httpOnly 쿠키 `session`에 저장한다. 클라이언트 JavaScript는 토큰을 읽을 수 없다.
+- 백엔드 응답은 `src/lib/api/`에서만 받는다. 타입은 `npm run gen:api`가 계약 파일에서 만든다. 화면 코드는 생성된 타입만 쓴다.
+- 오류 응답은 `Problem`의 `code`로 분기한다. `detail` 문장은 사용자에게 그대로 보여 줄 수 있다.
+
+## 목록 화면: 데스크톱은 페이지네이션, 모바일은 무한 스크롤
+
+상품 목록과 주문 목록은 같은 `ResponsiveList` 구조를 쓴다.
+
+- 서버는 URL의 `?page=N`(1부터 시작) 페이지를 렌더링한다. API에는 `N-1`을 보낸다. 0부터 시작하는 번호는 API 경계에서만 쓴다.
+- 데스크톱(가로 768px 이상)은 페이지 번호 링크를 보여 준다. 링크는 `<a href>`라서 JavaScript 없이도 동작하고 검색엔진이 따라간다.
+- 모바일(가로 768px 미만)은 페이지 링크를 숨기고, 목록 끝의 감시 요소가 화면에 들어오면 다음 페이지를 `/bff/*`에서 받아 이어 붙인다. 키보드와 스크린 리더 사용자를 위해 같은 동작을 하는 "더 보기" 버튼도 둔다.
+- 어느 쪽을 보여 줄지는 CSS 미디어 쿼리가 정한다. 렌더링 분기를 JavaScript 화면 폭 검사로 하지 않으므로 하이드레이션 불일치가 생기지 않는다. 숨겨진 감시 요소는 교차하지 않으므로 데스크톱에서는 추가 요청이 일어나지 않는다.
+
+### 무한 스크롤 상태 기계
+
+이 상태 기계는 [spec/tla/InfiniteFeed.tla](../spec/tla/InfiniteFeed.tla)와 같은 모양이다. 코드에서는 리듀서 하나로 구현한다. 불리언 플래그를 여러 개 두지 않는다.
+
+| 상태 | 뜻 |
+| --- | --- |
+| `idle` | 다음 페이지가 있고 요청 중이 아니다 |
+| `loading` | 다음 페이지 요청이 하나 진행 중이다 |
+| `error` | 마지막 요청이 실패했다. 재시도할 수 있다 |
+| `exhausted` | 마지막 페이지까지 받았다 |
+
+| 이벤트 | 허용 상태 | 결과 |
+| --- | --- | --- |
+| `LOAD_MORE` | `idle` | `loading`. 다른 상태에서는 무시한다 |
+| `LOADED { generation, page, items, totalPages }` | `loading` | 중복 id를 빼고 이어 붙인다. 마지막 페이지면 `exhausted`, 아니면 `idle` |
+| `FAILED { generation }` | `loading` | `error` |
+| `RETRY` | `error` | `loading` |
+| `RESET { query, firstPage }` | 모든 상태 | `generation`을 1 올리고 첫 페이지로 다시 시작한다 |
+
+`generation`이 현재 값과 다른 `LOADED`와 `FAILED`는 버린다. 검색어나 정렬을 바꾼 뒤 늦게 도착한 옛 응답이 새 목록에 섞이지 않는다.
+
+지켜야 할 불변식은 다음과 같다. TLC가 명세에서, 단위 테스트가 리듀서에서 같은 조건을 검사한다.
+
+1. 동시에 진행 중인 요청은 최대 하나다.
+2. 목록에 같은 id가 두 번 나오지 않는다.
+3. 받은 페이지 번호는 시작 페이지부터 빈틈없이 이어진다.
+4. `exhausted`는 마지막 페이지를 받았을 때만 된다.
+
+## 주문과 멱등성
+
+- 주문 폼은 마운트할 때 UUID 하나를 만들어 `Idempotency-Key`로 보낸다. 사용자가 두 번 누르거나 네트워크 오류 뒤 다시 보내도 같은 키를 쓰므로 주문은 하나만 생긴다.
+- 장바구니 수량은 `PUT /cart/items/{id}`로 "지정"한다. 더하기 요청이 아니라서 재시도해도 결과가 같다.
+- 주문 화면의 버튼은 `Order.allowedActions`만 보고 그린다. 상태값으로 버튼을 다시 계산하지 않는다. 상태 전이 규칙은 백엔드 한 곳에만 있다.
+- 주문, 재고, 결제 규칙은 [spec/tla/Checkout.tla](../spec/tla/Checkout.tla)로 검증한다.
+
+## 디렉터리
+
+```text
+contract/        API 계약(openapi.yaml)과 백엔드 가이드
+docs/            구조 문서, 결정 기록, 기획 문서(docs/planning)
+spec/tla/        TLA+ 명세와 TLC 설정
+mock-server/     계약을 따르는 개발용 메모리 서버 (Node, 의존성 없음)
+src/app/         Next.js App Router 화면
+src/lib/api/     백엔드 호출, 생성된 타입, 오류 변환
+src/features/    화면별 컴포넌트와 상태
+```
