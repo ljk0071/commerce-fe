@@ -50,6 +50,12 @@ describe('sandbox Toss gateway', () => {
     });
   });
 
+  it('throws on a Toss 5xx instead of reporting a rejection, since the outcome is unknown', async () => {
+    const { toss } = tossAnswering(500, { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING', message: '내부 시스템 처리 작업이 실패했습니다.' });
+
+    await expect(toss.confirm({ paymentKey: 'tgen_1', orderId: 'order-1', amount: 1000 })).rejects.toThrow('Toss answered 500');
+  });
+
   it('cancels at /v1/payments/{paymentKey}/cancel with a reason and a fixed Idempotency-Key', async () => {
     const { toss, sent } = tossAnswering(200, { status: 'CANCELED' });
 

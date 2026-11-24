@@ -53,6 +53,8 @@ export function createSandboxToss({ clientKey, secretKey, fetch: send = fetch }:
     });
     const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (response.ok) return { ok: true, value: json };
+    // A Toss 5xx does not say whether the payment went through, so it is no rejection: the mock answers 500.
+    if (response.status >= 500) throw new Error(`Toss answered ${response.status} ${String(json.code)}`);
     const code = typeof json.code === 'string' ? json.code : `HTTP_${response.status}`;
     const message = typeof json.message === 'string' ? json.message : '토스페이먼츠가 요청을 처리하지 못했습니다.';
     return { ok: false, error: { code, message } };
