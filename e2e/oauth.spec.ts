@@ -8,6 +8,10 @@ const PROVIDERS = [
 ] as const;
 
 const signedIn = (page: Page) => expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+const failedAlert = (page: Page) =>
+  expect(page.getByRole("main").getByRole("alert")).toHaveText("소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요.");
+// A well-formed binding for the requests that skip /auth/oauth/{provider}.
+const BINDING = "e2e-binding-".padEnd(43, "x");
 
 test.describe("through the mock consent page", () => {
   test.skip(!USES_MOCK, "A real backend sends the browser to the real provider.");
@@ -75,17 +79,51 @@ test.describe("through the mock consent page", () => {
   test("oauth: a reused one-time code fails with OAUTH_FAILED", async ({ page, browser }) => {
     await page.goto("/login");
     await page.getByRole("link", { name: "Google로 로그인" }).click();
+    await expect(page.getByRole("button", { name: "허용" })).toBeVisible();
+    const binding = (await page.context().cookies()).find((cookie) => cookie.name === "oauth_binding");
+    expect(binding).toBeDefined();
     const callback = page.waitForRequest((request) => request.url().startsWith(`${APP_URL}/auth/oauth/callback?code=`));
     await page.getByRole("button", { name: "허용" }).click();
     const usedUrl = (await callback).url();
     await signedIn(page);
 
-    const other = await browser.newPage();
-    await other.goto(usedUrl);
+    // Same binding as the first use, so only the reuse can make the exchange fail.
+    const other = await browser.newContext();
+    await other.addCookies([binding!]);
+    const otherPage = await other.newPage();
+    await otherPage.goto(usedUrl);
 
-    await expect(other).toHaveURL("/login?error=OAUTH_FAILED");
-    await expect(other.getByRole("main").getByRole("alert")).toHaveText("소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요.");
+    await expect(otherPage).toHaveURL("/login?error=OAUTH_FAILED");
+    await failedAlert(otherPage);
     await other.close();
+  });
+
+  test("oauth: a code started in another browser is rejected (login CSRF)", async ({ browser }) => {
+    const attacker = await browser.newContext();
+    const attackerPage = await attacker.newPage();
+    let planted: (url: string) => void = () => {};
+    const plantedUrl = new Promise<string>((resolve) => (planted = resolve));
+    // The attacker consents with their own account and keeps the callback URL instead of opening it.
+    await attackerPage.route("**/login/oauth2/code/google?**", async (route) => {
+      const response = await route.fetch({ maxRedirects: 0 });
+      planted(new URL(response.headers().location ?? "", APP_URL).href);
+      await route.abort();
+    });
+    await attackerPage.goto("/login");
+    await attackerPage.getByRole("link", { name: "Google로 로그인" }).click();
+    await attackerPage.getByRole("button", { name: "허용" }).click();
+    const url = await plantedUrl;
+    expect(url).toMatch(/\/auth\/oauth\/callback\?code=/);
+
+    const victim = await browser.newContext();
+    const victimPage = await victim.newPage();
+    await victimPage.goto(url);
+
+    await expect(victimPage).toHaveURL("/login?error=OAUTH_FAILED");
+    await failedAlert(victimPage);
+    expect((await victim.cookies()).map((cookie) => cookie.name)).not.toContain("session");
+    await attacker.close();
+    await victim.close();
   });
 
   test("oauth: a next that leaves the site falls back to /", async ({ page }) => {
@@ -101,7 +139,10 @@ test.describe("through the mock consent page", () => {
 
 // These also run against a real backend (API_BASE_URL) and check what Spring must do for the flow to work.
 test("oauth: the proxy sends the frontend origin to the backend for redirect_uri and passes Set-Cookie", async ({ request }) => {
-  const response = await request.get("/oauth2/authorization/google", { headers: { "X-Forwarded-Proto": "https" }, maxRedirects: 0 });
+  const response = await request.get(`/oauth2/authorization/google?binding=${BINDING}`, {
+    headers: { "X-Forwarded-Proto": "https" },
+    maxRedirects: 0,
+  });
 
   const expected = `https://${new URL(APP_URL).host}/login/oauth2/code/google`;
   const redirectUri =
@@ -122,7 +163,7 @@ test("oauth: the proxy passes a form POST callback and returns the backend's red
 });
 
 test("oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID", async ({ request }) => {
-  const response = await request.post(`${API_BASE_URL}/api/v1/auth/oauth/token`, { data: { code: "not-a-real-code" } });
+  const response = await request.post(`${API_BASE_URL}/api/v1/auth/oauth/token`, { data: { code: "not-a-real-code", binding: BINDING } });
 
   expect(response.status()).toBe(400);
   expect(((await response.json()) as { code: string }).code).toBe("OAUTH_CODE_INVALID");

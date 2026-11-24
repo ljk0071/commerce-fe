@@ -7,6 +7,10 @@ export type OAuthErrorCode = components["schemas"]["OAuthErrorCode"];
 export const OAUTH_NEXT_COOKIE = "oauth_next";
 export const OAUTH_NEXT_PATH = "/auth/oauth";
 
+/** Ties the backend's single-use code to the browser that started the flow, so a code opened in another browser fails (login CSRF). */
+export const OAUTH_BINDING_COOKIE = "oauth_binding";
+export const OAUTH_BINDING_PATH = "/";
+
 /**
  * Button labels. Google's guideline prescribes "Sign in with Google" and "Sign up with Google", translated here.
  * Apple's are the titles Apple's own ko_KR button renders. Naver's login label is its default; its guideline lets the signup wording change.

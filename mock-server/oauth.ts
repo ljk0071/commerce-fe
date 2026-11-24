@@ -1,11 +1,12 @@
 // Social login the way Spring Security oauth2Login does it, with this server also playing the provider:
-// GET /oauth2/authorization/{provider} stores a state and shows a fake consent page instead of redirecting to Google, Apple or Naver;
+// GET /oauth2/authorization/{provider}?binding= stores a state with the binding and shows a fake consent page instead of redirecting to Google, Apple or Naver;
 // the page sends the provider's answer to /login/oauth2/code/{provider} (GET, or a form POST for Apple);
-// the callback checks the state cookie, finds or creates the user and redirects to the frontend with a single-use 60-second code.
-import { randomBytes } from 'node:crypto';
+// the callback checks the state cookie, finds or creates the user and redirects to the frontend with a single-use 60-second code bound to the binding.
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { components } from '../src/lib/api/schema.ts';
 import type { User } from './seed.ts';
+import { check, type FieldError, type Rule } from './validate.ts';
 
 type Schemas = components['schemas'];
 type Provider = Schemas['OAuthProvider'];
@@ -17,6 +18,13 @@ const STATE_COOKIE = 'mock_oauth2_state';
 const STATE_TTL_MS = 10 * 60_000;
 const CODE_TTL_MS = 60_000;
 const TAKEN_EMAIL = 'demo@example.com';
+
+/** The binding the frontend sends to startOAuthLogin and again to exchangeOAuthCode. */
+export const BINDING: Rule = {
+  type: 'string',
+  label: 'binding',
+  pattern: { regex: /^[A-Za-z0-9_-]{43}$/, message: 'binding은 base64url 43자여야 합니다.' },
+};
 
 const PROVIDERS: Record<Provider, { name: string; formPost: boolean; profile: Profile }> = {
   google: { name: 'Google', formPost: false, profile: { subject: 'google-1001', email: 'google-user@example.com', name: '구글 사용자' } },
@@ -37,6 +45,7 @@ const CALLBACK_PATH = /^\/login\/oauth2\/code\/([^/]+)$/;
 const isProvider = (value: string): value is Provider => Object.hasOwn(PROVIDERS, value);
 const token = () => randomBytes(32).toString('base64url');
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.split(',')[0]?.trim() || undefined;
+const sameBinding = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function cookie(headers: IncomingHttpHeaders, name: string): string | undefined {
@@ -50,6 +59,20 @@ function cookie(headers: IncomingHttpHeaders, name: string): string | undefined 
 /** The frontend origin, read the way Spring reads it with server.forward-headers-strategy=framework. */
 function origin(headers: IncomingHttpHeaders): { proto: string; host: string } {
   return { proto: first(headers['x-forwarded-proto']) ?? 'http', host: first(headers['x-forwarded-host']) ?? headers.host ?? 'localhost' };
+}
+
+/** A 400 Problem like the API's VALIDATION_FAILED, for a browser path the frontend called with a bad query. */
+function invalidRequest(url: URL, errors: FieldError[]): BrowserReply {
+  const problem: Schemas['Problem'] = {
+    type: 'about:blank',
+    title: 'Bad Request',
+    status: 400,
+    detail: errors[0]!.message,
+    instance: url.pathname,
+    code: 'VALIDATION_FAILED',
+    errors,
+  };
+  return { status: 400, headers: { 'content-type': 'application/problem+json' }, body: JSON.stringify(problem) };
 }
 
 function consentPage(provider: Provider, redirectUri: string, state: string): string {
@@ -88,8 +111,8 @@ function consentPage(provider: Provider, redirectUri: string, state: string): st
 }
 
 export function createOAuth(users: User[], issueToken: (user: User, at: Date) => Schemas['AuthResponse']) {
-  const states = new Map<string, { provider: Provider; expiresAt: number }>();
-  const loginCodes = new Map<string, { user: User; expiresAt: number }>();
+  const states = new Map<string, { provider: Provider; binding: string; expiresAt: number }>();
+  const loginCodes = new Map<string, { user: User; binding: string; expiresAt: number }>();
 
   /** Finds the user linked to this provider account, or creates one. No account linking: another account's email fails. */
   function findOrCreate(provider: Provider, profile: Profile): User | 'EMAIL_TAKEN' {
@@ -101,10 +124,13 @@ export function createOAuth(users: User[], issueToken: (user: User, at: Date) =>
     return user;
   }
 
-  function authorize(provider: Provider, headers: IncomingHttpHeaders, at: Date): BrowserReply {
+  function authorize(provider: Provider, url: URL, headers: IncomingHttpHeaders, at: Date): BrowserReply {
+    const errors: FieldError[] = [];
+    const binding = check(url.searchParams.get('binding') ?? undefined, BINDING, 'binding', errors);
+    if (typeof binding !== 'string') return invalidRequest(url, errors);
     const { proto, host } = origin(headers);
     const state = token();
-    states.set(state, { provider, expiresAt: at.getTime() + STATE_TTL_MS });
+    states.set(state, { provider, binding, expiresAt: at.getTime() + STATE_TTL_MS });
     const secure = proto === 'https' ? '; Secure' : '';
     return {
       status: 200,
@@ -131,7 +157,7 @@ export function createOAuth(users: User[], issueToken: (user: User, at: Date) =>
     const user = findOrCreate(provider, profile);
     if (user === 'EMAIL_TAKEN') return { error: user };
     const code = token();
-    loginCodes.set(code, { user, expiresAt: at.getTime() + CODE_TTL_MS });
+    loginCodes.set(code, { user, binding: pending.binding, expiresAt: at.getTime() + CODE_TTL_MS });
     return { code };
   }
 
@@ -155,15 +181,15 @@ export function createOAuth(users: User[], issueToken: (user: User, at: Date) =>
       const provider = (authorizeMatch ?? callbackMatch)?.[1];
       if (provider === undefined) return undefined;
       if (!isProvider(provider)) return { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: '지원하지 않는 로그인 제공자입니다.' };
-      if (authorizeMatch) return authorize(provider, headers, at);
+      if (authorizeMatch) return authorize(provider, url, headers, at);
       return callback(provider, method === 'POST' ? new URLSearchParams(body) : url.searchParams, headers, at);
     },
 
-    /** Spends a single-use login code. Returns undefined for an unknown, used or expired code. */
-    exchange(code: string, at: Date): Schemas['AuthResponse'] | undefined {
+    /** Spends a single-use login code. Returns undefined for an unknown, used or expired code, or one issued for another binding. Any try burns the code. */
+    exchange({ code, binding }: Schemas['OAuthTokenRequest'], at: Date): Schemas['AuthResponse'] | undefined {
       const entry = loginCodes.get(code);
       loginCodes.delete(code);
-      return entry && entry.expiresAt > at.getTime() ? issueToken(entry.user, at) : undefined;
+      return entry && entry.expiresAt > at.getTime() && sameBinding(entry.binding, binding) ? issueToken(entry.user, at) : undefined;
     },
   };
 }

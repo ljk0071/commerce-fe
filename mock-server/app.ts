@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
-import { createOAuth } from './oauth.ts';
+import { BINDING, createOAuth } from './oauth.ts';
 import { hashPassword, IMAGE_HEIGHT, IMAGE_WIDTH, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { check, type FieldError, type Rule, type Shape } from './validate.ts';
 
@@ -62,6 +62,7 @@ const LOGIN: Shape<Schemas['LoginRequest']> = {
 };
 const OAUTH_TOKEN: Shape<Schemas['OAuthTokenRequest']> = {
   code: { type: 'string', label: '로그인 코드', minLength: 1, maxLength: 200 },
+  binding: BINDING,
 };
 const SET_CART_ITEM: Shape<Schemas['SetCartItemRequest']> = {
   quantity: { type: 'integer', label: '수량', minimum: 1 },
@@ -325,8 +326,7 @@ export function createApp(options: AppOptions = {}) {
     },
 
     'POST /auth/oauth/token': (r) => {
-      const { code } = parseBody(r, OAUTH_TOKEN);
-      const auth = oauth.exchange(code, r.now);
+      const auth = oauth.exchange(parseBody(r, OAUTH_TOKEN), r.now);
       if (!auth) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
       return ok(auth);
     },

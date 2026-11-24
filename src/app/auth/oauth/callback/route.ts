@@ -1,7 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_PATH, parseOAuthError, type OAuthErrorCode } from "@/features/auth/oauth";
+import {
+  OAUTH_BINDING_COOKIE,
+  OAUTH_BINDING_PATH,
+  OAUTH_NEXT_COOKIE,
+  OAUTH_NEXT_PATH,
+  parseOAuthError,
+  type OAuthErrorCode,
+} from "@/features/auth/oauth";
 import { exchangeOAuthCode } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import { safeNextPath } from "@/lib/safe-next";
@@ -11,21 +18,25 @@ import { startSession } from "@/lib/session";
 export async function GET(request: NextRequest) {
   const jar = await cookies();
   const next = safeNextPath(jar.get(OAUTH_NEXT_COOKIE)?.value);
+  const binding = jar.get(OAUTH_BINDING_COOKIE)?.value;
   jar.delete({ name: OAUTH_NEXT_COOKIE, path: OAUTH_NEXT_PATH });
-  const error = await signIn(request.nextUrl.searchParams);
+  jar.delete({ name: OAUTH_BINDING_COOKIE, path: OAUTH_BINDING_PATH });
+  const error = await signIn(request.nextUrl.searchParams, binding);
   redirect(error ? `/login?${new URLSearchParams(next === "/" ? { error } : { error, next })}` : next);
 }
 
 /** Trades the single-use code for a session cookie, set like password login sets it. Returns why it could not. */
-async function signIn(params: URLSearchParams): Promise<OAuthErrorCode | undefined> {
+async function signIn(params: URLSearchParams, binding: string | undefined): Promise<OAuthErrorCode | undefined> {
   const code = params.get("code");
   if (params.has("error") || !code) return parseOAuthError(params.get("error")) ?? "OAUTH_FAILED";
+  // No binding: this browser did not start the flow (a code planted by someone else), or started it over 10 minutes ago.
+  if (!binding) return "OAUTH_FAILED";
   try {
-    const auth = await exchangeOAuthCode(code);
+    const auth = await exchangeOAuthCode({ code, binding });
     await startSession(auth.accessToken, auth.expiresIn);
     return undefined;
   } catch (error) {
-    // OAUTH_CODE_INVALID (reused or older than 60 seconds), an unreachable backend, or any other refusal.
+    // OAUTH_CODE_INVALID (reused, older than 60 seconds, or issued for another binding), an unreachable backend, or any other refusal.
     if (error instanceof ApiError) return "OAUTH_FAILED";
     throw error;
   }

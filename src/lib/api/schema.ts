@@ -72,7 +72,7 @@ export interface paths {
          * 소셜 로그인 제공자 콜백 (브라우저 이동)
          * @description 제공자가 사용자를 돌려보내는 주소다. Spring Security `oauth2Login`의 기본 경로와 같다. Apple은 form_post를 쓰므로 POST로 온다.
          *     백엔드는 제공자 code를 교환하고 사용자를 찾거나 만든 뒤, 1회용 로그인 코드를 발급해 프론트엔드로 302 리다이렉트한다.
-         *     성공 시 `/auth/oauth/callback?code={1회용 코드}`로, 실패 시 `/auth/oauth/callback?error={OAuthErrorCode}`로 보낸다(프론트엔드 상대 경로).
+         *     성공 시 `/auth/oauth/callback?code={1회용 코드}`로, 실패 시 `/auth/oauth/callback?error={OAuthErrorCode}`로 보낸다. Location은 프론트엔드 상대 경로나 프론트엔드 origin의 절대 URL이다(Spring ForwardedHeaderFilter는 상대 경로를 절대 URL로 바꾼다).
          *     1회용 코드는 60초 안에 한 번만 쓸 수 있다. 액세스 토큰을 URL에 싣지 않으려고 이렇게 한다.
          */
         get: operations["oauthCallback"];
@@ -100,6 +100,8 @@ export interface paths {
         /**
          * 소셜 로그인 1회용 코드를 토큰으로 교환
          * @description Next.js 서버가 콜백에서 받은 1회용 코드를 액세스 토큰으로 바꾼다. 같은 코드를 두 번 쓰거나 60초가 지나면 400 OAUTH_CODE_INVALID.
+         *     binding이 코드 발급 때 묶은 값과 다르면 400 OAUTH_CODE_INVALID이고, 그 코드는 폐기한다.
+         *     그래서 공격자가 자기 계정으로 받은 코드를 피해자 브라우저에 열게 해도 피해자는 공격자 계정으로 로그인되지 않는다.
          */
         post: operations["exchangeOAuthCode"];
         delete?: never;
@@ -321,6 +323,8 @@ export interface components {
         OAuthProvider: "google" | "apple" | "naver";
         OAuthTokenRequest: {
             code: string;
+            /** @description startOAuthLogin에 보낸 binding. Next.js가 쿠키에서 읽어 보낸다 */
+            binding: string;
         };
         /**
          * @description 콜백 리다이렉트의 error 쿼리 값.
@@ -690,7 +694,13 @@ export interface operations {
     };
     startOAuthLogin: {
         parameters: {
-            query?: never;
+            query: {
+                /**
+                 * @description Next.js가 만든 난수(base64url, 43자). 같은 값을 httpOnly 쿠키에도 둔다.
+                 *     백엔드는 이 값을 인가 요청과 함께 보관했다가, 발급하는 1회용 코드에 묶는다. login CSRF를 막는다.
+                 */
+                binding: string;
+            };
             header?: never;
             path: {
                 /** @description Spring Security ClientRegistration의 registrationId와 같다 */

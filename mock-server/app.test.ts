@@ -506,6 +506,9 @@ describe('orders', () => {
 
 describe('social login', () => {
   type Browse = { headers?: Record<string, string>; form?: Record<string, string> };
+  // What the frontend's /auth/oauth/{provider} sends: 32 random bytes as base64url.
+  const BINDING = 'b'.repeat(43);
+  const OTHER_BINDING = 'o'.repeat(43);
 
   async function browser(options: AppOptions = {}) {
     const { origin, call, login } = await start(options);
@@ -516,11 +519,11 @@ describe('social login', () => {
         headers: form ? { ...headers, 'content-type': 'application/x-www-form-urlencoded' } : headers,
         body: form ? new URLSearchParams(form).toString() : undefined,
       });
-      return { status: res.status, location: res.headers.get('location'), setCookie: res.headers.get('set-cookie') ?? '', html: await res.text() };
+      return { status: res.status, type: res.headers.get('content-type'), location: res.headers.get('location'), setCookie: res.headers.get('set-cookie') ?? '', html: await res.text() };
     }
     /** Opens the consent page and answers it the way the page's form would, returning the callback's redirect. */
     async function consent(provider: string, answer: Record<string, string>, { tamper }: { tamper?: (state: string) => { cookie: string; state: string } } = {}) {
-      const page = await go('GET', `/oauth2/authorization/${provider}`);
+      const page = await go('GET', `/oauth2/authorization/${provider}?binding=${BINDING}`);
       const state = /mock_oauth2_state=([^;]+)/.exec(page.setCookie)![1]!;
       const sent = tamper ? tamper(state) : { cookie: `mock_oauth2_state=${state}`, state };
       const params = { state: sent.state, ...answer };
@@ -530,15 +533,15 @@ describe('social login', () => {
         : go('GET', `/login/oauth2/code/${provider}?${new URLSearchParams(params)}`, { headers });
     }
     const codeOf = (location: string | null) => new URL(location!, 'http://frontend.test').searchParams.get('code')!;
-    const exchange = (code: string) => call('POST', '/api/v1/auth/oauth/token', { body: { code } });
+    const exchange = (code: string, binding = BINDING) => call('POST', '/api/v1/auth/oauth/token', { body: { code, binding } });
     return { origin, go, consent, codeOf, exchange, login, call };
   }
 
   it('serves a consent page whose redirect_uri follows X-Forwarded-Host and X-Forwarded-Proto, and sets the state cookie', async () => {
     const { origin, go } = await browser();
 
-    const proxied = await go('GET', '/oauth2/authorization/google', { headers: { 'x-forwarded-host': 'shop.example:8443', 'x-forwarded-proto': 'https' } });
-    const direct = await go('GET', '/oauth2/authorization/naver');
+    const proxied = await go('GET', `/oauth2/authorization/google?binding=${BINDING}`, { headers: { 'x-forwarded-host': 'shop.example:8443', 'x-forwarded-proto': 'https' } });
+    const direct = await go('GET', `/oauth2/authorization/naver?binding=${BINDING}`);
 
     expect(proxied.status).toBe(200);
     expect(proxied.html).toContain('<form method="get" action="https://shop.example:8443/login/oauth2/code/google">');
@@ -551,7 +554,7 @@ describe('social login', () => {
   it('makes the Apple consent page answer with a form POST, like response_mode=form_post', async () => {
     const { go, consent, codeOf, exchange } = await browser();
 
-    const page = await go('GET', '/oauth2/authorization/apple');
+    const page = await go('GET', `/oauth2/authorization/apple?binding=${BINDING}`);
     const back = await consent('apple', { code: 'allow' });
 
     expect(page.html).toContain('<form method="post"');
@@ -573,6 +576,33 @@ describe('social login', () => {
     expect(first.body).toMatchObject({ expiresIn: 86_400, user: { email: 'google-user@example.com', name: '구글 사용자' } });
     expect(again.status).toBe(400);
     expect(again.body.code).toBe('OAUTH_CODE_INVALID');
+  });
+
+  it('accepts a code only with the binding of the authorization request that issued it, and burns it on a mismatch', async () => {
+    const { consent, codeOf, exchange } = await browser();
+
+    const matched = await exchange(codeOf((await consent('google', { code: 'allow' })).location), BINDING);
+    const planted = codeOf((await consent('google', { code: 'allow' })).location);
+    const mismatched = await exchange(planted, OTHER_BINDING);
+    const afterMismatch = await exchange(planted, BINDING);
+
+    expect(matched.status).toBe(200);
+    expect(mismatched.status).toBe(400);
+    expect(mismatched.body.code).toBe('OAUTH_CODE_INVALID');
+    expect(afterMismatch.status).toBe(400);
+    expect(afterMismatch.body.code).toBe('OAUTH_CODE_INVALID');
+  });
+
+  it('answers an authorization request without a binding, or with a malformed one, with a 400 Problem and no state cookie', async () => {
+    const { go } = await browser();
+
+    for (const query of ['', '?binding=', '?binding=short', `?binding=${'b'.repeat(42)}!`]) {
+      const res = await go('GET', `/oauth2/authorization/google${query}`);
+      expect(res.status).toBe(400);
+      expect(res.type).toBe('application/problem+json');
+      expect(res.setCookie).toBe('');
+      expect(JSON.parse(res.html)).toMatchObject({ status: 400, code: 'VALIDATION_FAILED', instance: '/oauth2/authorization/google', errors: [{ field: 'binding' }] });
+    }
   });
 
   it('expires the code after 60 seconds', async () => {
@@ -637,11 +667,13 @@ describe('social login', () => {
   });
 
   it('answers an unknown provider with 404 and a malformed token request with VALIDATION_FAILED', async () => {
-    const { go, exchange } = await browser();
+    const { go, exchange, call } = await browser();
 
-    expect((await go('GET', '/oauth2/authorization/kakao')).status).toBe(404);
+    expect((await go('GET', `/oauth2/authorization/kakao?binding=${BINDING}`)).status).toBe(404);
     expect((await go('GET', '/login/oauth2/code/kakao?code=allow')).status).toBe(404);
     expect((await exchange('')).body.code).toBe('VALIDATION_FAILED');
+    const missingBinding = await call('POST', '/api/v1/auth/oauth/token', { body: { code: 'any-code' } });
+    expect(missingBinding.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ field: 'binding' }] });
   });
 });
 
