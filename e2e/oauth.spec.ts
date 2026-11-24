@@ -112,11 +112,13 @@ test("oauth: the proxy sends the frontend origin to the backend for redirect_uri
   expect(response.headers()["set-cookie"]).toBeTruthy();
 });
 
-test("oauth: the proxy passes a form POST callback and returns the backend's relative redirect unfollowed", async ({ request }) => {
+test("oauth: the proxy passes a form POST callback and returns the backend's redirect to /auth/oauth/callback unfollowed", async ({ request }) => {
   const response = await request.post("/login/oauth2/code/apple", { form: { code: "not-a-real-code", state: "not-a-real-state" }, maxRedirects: 0 });
 
+  // Relative, or absolute on the frontend origin: Spring's ForwardedHeaderFilter turns relative redirects into absolute ones.
+  const location = new URL(response.headers().location ?? "", APP_URL);
   expect(response.status()).toBe(302);
-  expect(response.headers().location).toBe("/auth/oauth/callback?error=OAUTH_FAILED");
+  expect(location.href).toBe(`${APP_URL}/auth/oauth/callback?error=OAUTH_FAILED`);
 });
 
 test("oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID", async ({ request }) => {
