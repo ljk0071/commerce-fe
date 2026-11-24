@@ -13,6 +13,11 @@ export function signup(body: components["schemas"]["SignupRequest"]): Promise<Au
   return call(api.POST("/api/v1/auth/signup", { body }));
 }
 
+/** Trades the single-use code from the social login callback for a session, like login does. */
+export function exchangeOAuthCode(code: string): Promise<AuthResponse> {
+  return call(api.POST("/api/v1/auth/oauth/token", { body: { code } }));
+}
+
 export function getMe(token: string): Promise<User> {
   return call(api.GET("/api/v1/me", { headers: bearer(token) }));
 }

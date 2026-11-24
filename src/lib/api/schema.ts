@@ -38,6 +38,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth2/authorization/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 소셜 로그인 시작 (브라우저 이동)
+         * @description JSON API가 아니라 브라우저가 이동하는 주소다. Spring Security `oauth2Login`의 기본 경로와 같다.
+         *     브라우저는 프론트엔드 도메인으로 이 경로에 오고, Next.js가 백엔드로 그대로 프록시한다. 그래서 백엔드는 외부에 공개하지 않아도 된다.
+         *     백엔드는 state를 만들고 제공자 동의 화면으로 302 리다이렉트한다.
+         *     제공자 콜백 주소(redirect_uri)는 `{프론트엔드 origin}/login/oauth2/code/{provider}`다. X-Forwarded-Host와 X-Forwarded-Proto로 프론트엔드 origin을 알 수 있다.
+         */
+        get: operations["startOAuthLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/login/oauth2/code/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 소셜 로그인 제공자 콜백 (브라우저 이동)
+         * @description 제공자가 사용자를 돌려보내는 주소다. Spring Security `oauth2Login`의 기본 경로와 같다. Apple은 form_post를 쓰므로 POST로 온다.
+         *     백엔드는 제공자 code를 교환하고 사용자를 찾거나 만든 뒤, 1회용 로그인 코드를 발급해 프론트엔드로 302 리다이렉트한다.
+         *     성공 시 `/auth/oauth/callback?code={1회용 코드}`로, 실패 시 `/auth/oauth/callback?error={OAuthErrorCode}`로 보낸다(프론트엔드 상대 경로).
+         *     1회용 코드는 60초 안에 한 번만 쓸 수 있다. 액세스 토큰을 URL에 싣지 않으려고 이렇게 한다.
+         */
+        get: operations["oauthCallback"];
+        put?: never;
+        /**
+         * 소셜 로그인 제공자 콜백, form_post (Apple)
+         * @description GET과 같은 동작이다. Apple이 response_mode=form_post로 보낼 때 쓴다.
+         */
+        post: operations["oauthCallbackFormPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 소셜 로그인 1회용 코드를 토큰으로 교환
+         * @description Next.js 서버가 콜백에서 받은 1회용 코드를 액세스 토큰으로 바꾼다. 같은 코드를 두 번 쓰거나 60초가 지나면 400 OAUTH_CODE_INVALID.
+         */
+        post: operations["exchangeOAuthCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -212,7 +282,7 @@ export interface paths {
         /**
          * 결제 확정
          * @description 결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
-         *     같은 Idempotency-Key를 다른 method로 보내면 422 IDEMPOTENCY_KEY_REUSED.
+         *     같은 Idempotency-Key를 다른 method나 다른 주문으로 보내거나 createOrder에 쓴 키로 보내면 422 IDEMPOTENCY_KEY_REUSED.
          *     실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
          */
         post: operations["payOrder"];
@@ -247,6 +317,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        OAuthProvider: "google" | "apple" | "naver";
+        OAuthTokenRequest: {
+            code: string;
+        };
+        /**
+         * @description 콜백 리다이렉트의 error 쿼리 값.
+         *     OAUTH_CANCELLED: 사용자가 동의 화면에서 취소함.
+         *     OAUTH_FAILED: 제공자 오류나 state 불일치 등 그 밖의 실패.
+         *     EMAIL_TAKEN: 같은 이메일이 다른 로그인 방법으로 이미 가입되어 있음. 계정 연결은 하지 않는다.
+         * @enum {string}
+         */
+        OAuthErrorCode: "OAUTH_CANCELLED" | "OAUTH_FAILED" | "EMAIL_TAKEN";
         /** @description 원 단위 정수 금액. KRW는 소수 단위가 없다. */
         Money: {
             /**
@@ -450,7 +533,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "NOT_FOUND" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "NOT_FOUND" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON 경로. 예 shippingAddress.phone */
             field: string;
@@ -521,6 +604,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Spring Security ClientRegistration의 registrationId와 같다 */
+        OAuthProvider: components["schemas"]["OAuthProvider"];
         /** @description 0부터 시작하는 페이지 번호 (Spring Data Pageable 기본값과 같다) */
         Page: number;
         Size: number;
@@ -594,6 +679,105 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             /** @description code: INVALID_CREDENTIALS */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startOAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Spring Security ClientRegistration의 registrationId와 같다 */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 제공자 동의 화면으로 이동 */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    oauthCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Spring Security ClientRegistration의 registrationId와 같다 */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 프론트엔드 콜백으로 이동 */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    oauthCallbackFormPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Spring Security ClientRegistration의 registrationId와 같다 */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 프론트엔드 콜백으로 이동 */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exchangeOAuthCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description 로그인 성공. 처음 로그인한 사용자도 200이다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description code: OAUTH_CODE_INVALID 또는 VALIDATION_FAILED */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

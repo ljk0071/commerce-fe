@@ -3,20 +3,6 @@ import type { components } from "./schema";
 export type ErrorCode = components["schemas"]["ErrorCode"];
 export type FieldError = components["schemas"]["FieldError"];
 
-const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
-  "VALIDATION_FAILED",
-  "UNAUTHORIZED",
-  "NOT_FOUND",
-  "INVALID_CREDENTIALS",
-  "EMAIL_TAKEN",
-  "OUT_OF_STOCK",
-  "CART_EMPTY",
-  "ORDER_NOT_PAYABLE",
-  "ORDER_NOT_CANCELLABLE",
-  "IDEMPOTENCY_KEY_REUSED",
-  "INTERNAL_ERROR",
-]);
-
 const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   VALIDATION_FAILED: "입력한 내용을 다시 확인해 주세요.",
   UNAUTHORIZED: "로그인이 필요합니다.",
@@ -28,8 +14,11 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   ORDER_NOT_PAYABLE: "결제할 수 없는 주문입니다.",
   ORDER_NOT_CANCELLABLE: "취소할 수 없는 주문입니다.",
   IDEMPOTENCY_KEY_REUSED: "같은 요청을 다른 내용으로 다시 보냈습니다. 페이지를 새로 고쳐 주세요.",
+  OAUTH_CODE_INVALID: "소셜 로그인 코드가 만료되었거나 이미 사용되었습니다.",
   INTERNAL_ERROR: "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.",
 };
+
+const ERROR_CODES: ReadonlySet<string> = new Set(Object.keys(FALLBACK_DETAIL));
 
 /** A backend failure parsed from an RFC 9457 Problem body, or synthesized when the body is not one. */
 export class ApiError extends Error {
