@@ -5,6 +5,7 @@
  * Ctrl+C stops all; if one exits, the others are stopped too.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { createServer } from "node:net";
 
 const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8080";
 const tunnelHostname = process.env.TUNNEL_HOSTNAME;
@@ -14,6 +15,22 @@ const tunnelEnv = tunnelHostname
   ? { TUNNEL_HOSTNAME: tunnelHostname, ...(withMock && { MOCK_PUBLIC_URL: `https://${tunnelHostname}` }) }
   : {};
 const env = { ...process.env, ...tunnelEnv, API_BASE_URL: apiBaseUrl };
+
+function portInUse(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const server = createServer()
+      .once("error", () => resolve(true))
+      .once("listening", () => server.close(() => resolve(false)))
+      .listen(port);
+  });
+}
+
+const ports = withMock ? [3000, 8080] : [3000];
+const busy = (await Promise.all(ports.map(async (port) => ((await portInUse(port)) ? port : null)))).filter((port) => port !== null);
+if (busy.length > 0) {
+  console.error(`Port ${busy.join(", ")} is in use. Run "npm run dev:stop" to stop an earlier dev:all or dev:tunnel, or free the port.`);
+  process.exit(1);
+}
 
 const children: ChildProcess[] = [spawn("npx", ["next", "dev"], { stdio: "inherit", env })];
 if (withMock) children.push(spawn(process.execPath, ["mock-server/server.ts"], { stdio: "inherit", env }));

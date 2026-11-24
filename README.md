@@ -31,6 +31,7 @@ npm run tunnel:setup
 npm run dev:tunnel
 ```
 
+- 다른 터미널이나 백그라운드에서 띄운 dev 서버는 `npm run dev:stop`으로 끈다. 포트 3000이나 8080이 이미 쓰이고 있으면 `dev:all` 계열 명령은 바로 멈추고 이 명령을 안내한다.
 - 목 서버 없이 프론트엔드와 터널만 띄우려면 `npm run dev:tunnel:fe`를 쓴다. 백엔드는 `API_BASE_URL`(기본 `http://localhost:8080`)에 따로 띄운다. 이미지 URL은 백엔드가 공개 주소로 준다.
 - 터널 이름은 `commerce-fe-dev`이고 `localhost:3000`으로 연결한다. 이름은 `TUNNEL_NAME`으로 바꾼다.
 - 목 서버의 이미지 주소는 `https://commerce.cheotmadi.app/images/...`가 되고, Next.js가 `/images`를 목 서버로 넘긴다.
