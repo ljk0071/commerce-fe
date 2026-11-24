@@ -75,6 +75,37 @@ export async function createOrderViaApi(request: APIRequestContext, user: TestUs
   return ((await response.json()) as { id: number }).id;
 }
 
+export interface CheckoutViaApi {
+  tossOrderId: string;
+  amount: { amount: number };
+}
+
+/** startPaymentCheckout as the payment page calls it: the Toss order id and amount the widget gets. */
+export async function checkoutViaApi(request: APIRequestContext, user: TestUser, orderId: number): Promise<CheckoutViaApi> {
+  const response = await request.post(api(`/orders/${orderId}/payment/checkout`), { headers: { Authorization: `Bearer ${user.token}` } });
+  expect(response.status()).toBe(200);
+  return (await response.json()) as CheckoutViaApi;
+}
+
+export async function getOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
+  const response = await request.get(api(`/orders/${orderId}`), { headers: { Authorization: `Bearer ${user.token}` } });
+  expect(response.status()).toBe(200);
+  return (await response.json()) as { status: string; payment: { approvedAt: string } | null };
+}
+
+export async function confirmViaApi(
+  request: APIRequestContext,
+  user: TestUser,
+  orderId: number,
+  idempotencyKey: string,
+  body: { paymentKey: string; tossOrderId: string; amount: number },
+) {
+  return request.post(api(`/orders/${orderId}/payment/confirm`), {
+    headers: { Authorization: `Bearer ${user.token}`, "Idempotency-Key": idempotencyKey },
+    data: body,
+  });
+}
+
 export async function cancelOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
   const response = await request.post(api(`/orders/${orderId}/cancel`), {
     headers: { Authorization: `Bearer ${user.token}` },

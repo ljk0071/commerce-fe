@@ -1,6 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createOrderViaApi, createUser, findProduct, putInCart, signIn, type TestUser } from "./support";
+import {
+  cancelOrderViaApi,
+  checkoutViaApi,
+  confirmViaApi,
+  createOrderViaApi,
+  createUser,
+  findProduct,
+  putInCart,
+  signIn,
+  type TestUser,
+} from "./support";
+import { fakeToss, TOSS_SDK_URL } from "./toss";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const VIEWPORTS = [
@@ -13,6 +24,8 @@ interface Fixture {
   user: TestUser;
   productId: number;
   orderId: number;
+  paidOrderId: number;
+  cancelledOrderId: number;
 }
 
 let fixture: Fixture;
@@ -20,17 +33,35 @@ let fixture: Fixture;
 test.beforeAll(async ({ request }) => {
   const user = await createUser(request);
   const product = await findProduct(request, (item) => item.stockQuantity >= 20);
-  await putInCart(request, user, product.id, 1);
-  const orderId = await createOrderViaApi(request, user);
+  const placeOrder = async () => {
+    await putInCart(request, user, product.id, 1);
+    return createOrderViaApi(request, user);
+  };
+  const orderId = await placeOrder();
+  const paidOrderId = await placeOrder();
+  const { tossOrderId, amount } = await checkoutViaApi(request, user, paidOrderId);
+  const paid = await confirmViaApi(request, user, paidOrderId, crypto.randomUUID(), { paymentKey: `tgen_a11y_${paidOrderId}`, tossOrderId, amount: amount.amount });
+  expect(paid.status()).toBe(200);
+  const cancelledOrderId = await placeOrder();
+  await cancelOrderViaApi(request, user, cancelledOrderId);
   await putInCart(request, user, product.id, 2);
-  fixture = { user, productId: product.id, orderId };
+  fixture = { user, productId: product.id, orderId, paidOrderId, cancelledOrderId };
 });
+
+/** The Toss widget's iframes are third-party content that this app does not control, so axe skips only them. */
+const TOSS_IFRAMES = ["#payment-methods iframe", "#payment-agreement iframe"];
+const payReady = async (page: Page) => {
+  await expect(page.getByRole("button", { name: /결제하기$/ })).not.toHaveAttribute("aria-disabled");
+};
 
 interface Screen {
   name: string;
   path: () => string;
   signedIn: boolean;
+  /** Runs before navigation, such as routing the Toss SDK. */
+  route?: (page: Page) => Promise<unknown>;
   prepare?: (page: Page) => Promise<void>;
+  exclude?: string[];
 }
 
 const SCREENS: Screen[] = [
@@ -59,6 +90,28 @@ const SCREENS: Screen[] = [
       await expect(page.getByRole("dialog")).toBeVisible();
     },
   },
+  { name: "결제 완료 주문 상세", path: () => `/orders/${fixture.paidOrderId}?paid=1`, signedIn: true },
+  { name: "결제", path: () => `/orders/${fixture.orderId}/payment`, signedIn: true, route: (page) => fakeToss(page), prepare: payReady, exclude: TOSS_IFRAMES },
+  {
+    name: "결제 화면 불러오기 실패",
+    path: () => `/orders/${fixture.orderId}/payment`,
+    signedIn: true,
+    route: (page) => page.route(TOSS_SDK_URL, (route) => route.abort("connectionrefused")),
+    prepare: async (page) => {
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    },
+  },
+  { name: "결제할 수 없는 주문", path: () => `/orders/${fixture.cancelledOrderId}/payment`, signedIn: true },
+  {
+    name: "결제 취소 결과",
+    path: () => `/orders/${fixture.orderId}/payment/fail?code=PAY_PROCESS_CANCELED&message=${encodeURIComponent("사용자에 의해 결제가 취소되었습니다.")}`,
+    signedIn: true,
+  },
+  {
+    name: "결제 실패 결과",
+    path: () => `/orders/${fixture.orderId}/payment/fail?code=REJECT_CARD_PAYMENT&message=${encodeURIComponent("한도초과 혹은 잔액부족으로 결제에 실패했습니다.")}`,
+    signedIn: true,
+  },
   { name: "주문 내역", path: () => "/orders", signedIn: true },
   { name: "로그인", path: () => "/login", signedIn: false },
   { name: "회원가입", path: () => "/signup", signedIn: false },
@@ -75,11 +128,14 @@ for (const { name: viewportName, ...device } of VIEWPORTS) {
       for (const screen of SCREENS) {
         test(`a11y: ${screen.name} has no axe violations at ${viewportName} in ${colorScheme}`, async ({ page, context }) => {
           if (screen.signedIn) await signIn(context, fixture.user);
+          await screen.route?.(page);
           await page.goto(screen.path());
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await screen.prepare?.(page);
 
-          const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+          const builder = new AxeBuilder({ page }).withTags(TAGS);
+          for (const selector of screen.exclude ?? []) builder.exclude(selector);
+          const { violations } = await builder.analyze();
 
           expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target.join(" ")) }))).toEqual([]);
         });
@@ -94,6 +150,7 @@ test.describe("320 CSS px reflow", () => {
   for (const screen of SCREENS) {
     test(`a11y: ${screen.name} reflows at 320 CSS px without sideways scrolling`, async ({ page, context }) => {
       if (screen.signedIn) await signIn(context, fixture.user);
+      await screen.route?.(page);
       await page.goto(screen.path());
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await screen.prepare?.(page);
