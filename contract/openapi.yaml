@@ -352,15 +352,48 @@ paths:
               schema: { $ref: '#/components/schemas/Order' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /api/v1/orders/{orderId}/payment:
+  /api/v1/orders/{orderId}/payment/checkout:
     post:
       tags: [orders]
-      operationId: payOrder
-      summary: 결제 확정
+      operationId: startPaymentCheckout
+      summary: 토스페이먼츠 결제창에 넘길 값 받기
       description: |
-        결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
-        같은 Idempotency-Key를 다른 method나 다른 주문으로 보내거나 createOrder에 쓴 키로 보내면 422 IDEMPOTENCY_KEY_REUSED.
-        실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
+        프론트엔드가 토스페이먼츠 결제위젯(SDK v2)을 그릴 때 쓸 값을 준다. 상태를 바꾸지 않으므로 여러 번 불러도 된다.
+        금액은 백엔드가 주문에서 계산한 값이다. 프론트엔드는 이 값을 그대로 위젯에 넘기고 바꾸지 않는다.
+        clientKey는 백엔드가 가진 secretKey와 같은 상점의 키다. 두 키를 한 곳(백엔드)에서 관리하려고 응답에 싣는다.
+        PENDING_PAYMENT가 아니면 409 ORDER_NOT_PAYABLE.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 결제위젯에 넘길 값
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentCheckout' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: 'code: ORDER_NOT_PAYABLE'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/orders/{orderId}/payment/confirm:
+    post:
+      tags: [orders]
+      operationId: confirmPayment
+      summary: 토스페이먼츠 결제 승인
+      description: |
+        결제창이 successUrl로 돌려준 paymentKey, orderId, amount로 결제를 승인한다. PENDING_PAYMENT → PAID.
+        백엔드는 순서대로 처리한다.
+        (1) 주문이 PENDING_PAYMENT이고 기한 안인지 본다. 아니면 토스를 부르지 않고 409 ORDER_NOT_PAYABLE.
+        (2) tossOrderId와 amount가 startPaymentCheckout이 준 값과 같은지 본다. 다르면 토스를 부르지 않고 422 PAYMENT_AMOUNT_MISMATCH.
+        (3) 토스페이먼츠 결제 승인 API(POST https://api.tosspayments.com/v1/payments/confirm)를 secretKey로 부른다.
+        (4) 토스가 거절하면 409 PAYMENT_REJECTED. detail은 토스 오류 메시지, tossCode는 토스 오류 코드다. 주문은 PENDING_PAYMENT로 남는다.
+        (5) 승인되면 PAID로 바꾸고 주문을 준다.
+        이미 같은 paymentKey로 PAID가 된 주문이면 토스를 다시 부르지 않고 200으로 현재 주문을 준다(멱등).
+        같은 Idempotency-Key를 다른 본문이나 다른 주문으로 보내면 422 IDEMPOTENCY_KEY_REUSED.
+        가상계좌처럼 입금을 기다리는 결제수단은 지원하지 않는다. 토스 응답 status가 DONE이 아니면 409 PAYMENT_REJECTED.
       security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -369,7 +402,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PayOrderRequest' }
+            schema: { $ref: '#/components/schemas/ConfirmPaymentRequest' }
       responses:
         '200':
           description: 결제 후 주문
@@ -380,12 +413,12 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: 'code: ORDER_NOT_PAYABLE (CANCELLED 등)'
+          description: 'code: ORDER_NOT_PAYABLE 또는 PAYMENT_REJECTED'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: 'code: IDEMPOTENCY_KEY_REUSED'
+          description: 'code: PAYMENT_AMOUNT_MISMATCH 또는 IDEMPOTENCY_KEY_REUSED'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -648,14 +681,38 @@ components:
       required: [shippingAddress]
       properties:
         shippingAddress: { $ref: '#/components/schemas/ShippingAddress' }
-    PaymentMethod:
-      type: string
-      enum: [CARD, BANK_TRANSFER]
-    PayOrderRequest:
+    PaymentCheckout:
       type: object
-      required: [method]
+      description: 토스페이먼츠 결제위젯 SDK v2에 넘길 값
+      required: [clientKey, customerKey, tossOrderId, orderName, amount, customerName, customerEmail]
       properties:
-        method: { $ref: '#/components/schemas/PaymentMethod' }
+        clientKey: { type: string, description: '결제위젯 연동 키 (test_gck_ 또는 live_gck_로 시작)' }
+        customerKey:
+          type: string
+          pattern: '^[A-Za-z0-9_=.@-]{2,50}$'
+          description: 사용자별 고정값. 추측할 수 없는 값(UUID 등)을 쓰고 이메일이나 일련번호를 쓰지 않는다
+        tossOrderId:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{6,64}$'
+          description: 토스에 넘길 주문 id. 주문마다 고유하다. Order.orderNumber를 그대로 써도 된다
+        orderName: { type: string, maxLength: 100, examples: ['베이직 캔버스 에코백 외 2건'] }
+        amount: { $ref: '#/components/schemas/Money' }
+        customerName: { type: string }
+        customerEmail: { type: string, format: email }
+    ConfirmPaymentRequest:
+      type: object
+      required: [paymentKey, tossOrderId, amount]
+      properties:
+        paymentKey: { type: string, minLength: 1, maxLength: 200 }
+        tossOrderId: { type: string, pattern: '^[A-Za-z0-9_-]{6,64}$' }
+        amount: { type: integer, format: int64, minimum: 0, description: successUrl 쿼리의 amount. 원 단위 }
+    PaymentSummary:
+      type: object
+      required: [method, approvedAt, receiptUrl]
+      properties:
+        method: { type: string, description: '토스 응답의 method 그대로 (예 카드, 간편결제, 계좌이체)' }
+        approvedAt: { type: string, format: date-time }
+        receiptUrl: { type: [string, 'null'], format: uri, description: 토스 영수증 주소 }
     OrderStatus:
       type: string
       description: |
@@ -688,7 +745,7 @@ components:
         lineCount: { type: integer, minimum: 1 }
     Order:
       type: object
-      required: [id, orderNumber, status, createdAt, paymentDueAt, paidAt, cancelledAt, lines, subtotal, shippingFee, total, shippingAddress, paymentMethod, allowedActions]
+      required: [id, orderNumber, status, createdAt, paymentDueAt, paidAt, cancelledAt, lines, subtotal, shippingFee, total, shippingAddress, payment, allowedActions]
       properties:
         id: { type: integer, format: int64 }
         orderNumber: { type: string }
@@ -708,9 +765,10 @@ components:
         shippingFee: { $ref: '#/components/schemas/Money' }
         total: { $ref: '#/components/schemas/Money' }
         shippingAddress: { $ref: '#/components/schemas/ShippingAddress' }
-        paymentMethod:
+        payment:
+          description: PAID 이후 결제 정보. 결제 전이면 null
           oneOf:
-            - $ref: '#/components/schemas/PaymentMethod'
+            - $ref: '#/components/schemas/PaymentSummary'
             - type: 'null'
         allowedActions:
           type: array
@@ -739,6 +797,8 @@ components:
         - OUT_OF_STOCK
         - CART_EMPTY
         - ORDER_NOT_PAYABLE
+        - PAYMENT_AMOUNT_MISMATCH
+        - PAYMENT_REJECTED
         - ORDER_NOT_CANCELLABLE
         - IDEMPOTENCY_KEY_REUSED
         - OAUTH_CODE_INVALID
@@ -760,6 +820,7 @@ components:
         detail: { type: string, description: 사용자에게 보여줄 수 있는 한국어 문장 }
         instance: { type: string }
         code: { $ref: '#/components/schemas/ErrorCode' }
+        tossCode: { type: string, description: 'PAYMENT_REJECTED일 때 토스페이먼츠 오류 코드 (예 REJECT_CARD_PAYMENT)' }
         errors:
           type: array
           items: { $ref: '#/components/schemas/FieldError' }
