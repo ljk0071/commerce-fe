@@ -17,6 +17,7 @@
 - 화면은 Server Component가 그린다. 장바구니, 주문, 결제, 취소, 로그인 같은 변경은 Server Action이 처리한다. 모바일에서 다음 페이지를 받을 때만 브라우저가 `/bff/products`, `/bff/orders` Route Handler를 부른다.
 - `src/proxy.ts`는 `session` 쿠키가 없는 `/cart`, `/checkout`, `/orders` 요청을 `/login?next=...`로 보낸다. `next`는 같은 사이트 경로만 받는다(`src/lib/safe-next.ts`).
 - 로그인 토큰은 Next.js가 httpOnly 쿠키 `session`에 저장한다. 클라이언트 JavaScript는 토큰을 읽을 수 없다.
+- 소셜 로그인만 브라우저가 백엔드 경로에 간다. `next.config.ts`의 rewrite가 `/oauth2/*`와 `/login/oauth2/*`를 백엔드로 프록시하므로 주소는 프론트엔드 도메인 그대로다. `/auth/oauth/{provider}`가 `next`를 쿠키에 넣고 흐름을 시작하고, `/auth/oauth/callback`이 1회용 코드를 `session` 쿠키로 바꾼다(`src/app/auth/oauth/`).
 - 백엔드 응답은 `src/lib/api/`에서만 받는다. 타입은 `npm run gen:api`가 계약 파일에서 만든다. 화면 코드는 생성된 타입만 쓴다.
 - 오류 응답은 `Problem`의 `code`로 분기한다. `detail` 문장은 사용자에게 그대로 보여 줄 수 있다.
 

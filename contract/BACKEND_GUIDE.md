@@ -10,6 +10,7 @@
 | --- | --- | --- | --- | --- | --- |
 | POST | `/auth/signup` | `signup` | 없음 | 201 `AuthResponse` | 400 `VALIDATION_FAILED`, 409 `EMAIL_TAKEN` |
 | POST | `/auth/login` | `login` | 없음 | 200 `AuthResponse` | 400 `VALIDATION_FAILED`, 401 `INVALID_CREDENTIALS` |
+| POST | `/auth/oauth/token` | `exchangeOAuthCode` | 없음 | 200 `AuthResponse` | 400 `OAUTH_CODE_INVALID` 또는 `VALIDATION_FAILED` |
 | GET | `/me` | `getMe` | Bearer | 200 `User` | 401 `UNAUTHORIZED` |
 | GET | `/categories` | `listCategories` | 없음 | 200 `Category[]` | 500 `INTERNAL_ERROR` |
 | GET | `/products` | `listProducts` | 없음 | 200 `ProductPage` | 400 `VALIDATION_FAILED` |
@@ -23,7 +24,7 @@
 | POST | `/orders/{orderId}/payment` | `payOrder` | Bearer, `Idempotency-Key` | 200 `Order` | 400, 401, 404, 409 `ORDER_NOT_PAYABLE`, 422 `IDEMPOTENCY_KEY_REUSED` |
 | POST | `/orders/{orderId}/cancel` | `cancelOrder` | Bearer | 200 `Order` | 401, 404, 409 `ORDER_NOT_CANCELLABLE` |
 
-브라우저는 백엔드를 직접 부르지 않는다. Next.js 서버만 부르므로 CORS 설정은 필요 없다.
+브라우저는 백엔드를 직접 부르지 않는다. Next.js 서버만 부르므로 CORS 설정은 필요 없다. 예외는 소셜 로그인의 브라우저 경로 두 개(`/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`)다. 이것도 브라우저는 프론트엔드 도메인으로 오고, Next.js가 백엔드로 프록시한다. "소셜 로그인" 절을 본다.
 
 ## 값 형식
 
@@ -124,6 +125,7 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 | `ORDER_NOT_PAYABLE` | 409 | `PENDING_PAYMENT`가 아니거나 결제 기한이 지났다 |
 | `ORDER_NOT_CANCELLABLE` | 409 | `SHIPPED`나 `DELIVERED`다 |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | 같은 키를 다른 요청 본문, 다른 주문, 다른 operation으로 보냈다 |
+| `OAUTH_CODE_INVALID` | 400 | 소셜 로그인 1회용 코드가 없거나, 이미 썼거나, 60초가 지났다 |
 | `INTERNAL_ERROR` | 500 | 그 밖의 서버 오류 |
 
 ## 인증
@@ -133,6 +135,73 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 - 401 본문도 `ProblemDetail`과 `code: UNAUTHORIZED`다. 같은 `AuthenticationEntryPoint`를 `exceptionHandling`과 `oauth2ResourceServer` 양쪽에 건다. 그러지 않으면 만료 토큰에 본문 없는 401이 나간다.
 - 비밀번호는 `BCryptPasswordEncoder`로 저장한다. 없는 이메일과 틀린 비밀번호는 같은 401 `INVALID_CREDENTIALS`와 같은 `detail`을 준다.
 - 이메일은 소문자로 바꿔 저장하고 비교한다. 유일 제약을 건다.
+
+## 소셜 로그인 (Google, Apple, 네이버)
+
+Spring Security `oauth2Login`의 기본 경로를 그대로 쓴다. 브라우저는 프론트엔드 도메인만 본다.
+
+1. 로그인 화면의 링크가 `/auth/oauth/{provider}?next=...`(Next.js)로 간다. Next.js는 `next`를 쿠키에 넣고 `/oauth2/authorization/{provider}`로 302 한다.
+2. Next.js가 `/oauth2/*`와 `/login/oauth2/*`를 `API_BASE_URL`로 프록시한다. 백엔드는 state를 저장하고 제공자 동의 화면으로 302 한다.
+3. 제공자가 `{프론트엔드 origin}/login/oauth2/code/{provider}`로 돌려보낸다. Apple은 form POST로 온다. Next.js가 이것도 백엔드로 프록시한다.
+4. 성공 핸들러가 사용자를 찾거나 만들고 1회용 코드를 발급해 `/auth/oauth/callback?code=...`로 302 한다. 실패 핸들러는 `/auth/oauth/callback?error={OAuthErrorCode}`로 302 한다.
+5. Next.js 서버가 `exchangeOAuthCode`(`POST /api/v1/auth/oauth/token`)로 코드를 `AuthResponse`로 바꾸고, 비밀번호 로그인과 같은 `session` 쿠키를 만든다.
+
+액세스 토큰은 URL에 실리지 않는다. 1회용 코드만 URL에 실리고, 60초 안에 한 번만 쓸 수 있다.
+
+### 프록시가 보내는 헤더
+
+`server.forward-headers-strategy=framework`를 켠다. 그러면 `ForwardedHeaderFilter`가 `{baseUrl}`을 프론트엔드 origin으로 만들고, `redirect_uri`가 `{프론트엔드 origin}/login/oauth2/code/{registrationId}`가 된다. Next.js 프록시가 실제로 보내는 값은 다음과 같다. echo 서버를 백엔드로 두고 `next start`, `next dev`, Cloudflare 터널에서 확인했다.
+
+| 헤더 | 값 |
+| --- | --- |
+| `Host` | 백엔드 주소. Next.js가 바꾼다 |
+| `X-Forwarded-Host` | 브라우저가 보낸 `Host`. 포트도 들어 있다(`localhost:3000`) |
+| `X-Forwarded-Proto` | 앞단 프록시가 보낸 값을 그대로 넘긴다. Cloudflare 터널은 `https`를 보낸다. 로컬 `http://localhost:3000`에서는 없으므로 `http`가 된다 |
+| `X-Forwarded-Port` | 보내지 않는다. 포트는 `X-Forwarded-Host`에서 읽힌다 |
+| `Cookie`, 요청 본문 | 그대로 넘긴다. POST 본문도 넘긴다 |
+
+응답의 `Set-Cookie`(여러 개)와 `Location`은 바꾸지 않고 브라우저에 돌려준다. 302를 따라가지 않는다. 운영에서 Next.js 앞에 TLS를 끝내는 프록시를 둘 때는 그 프록시가 `X-Forwarded-Proto: https`를 보내야 한다. `ForwardedHeaderFilter`는 누가 보낸 헤더든 믿으므로 백엔드는 Next.js만 닿게 둔다.
+
+`ForwardedHeaderFilter`는 상대 경로 redirect를 `X-Forwarded-Host` 기준 절대 URL로 바꾼다. `/auth/oauth/callback?code=...`가 `https://commerce.cheotmadi.app/auth/oauth/callback?code=...`가 되어도 브라우저는 같은 곳으로 가므로 괜찮다.
+
+### 등록 정보
+
+registration id는 `google`, `apple`, `naver`다. 계약의 `OAuthProvider` 값과 같다.
+
+| 제공자 | 설정 |
+| --- | --- |
+| Google | Spring이 아는 제공자다. `spring.security.oauth2.client.registration.google.client-id`, `client-secret`, `scope=openid,profile,email`만 넣는다 |
+| 네이버 | 직접 등록한다. `spring.security.oauth2.client.provider.naver.authorization-uri=https://nid.naver.com/oauth2.0/authorize`, `token-uri=https://nid.naver.com/oauth2.0/token`, `user-info-uri=https://openapi.naver.com/v1/nid/me`, `user-name-attribute=response`. registration에는 `authorization-grant-type=authorization_code`, `client-authentication-method=client_secret_post`, `redirect-uri={baseUrl}/login/oauth2/code/{registrationId}`를 넣는다 |
+| Apple | 직접 등록한다. `authorization-uri=https://appleid.apple.com/auth/authorize`, `token-uri=https://appleid.apple.com/auth/token`, `jwk-set-uri=https://appleid.apple.com/auth/keys`, `user-name-attribute=sub`, `scope=openid,name,email`. 사용자 정보는 ID 토큰에서 읽는다(user-info-uri 없음) |
+
+네이버 사용자 정보는 `{"resultcode":"00","response":{"id":...,"email":...,"name":...}}` 모양이다. `user-name-attribute=response`로 두고, `OAuth2UserService`에서 `response.id`를 제공자 사용자 id로 쓴다.
+
+Apple은 세 가지를 더 챙긴다.
+
+- **client_secret은 ES256 JWT다.** Apple 개발자 계정의 `.p8` 키로 서명한다. 헤더 `kid`는 Key ID, 클레임은 `iss`=Team ID, `sub`=Services ID(client id), `aud`=`https://appleid.apple.com`, `iat`, `exp`다. `exp`는 최대 6개월이고, 지나면 토큰 교환이 `invalid_client`로 실패한다. 설정 파일에 고정하지 말고 만료 전에 다시 만든다. Spring Security 6.4 이상이면 `RestClientAuthorizationCodeTokenResponseClient`의 parameters customizer에서 요청마다 `client_secret`을 넣을 수 있다.
+- **`response_mode=form_post`.** `name`이나 `email` scope를 요청하면 Apple은 form POST로만 돌려보낸다. `DefaultOAuth2AuthorizationRequestResolver`의 authorization request customizer로 `response_mode=form_post`를 추가 파라미터에 넣는다. 이름은 첫 동의 때만 `user` 폼 필드(JSON)로 오고 ID 토큰에는 없다. 성공 핸들러에서 같은 요청의 `user` 파라미터를 읽어 저장한다. CSRF 보호를 켰다면 `/login/oauth2/code/*`를 CSRF 검사에서 뺀다.
+- **SameSite 문제.** Apple의 POST는 `appleid.apple.com`에서 오는 cross-site 요청이다. 브라우저는 cross-site POST에 `SameSite=Lax` 쿠키를 보내지 않는다. 기본 `HttpSessionOAuth2AuthorizationRequestRepository`는 인가 요청을 세션에 두는데, 세션 쿠키(`JSESSIONID`)가 오지 않으니 `authorization_request_not_found`로 실패한다. 둘 중 하나로 고친다. 세션 쿠키를 `server.servlet.session.cookie.same-site=none`과 `server.servlet.session.cookie.secure=true`로 두거나, 인가 요청을 자기 쿠키(`SameSite=None; Secure; HttpOnly`, path `/login/oauth2/code`, 몇 분짜리)에 두는 `AuthorizationRequestRepository`를 직접 만든다. API가 JWT로 상태 없이 돌아가므로 쿠키 저장소를 권한다. 그러면 세션을 만들지 않아도 된다. Chrome은 SameSite 속성이 없는 막 만든 쿠키를 2분 동안 cross-site POST에도 보내 주기 때문에 Chrome에서만 우연히 통과할 수 있다. Safari로도 확인한다.
+
+### 성공과 실패 핸들러
+
+- `oauth2Login`의 `successHandler`(`AuthenticationSuccessHandler`)는 `(provider, 제공자 사용자 id)`로 사용자를 찾고, 없으면 만든다. 같은 이메일이 비밀번호나 다른 제공자로 이미 가입되어 있으면 계정을 잇지 않고 `/auth/oauth/callback?error=EMAIL_TAKEN`으로 보낸다.
+- 1회용 코드는 32바이트 이상의 난수를 base64url로 쓴다. 해시만 저장하고 사용자 id와 만료 시각(60초)을 함께 둔다. `exchangeOAuthCode`는 조회와 삭제를 한 번에 해서(조건부 `DELETE`) 두 요청이 같은 코드를 동시에 써도 하나만 성공하게 한다. 없거나, 썼거나, 만료된 코드는 모두 400 `OAUTH_CODE_INVALID`다. 성공하면 `login`과 같은 JWT로 200 `AuthResponse`를 준다.
+- `failureHandler`(`AuthenticationFailureHandler`)는 `OAuth2AuthenticationException`의 `error.errorCode`가 `access_denied`면 `OAUTH_CANCELLED`, 사용자 서비스가 던진 `EMAIL_TAKEN`이면 `EMAIL_TAKEN`, 그 밖에는(`authorization_request_not_found`, `invalid_state_parameter`, 제공자 오류) `OAUTH_FAILED`로 `/auth/oauth/callback?error=...`에 보낸다.
+- `oauth2Login`을 켜면 인증이 필요한 요청을 로그인 페이지로 302 하는 진입점이 생긴다. "인증" 절의 401 `AuthenticationEntryPoint`를 `exceptionHandling`에 걸어 API가 계속 401 `ProblemDetail`을 주게 한다. `/api/v1/auth/oauth/token`은 `permitAll`이다.
+
+### 콘솔에 등록할 redirect URI
+
+| 제공자 | 등록할 주소 |
+| --- | --- |
+| Google | `https://commerce.cheotmadi.app/login/oauth2/code/google`, `http://localhost:3000/login/oauth2/code/google` |
+| 네이버 | `https://commerce.cheotmadi.app/login/oauth2/code/naver`, `http://localhost:3000/login/oauth2/code/naver` |
+| Apple | `https://commerce.cheotmadi.app/login/oauth2/code/apple`. Services ID의 도메인에 `commerce.cheotmadi.app`도 넣는다 |
+
+Apple은 `localhost`와 `http` 주소를 받지 않는다. Apple 로그인은 `npm run dev:tunnel`(목 서버 포함) 또는 `npm run dev:tunnel:fe`(백엔드는 `API_BASE_URL`)로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
+
+### 목 서버와 다른 점
+
+목 서버는 제공자 역할까지 한다. `/oauth2/authorization/{provider}`가 제공자로 302 하지 않고 가짜 동의 화면을 바로 보여 준다. 동의 화면이 같은 사이트에 있으므로 Apple의 form POST도 same-site 요청이 되어, 위의 SameSite 문제는 목 서버로 재현되지 않는다. 실제 Apple로 확인한다.
 
 ## 장바구니
 
@@ -274,6 +343,14 @@ fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
 4. 실패한 테스트 제목의 앞부분(예 `CO-05`)으로 `docs/planning/`에서 인수 조건을 찾는다.
 
 테스트는 주문을 만들고 재고를 바꾼다. 매번 같은 결과를 보려면 실행 전에 시드 데이터를 다시 넣는다.
+
+소셜 로그인은 다음 e2e 테스트가 실제 백엔드에서도 확인한다. 가짜 동의 화면을 쓰는 `e2e/oauth.spec.ts`의 나머지 테스트는 `API_BASE_URL`을 주면 건너뛴다.
+
+- `oauth: the proxy sends the frontend origin to the backend for redirect_uri and passes Set-Cookie`: `X-Forwarded-Proto: https`로 `/oauth2/authorization/google`을 부르면 `Location`의 `redirect_uri`가 `https://localhost:3100/login/oauth2/code/google`이고 `Set-Cookie`가 있다.
+- `oauth: the proxy passes a form POST callback and returns the backend's redirect to /auth/oauth/callback unfollowed`: state 없는 form POST에 302 `/auth/oauth/callback?error=OAUTH_FAILED`를 준다.
+- `oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID`
+
+실제 제공자와의 왕복은 자동 테스트가 없다. 터널 주소에서 세 제공자로 한 번씩 로그인해 본다.
 
 ## 규칙과 TLA+ 속성
 

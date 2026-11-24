@@ -92,6 +92,15 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 
 테스트는 사용자를 새로 가입시키고 재고가 있는 상품을 API로 찾는다. 재고 테스트에는 재고가 1인 상품과, 재고가 2 이상 `maxPerOrder` 이하인 상품이 하나씩 있어야 한다.
 
+## 소셜 로그인 (Google, Apple, 네이버)
+
+로그인과 회원가입 화면의 링크가 `/auth/oauth/{provider}`로 가고, Next.js가 `/oauth2/*`와 `/login/oauth2/*`를 `API_BASE_URL`로 프록시한다. 백엔드는 Spring Security `oauth2Login`으로 처리하고 `/auth/oauth/callback`에 1회용 코드를 준다. 설정과 콘솔에 등록할 주소는 [백엔드 가이드](contract/BACKEND_GUIDE.md)의 "소셜 로그인" 절에 있다.
+
+- 목 서버는 가짜 동의 화면(허용, 취소, 이미 가입된 이메일로)을 보여 준다. 제공자 계정 없이 전체 흐름을 볼 수 있다.
+- 프록시 주소는 빌드할 때의 `API_BASE_URL`로 정해진다. 주소를 바꾸면 다시 빌드한다.
+- Apple은 `localhost`와 `http`를 받지 않는다. 실제 Apple 로그인은 `npm run dev:tunnel`로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
+- 이미 띄워 둔 `npm run dev:tunnel`은 다시 띄워야 새 목 서버가 동의 화면을 준다.
+
 ## 스크립트
 
 | 명령 | 하는 일 |
@@ -103,7 +112,7 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 | `npm run start` | 프로덕션 서버 |
 | `npm run typecheck` | 라우트 타입을 만든 뒤 `tsc --noEmit` |
 | `npm run lint` | ESLint (Next.js 규칙, React Hooks 규칙 포함) |
-| `npm test` | Vitest 단위 테스트 (피드 상태 기계, 목 서버, API 경계) |
+| `npm test` | Vitest 단위 테스트 (피드 상태 기계, 목 서버, API 경계, 소셜 로그인 시작 경로) |
 | `npm run test:e2e` | Playwright E2E와 axe 접근성 검사. `API_BASE_URL`을 따른다 |
 | `npm run gen:api` | `contract/openapi.yaml`에서 `src/lib/api/schema.ts` 타입을 만든다 |
 | `npm run lint:api` | Redocly로 계약 파일을 검사한다 |
@@ -113,4 +122,4 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 
 계약 파일을 바꾸면 `npm run gen:api`를 실행하고 생성된 `schema.ts`를 함께 커밋한다.
 
-문서용 스크린숏은 `UPDATE_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts`로 다시 만든다. 결과는 `docs/screenshots/`에 저장된다.
+문서용 스크린숏은 `UPDATE_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts`로 다시 만든다. 결과는 `docs/screenshots/`에 저장된다. 로그인 화면은 `login-mobile-dark.png`(390x844 다크)와 `login-desktop-light.png`(1280x800 라이트)다.

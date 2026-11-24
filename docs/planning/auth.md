@@ -2,20 +2,21 @@
 id: auth
 title: 회원가입과 로그인
 status: ready
-api: [signup, login, getMe]
+api: [signup, login, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
 spec: none
 properties: []
 ---
 
 # 회원가입과 로그인
 
-구매자가 가입하고 로그인해 장바구니와 주문을 쓴다. Next.js 서버가 백엔드의 `accessToken`을 httpOnly 쿠키 `session`에 저장한다. 브라우저 JavaScript는 토큰을 읽지 못한다. 로그아웃 API는 없다. 로그아웃은 쿠키를 지운다.
+구매자가 이메일이나 Google, Apple, 네이버 계정으로 가입하고 로그인해 장바구니와 주문을 쓴다. Next.js 서버가 백엔드의 `accessToken`을 httpOnly 쿠키 `session`에 저장한다. 브라우저 JavaScript는 토큰을 읽지 못한다. 로그아웃 API는 없다. 로그아웃은 쿠키를 지운다.
 
 ## 사용자 스토리
 
 - 처음 온 구매자로서 이메일로 가입하고 바로 쇼핑을 이어 가고 싶다.
 - 돌아온 구매자로서 로그인하고 하던 화면으로 돌아가고 싶다.
 - 구매자로서 내 계정이 남의 손에 넘어가지 않기를 바란다.
+- 구매자로서 비밀번호를 만들지 않고 쓰던 Google, Apple, 네이버 계정으로 바로 시작하고 싶다.
 
 ## 인수 조건
 
@@ -23,7 +24,7 @@ properties: []
 
 - Given 가입하지 않은 이메일이다
 - When 사용자가 `/signup`에서 이메일, 비밀번호(8자 이상 64자 이하), 이름을 내고 가입한다
-- Then `signup`이 201을 주고, `session` 쿠키가 생기고, `returnTo`나 `/`로 이동한다. 헤더에 이름이 보인다
+- Then `signup`이 201을 주고, `session` 쿠키가 생기고, `next`나 `/`로 이동한다. 헤더에 이름이 보인다
 - 검증: e2e: AU-01 가입하면 바로 로그인된 상태가 된다
 
 ### AU-02 이미 가입한 이메일
@@ -44,10 +45,10 @@ properties: []
 ### AU-04 로그인
 
 - Given `demo@example.com` / `demo1234!` 계정이 있다
-- When 사용자가 `/login?returnTo=/cart`에서 로그인한다
+- When 사용자가 `/login?next=/cart`에서 로그인한다
 - Then `session` 쿠키가 생기고 `/cart`로 이동한다
-- Then `returnTo`는 `/`로 시작하고 `//`로 시작하지 않는 경로만 따른다. 그 밖의 값이면 `/`로 간다
-- 검증: e2e: AU-04 로그인하면 returnTo 경로로 돌아간다
+- Then `next`는 `/`로 시작하고 `//`로 시작하지 않는 경로만 따른다. 그 밖의 값이면 `/`로 간다
+- 검증: e2e: AU-04 로그인하면 next 경로로 돌아간다
 
 ### AU-05 로그인 실패
 
@@ -60,14 +61,14 @@ properties: []
 
 - Given 로그인하지 않았다
 - When 사용자가 `/cart`, `/checkout`, `/orders` 중 하나를 연다
-- Then `/login?returnTo=<원래 경로>`로 이동한다
+- Then `/login?next=<원래 경로>`로 이동한다
 - 검증: e2e: AU-06 로그인 전에 보호된 화면을 열면 로그인으로 보낸다
 
 ### AU-07 토큰 만료
 
 - Given `session` 쿠키의 토큰이 만료되었다
 - When 백엔드가 어떤 요청에 401 `UNAUTHORIZED`를 준다
-- Then Next.js가 `session` 쿠키를 지우고 `/login?returnTo=<현재 경로>`로 보낸다
+- Then Next.js가 `session` 쿠키를 지우고 `/login?next=<현재 경로>`로 보낸다
 - 검증: e2e: AU-07 토큰이 만료되면 쿠키를 지우고 로그인으로 보낸다
 
 ### AU-08 로그아웃
@@ -91,11 +92,65 @@ properties: []
 - Then 이메일은 `autocomplete="email"`, 로그인 비밀번호는 `autocomplete="current-password"`, 가입 비밀번호는 `autocomplete="new-password"`다
 - 검증: e2e: AU-10 폼 입력에 맞는 autocomplete 값이 있다
 
+### AU-11 소셜 로그인 버튼
+
+- Given 로그인이나 회원가입 화면이다
+- When 사용자가 이메일 폼 위를 본다
+- Then Google, Apple, 네이버 링크 세 개가 있고 "또는" 구분선 아래에 이메일 폼이 있다. 링크는 `/auth/oauth/{provider}?next=<next>`다
+- Then 링크 글자는 로그인에서 "Google로 로그인", "Apple로 로그인", "네이버 로그인", 회원가입에서 "Google로 가입하기", "Apple로 등록", "네이버로 시작하기"다. 로고는 인라인 SVG이고 `aria-hidden`이다
+- Then 버튼은 각 제공자 가이드의 색을 따른다. Google은 라이트와 다크 테마, Apple은 라이트에서 검정과 다크에서 흰색, 네이버는 두 테마 모두 녹색 `#03A94D`다
+- Then 두 화면 모두 390x844와 1280x800, 라이트와 다크에서 axe 위반이 없다
+- 검증: e2e: AU-11 a11y: 로그인 has no axe violations at 390x844 in dark
+
+### AU-12 소셜 로그인 성공
+
+- Given 로그인하지 않았다
+- When 사용자가 `/login?next=/orders`에서 제공자 링크를 누르고 동의한다
+- Then `/auth/oauth/{provider}`가 `next`를 httpOnly 쿠키 `oauth_next`(SameSite=Lax, 운영에서 Secure, 10분)에 넣고 `/oauth2/authorization/{provider}`로 보낸다
+- Then 백엔드가 `/auth/oauth/callback?code=...`로 보내면 Next.js가 `exchangeOAuthCode`로 코드를 바꾸고 비밀번호 로그인과 같은 `session` 쿠키를 만든 뒤 `/orders`로 보낸다. `oauth_next`는 지운다
+- Then `next`가 사이트 밖으로 나가는 값이면 `/`로 간다
+- 검증: e2e: AU-12 oauth: google signs in through the consent page and returns to next
+
+### AU-13 Apple form_post
+
+- Given Apple로 로그인한다
+- When Apple이 `/login/oauth2/code/apple`로 form POST를 보낸다
+- Then Next.js 프록시가 POST 본문과 쿠키를 백엔드로 넘기고, 백엔드의 302를 따라가지 않고 브라우저에 돌려준다
+- 검증: e2e: AU-13 oauth: apple returns with a form POST that the proxy passes to the backend
+
+### AU-14 프록시와 redirect_uri
+
+- Given Next.js가 `/oauth2/*`와 `/login/oauth2/*`를 백엔드로 프록시한다
+- When 브라우저가 프론트엔드 도메인으로 `/oauth2/authorization/{provider}`에 온다
+- Then 백엔드는 `X-Forwarded-Host`와 `X-Forwarded-Proto`로 `redirect_uri`를 `{프론트엔드 origin}/login/oauth2/code/{provider}`로 만든다. 백엔드의 `Set-Cookie`가 브라우저에 그대로 간다
+- 검증: e2e: AU-14 oauth: the proxy sends the frontend origin to the backend for redirect_uri and passes Set-Cookie
+
+### AU-15 소셜 로그인 취소
+
+- Given 동의 화면이다
+- When 사용자가 취소한다
+- Then 백엔드가 `?error=OAUTH_CANCELLED`로 보내고, `/login`에 `role="alert"`로 "로그인을 취소했습니다."가 보인다
+- 검증: e2e: AU-15 oauth: cancelling on the consent page says the login was cancelled
+
+### AU-16 다른 방법으로 가입한 이메일
+
+- Given 제공자 계정의 이메일이 비밀번호나 다른 제공자로 이미 가입되어 있다
+- When 사용자가 그 제공자로 로그인한다
+- Then 계정을 잇지 않는다. `/login`에 `role="alert"`로 "이 이메일은 다른 방법으로 가입되어 있습니다. 가입한 방법으로 로그인해 주세요."가 보인다
+- 검증: e2e: AU-16 oauth: an email registered with a password shows EMAIL_TAKEN
+
+### AU-17 1회용 코드
+
+- Given 1회용 코드로 이미 로그인했거나 코드를 받은 지 60초가 지났다
+- When 같은 `/auth/oauth/callback?code=...`를 다시 연다
+- Then `exchangeOAuthCode`가 400 `OAUTH_CODE_INVALID`를 주고, `/login`에 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."가 보인다. `OAuthErrorCode`에 없는 `error` 값도 `OAUTH_FAILED`로 다룬다
+- 검증: e2e: AU-17 oauth: a reused one-time code fails with OAUTH_FAILED
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 제출 중에는 버튼이 비활성이고 "로그인 중" 또는 "가입 중"을 보여 준다 |
 | empty | 없다 |
-| error | 입력 오류는 AU-03, 로그인 실패는 AU-05. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
-| success | `returnTo`나 `/`로 이동하고 헤더에 사용자 이름이 보인다 |
+| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
+| success | `next`나 `/`로 이동하고 헤더에 사용자 이름이 보인다 |

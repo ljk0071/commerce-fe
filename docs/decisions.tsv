@@ -7,3 +7,7 @@ ts	phase	decision	why	evidence	result
 2026-11-24T03:25:00+09:00	merge	spec/tla-planning 브랜치를 feat/frontend에 병합	TLA+ 명세, 기획 문서, 백엔드 가이드를 앱과 한 브랜치에 모음	scripts/verify-specs.sh	TLC 3개 cfg 통과
 2026-11-24T03:25:00+09:00	contract	에이전트가 제안한 계약 수정은 보류	계약은 백엔드 담당자와 공유하므로 사용자 확인 뒤 반영	docs/decisions.tsv	open
 2026-11-24T03:31:00+09:00	contract	사용자 승인으로 계약 수정 6건 반영, 목 서버 유지, e2e-기획 id 연결 검사는 하지 않음	사용자 결정	git log -1 contract/openapi.yaml	반영 완료, 전체 검사 통과
+2026-11-24T12:05:00+09:00	auth	소셜 로그인 프록시는 next.config.ts rewrite로 둠(Route Handler 프록시를 만들지 않음)	echo 백엔드로 next start, next dev, Cloudflare 터널에서 확인: X-Forwarded-Host=브라우저 Host, X-Forwarded-Proto 통과, X-Forwarded-Port 없음, Set-Cookie 2개와 Cookie 통과, 302 안 따라감, form POST 본문 전달	e2e/oauth.spec.ts 프록시 테스트 2개	통과
+2026-11-24T12:05:00+09:00	auth	네이버 버튼은 지정 녹색 #03A94D에 흰 글자를 쓰고, 세 버튼 글자를 19px 굵게 둠	흰 글자 대비가 3.1:1이라 일반 글자로는 WCAG AA에 못 미침. 큰 글자 기준 3:1은 넘음. 네이버 가이드는 녹색 완성형을 권장함	e2e/a11y.spec.ts 로그인, 회원가입 axe	위반 0
+2026-11-24T12:05:00+09:00	auth	버튼 문구: Google로 로그인/가입하기, Apple로 로그인/등록, 네이버 로그인/네이버로 시작하기	Google은 Sign in/Sign up with Google 번역, Apple은 Apple CDN 버튼의 ko_KR 문구, 네이버는 기본 문구와 문구 변경 허용 규정	src/features/auth/oauth.ts	open
+2026-11-24T12:05:00+09:00	auth	소셜 로그인 실패로 /login에 보낼 때 next를 함께 넘김	다시 시도하면 원래 가려던 화면으로 돌아감	e2e: oauth: cancelling on the consent page says the login was cancelled	통과
