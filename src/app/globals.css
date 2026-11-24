@@ -103,6 +103,8 @@
 }
 
 html {
+  /* The site header reads the scroll direction from here to hide while the reader scrolls down. */
+  container-type: scroll-state;
   scroll-padding-block-start: calc(var(--header-size) + 1rem);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
