@@ -12,12 +12,27 @@ test.describe("mobile", () => {
   });
 });
 
+test.describe("mobile dark", () => {
+  test.use({ ...MOBILE, colorScheme: "dark" });
+  test("screenshot: login on mobile in dark mode", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({ path: "docs/screenshots/login-mobile-dark.png" });
+  });
+});
+
 test.describe("desktop", () => {
   test.use(DESKTOP);
   test("screenshot: product list on desktop", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.screenshot({ path: "docs/screenshots/product-list-desktop.png" });
+  });
+
+  test("screenshot: login on desktop in light mode", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({ path: "docs/screenshots/login-desktop-light.png" });
   });
 
   test("screenshot: order detail", async ({ page, context, request }) => {

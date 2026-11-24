@@ -62,6 +62,7 @@ const SCREENS: Screen[] = [
   { name: "주문 내역", path: () => "/orders", signedIn: true },
   { name: "로그인", path: () => "/login", signedIn: false },
   { name: "회원가입", path: () => "/signup", signedIn: false },
+  { name: "소셜 로그인 오류", path: () => "/login?error=EMAIL_TAKEN", signedIn: false },
   { name: "없는 페이지", path: () => "/no-such-page", signedIn: false },
   { name: "없는 상품", path: () => "/products/999999", signedIn: false },
 ];
