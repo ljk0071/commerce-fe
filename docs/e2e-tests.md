@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 94개다. 스크린숏 5개는 `UPDATE_SCREENSHOTS=1`일 때만 돌고, 나머지 89개가 기본 실행이다. 접근성 테스트는 화면 14개를 390x844와 1280x800, 라이트와 다크에서 각각 검사한다.
+- 총 134개다. 스크린숏 25개(`UPDATE_SCREENSHOTS=1`일 때 5개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개)는 환경 변수가 있을 때만 돌고, 나머지 109개가 기본 실행이다. 접근성 테스트는 화면 14개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -97,10 +97,19 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 
 예: `a11y: 주문 상세 has no axe violations at 390x844 in dark`
 
+320 CSS px 리플로 검사 제목은 `a11y: <화면> reflows at 320 CSS px without sideways scrolling` 형식이고 화면은 위와 같은 14개다.
+
 키보드 테스트:
 
 - `a11y: skip link moves focus to the main heading`
 - `a11y: keyboard focus is visible on links, buttons and inputs`
+
+## 헤더
+
+`e2e/ux.spec.ts`
+
+- `ux: the site header hides while scrolling down and returns on scrolling up`
+- `ux: the site header stays in view while it holds keyboard focus`
 
 ## 스크린숏 (UPDATE_SCREENSHOTS=1일 때만 실행)
 
@@ -111,3 +120,7 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 - `screenshot: product list on desktop`
 - `screenshot: login on desktop in light mode`
 - `screenshot: order detail`
+
+## UX 감사 전후 스크린숏 (UX_SHOTS=before 또는 UX_SHOTS=after일 때만 실행)
+
+`e2e/ux-screenshots.spec.ts`. `docs/screenshots/ux/<화면>-<mobile|desktop>-<before|after>.png`에 저장한다. 제목은 `ux shot: <화면> on <mobile|desktop>` 형식이고 화면은 `product-list`, `product-detail`, `product-detail-added`, `cart`, `checkout`, `orders`, `order-detail`, `login`, `signup`, `not-found`이다.
