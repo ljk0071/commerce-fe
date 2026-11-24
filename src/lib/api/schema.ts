@@ -272,7 +272,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/orders/{orderId}/payment": {
+    "/api/v1/orders/{orderId}/payment/checkout": {
         parameters: {
             query?: never;
             header?: never;
@@ -282,12 +282,42 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 결제 확정
-         * @description 결제 확정. PENDING_PAYMENT → PAID. 이미 PAID인 주문에 다시 보내면 200으로 현재 주문을 준다(멱등).
-         *     같은 Idempotency-Key를 다른 method나 다른 주문으로 보내거나 createOrder에 쓴 키로 보내면 422 IDEMPOTENCY_KEY_REUSED.
-         *     실제 PG 연동은 백엔드 몫이다. 이 계약에서는 결제 수단만 받고 결과를 동기로 돌려준다.
+         * 토스페이먼츠 결제창에 넘길 값 받기
+         * @description 프론트엔드가 토스페이먼츠 결제위젯(SDK v2)을 그릴 때 쓸 값을 준다. 상태를 바꾸지 않으므로 여러 번 불러도 된다.
+         *     금액은 백엔드가 주문에서 계산한 값이다. 프론트엔드는 이 값을 그대로 위젯에 넘기고 바꾸지 않는다.
+         *     clientKey는 백엔드가 가진 secretKey와 같은 상점의 키다. 두 키를 한 곳(백엔드)에서 관리하려고 응답에 싣는다.
+         *     PENDING_PAYMENT가 아니면 409 ORDER_NOT_PAYABLE.
          */
-        post: operations["payOrder"];
+        post: operations["startPaymentCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/payment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 토스페이먼츠 결제 승인
+         * @description 결제창이 successUrl로 돌려준 paymentKey, orderId, amount로 결제를 승인한다. PENDING_PAYMENT → PAID.
+         *     백엔드는 순서대로 처리한다.
+         *     (1) 주문이 PENDING_PAYMENT이고 기한 안인지 본다. 아니면 토스를 부르지 않고 409 ORDER_NOT_PAYABLE.
+         *     (2) tossOrderId와 amount가 startPaymentCheckout이 준 값과 같은지 본다. 다르면 토스를 부르지 않고 422 PAYMENT_AMOUNT_MISMATCH.
+         *     (3) 토스페이먼츠 결제 승인 API(POST https://api.tosspayments.com/v1/payments/confirm)를 secretKey로 부른다.
+         *     (4) 토스가 거절하면 409 PAYMENT_REJECTED. detail은 토스 오류 메시지, tossCode는 토스 오류 코드다. 주문은 PENDING_PAYMENT로 남는다.
+         *     (5) 승인되면 PAID로 바꾸고 주문을 준다.
+         *     이미 같은 paymentKey로 PAID가 된 주문이면 토스를 다시 부르지 않고 200으로 현재 주문을 준다(멱등).
+         *     같은 Idempotency-Key를 다른 본문이나 다른 주문으로 보내면 422 IDEMPOTENCY_KEY_REUSED.
+         *     가상계좌처럼 입금을 기다리는 결제수단은 지원하지 않는다. 토스 응답 status가 DONE이 아니면 409 PAYMENT_REJECTED.
+         */
+        post: operations["confirmPayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -465,10 +495,40 @@ export interface components {
         CreateOrderRequest: {
             shippingAddress: components["schemas"]["ShippingAddress"];
         };
-        /** @enum {string} */
-        PaymentMethod: "CARD" | "BANK_TRANSFER";
-        PayOrderRequest: {
-            method: components["schemas"]["PaymentMethod"];
+        /** @description 토스페이먼츠 결제위젯 SDK v2에 넘길 값 */
+        PaymentCheckout: {
+            /** @description 결제위젯 연동 키 (test_gck_ 또는 live_gck_로 시작) */
+            clientKey: string;
+            /** @description 사용자별 고정값. 추측할 수 없는 값(UUID 등)을 쓰고 이메일이나 일련번호를 쓰지 않는다 */
+            customerKey: string;
+            /** @description 토스에 넘길 주문 id. 주문마다 고유하다. Order.orderNumber를 그대로 써도 된다 */
+            tossOrderId: string;
+            /** @example 베이직 캔버스 에코백 외 2건 */
+            orderName: string;
+            amount: components["schemas"]["Money"];
+            customerName: string;
+            /** Format: email */
+            customerEmail: string;
+        };
+        ConfirmPaymentRequest: {
+            paymentKey: string;
+            tossOrderId: string;
+            /**
+             * Format: int64
+             * @description successUrl 쿼리의 amount. 원 단위
+             */
+            amount: number;
+        };
+        PaymentSummary: {
+            /** @description 토스 응답의 method 그대로 (예 카드, 간편결제, 계좌이체) */
+            method: string;
+            /** Format: date-time */
+            approvedAt: string;
+            /**
+             * Format: uri
+             * @description 토스 영수증 주소
+             */
+            receiptUrl: string | null;
         };
         /**
          * @description 상태 전이 (spec/tla/Checkout.tla 로 검증):
@@ -525,7 +585,8 @@ export interface components {
             shippingFee: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
             shippingAddress: components["schemas"]["ShippingAddress"];
-            paymentMethod: components["schemas"]["PaymentMethod"] | null;
+            /** @description PAID 이후 결제 정보. 결제 전이면 null */
+            payment: components["schemas"]["PaymentSummary"] | null;
             /**
              * @description 지금 상태에서 사용자가 할 수 있는 행동. 프론트엔드는 상태값으로 버튼을 계산하지 않고 이 배열만 본다.
              *     PENDING_PAYMENT → [PAY, CANCEL], PAID → [CANCEL], 그 외 → []
@@ -537,7 +598,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "NOT_FOUND" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "NOT_FOUND" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON 경로. 예 shippingAddress.phone */
             field: string;
@@ -557,6 +618,8 @@ export interface components {
             detail?: string;
             instance?: string;
             code: components["schemas"]["ErrorCode"];
+            /** @description PAYMENT_REJECTED일 때 토스페이먼츠 오류 코드 (예 REJECT_CARD_PAYMENT) */
+            tossCode?: string;
             errors?: components["schemas"]["FieldError"][];
         };
     };
@@ -1072,7 +1135,40 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    payOrder: {
+    startPaymentCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 결제위젯에 넘길 값 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCheckout"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description code: ORDER_NOT_PAYABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmPayment: {
         parameters: {
             query?: never;
             header: {
@@ -1086,7 +1182,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayOrderRequest"];
+                "application/json": components["schemas"]["ConfirmPaymentRequest"];
             };
         };
         responses: {
@@ -1102,7 +1198,7 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description code: ORDER_NOT_PAYABLE (CANCELLED 등) */
+            /** @description code: ORDER_NOT_PAYABLE 또는 PAYMENT_REJECTED */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1111,7 +1207,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: IDEMPOTENCY_KEY_REUSED */
+            /** @description code: PAYMENT_AMOUNT_MISMATCH 또는 IDEMPOTENCY_KEY_REUSED */
             422: {
                 headers: {
                     [name: string]: unknown;

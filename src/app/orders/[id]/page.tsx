@@ -5,13 +5,12 @@ import { PageHeading } from "@/components/PageHeading";
 import { ProductImage } from "@/components/ProductImage";
 import { OrderActions } from "@/features/orders/OrderActions";
 import { OrderStatusBadge } from "@/features/orders/OrderStatusBadge";
+import { PaymentDetails } from "@/features/orders/PaymentDetails";
 import { getOrder } from "@/lib/api/orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { withSession } from "@/lib/session";
 import styles from "./page.module.css";
-
-const METHOD_LABEL = { CARD: "신용·체크카드", BANK_TRANSFER: "계좌이체" } as const;
 
 export const metadata: Metadata = { title: "주문 상세" };
 
@@ -48,7 +47,6 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
           {order.paidAt ? (
             <span>
               결제 <time dateTime={order.paidAt}>{formatDateTime(order.paidAt)}</time>
-              {order.paymentMethod ? ` · ${METHOD_LABEL[order.paymentMethod]}` : ""}
             </span>
           ) : null}
           {order.cancelledAt ? (
@@ -112,6 +110,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               </div>
             </dl>
           </section>
+          {order.payment ? <PaymentDetails payment={order.payment} /> : null}
           <OrderActions orderId={order.id} allowedActions={order.allowedActions} />
         </div>
       </div>

@@ -3,7 +3,7 @@ import type { PageOf, UiPage } from "@/lib/paging";
 import { api, bearer, call } from "./client";
 import { ApiError } from "./errors";
 import { fromPagedModel, toApiPage } from "./paged";
-import type { Order, OrderSummary, PaymentMethod, ShippingAddress } from "./types";
+import type { Order, OrderSummary, ShippingAddress } from "./types";
 
 export const ORDER_PAGE_SIZE = 20;
 
@@ -36,16 +36,6 @@ export function createOrder(token: string, idempotencyKey: string, shippingAddre
       headers: bearer(token),
       params: { header: { "Idempotency-Key": idempotencyKey } },
       body: { shippingAddress },
-    }),
-  );
-}
-
-export function payOrder(token: string, orderId: number, idempotencyKey: string, method: PaymentMethod): Promise<Order> {
-  return call(
-    api.POST("/api/v1/orders/{orderId}/payment", {
-      headers: bearer(token),
-      params: { path: { orderId }, header: { "Idempotency-Key": idempotencyKey } },
-      body: { method },
     }),
   );
 }

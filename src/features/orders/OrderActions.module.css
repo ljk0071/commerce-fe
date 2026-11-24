@@ -14,47 +14,6 @@
   background: var(--danger-soft);
 }
 
-.pay {
-  display: grid;
-  gap: 1rem;
-}
-
-.methods {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.methods legend {
-  margin-block-end: 0.5rem;
-  padding: 0;
-  font-weight: 700;
-}
-
-.method {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-block-size: var(--control-size);
-  padding: 0.5rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-
-.method:has(:checked) {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.method input {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  margin: 0;
-}
-
 .dialog {
   max-inline-size: min(26rem, calc(100% - 2rem));
   padding: 0;
@@ -79,10 +38,4 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
-}
-
-@media (forced-colors: active) {
-  .method:has(:checked) {
-    border-width: 3px;
-  }
 }

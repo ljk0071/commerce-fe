@@ -1,0 +1,37 @@
+.payment {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.list > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.list dt {
+  color: var(--text-muted);
+}
+
+.list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--target-size);
+}

@@ -1,27 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { Spinner } from "@/components/Spinner";
 import type { OrderAction } from "@/lib/api/types";
-import { IDLE, type FormState } from "@/lib/form-state";
-import { uuidV4 } from "@/lib/uuid";
-import { cancelAction, payAction } from "./actions";
+import { IDLE } from "@/lib/form-state";
+import { cancelAction } from "./actions";
 import styles from "./OrderActions.module.css";
 
-function announced(action: (previous: FormState, formData: FormData) => Promise<FormState>) {
-  return async (previous: FormState, formData: FormData) => {
-    const result = await action(previous, formData);
-    if (result.status === "success") {
-      announce(result.message);
-      document.getElementById("content")?.focus();
-    }
-    return result;
-  };
-}
-
-const cancel = announced(cancelAction);
+const cancel: typeof cancelAction = async (previous, formData) => {
+  const result = await cancelAction(previous, formData);
+  if (result.status === "success") {
+    announce(result.message);
+    document.getElementById("content")?.focus();
+  }
+  return result;
+};
 
 interface OrderActionsProps {
   orderId: number;
@@ -30,57 +26,29 @@ interface OrderActionsProps {
 
 /** Renders exactly the actions the backend allows. It never derives buttons from the order status. */
 export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
-  const payKey = useRef<string | null>(null);
-  const [payState, payFormAction, paying] = useActionState(async (previous: FormState, formData: FormData) => {
-    payKey.current ??= uuidV4();
-    formData.set("idempotencyKey", payKey.current);
-    return announced(payAction)(previous, formData);
-  }, IDLE);
   const [cancelState, cancelFormAction, cancelling] = useActionState(cancel, IDLE);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogTitleId = useId();
-  const error = [payState, cancelState].find((state) => state.status === "error");
+  const error = cancelState.status === "error" ? cancelState : undefined;
 
   if (allowedActions.length === 0 && !error) return null;
 
   return (
     <section aria-labelledby="order-actions-heading" className={styles.actions}>
       <h2 id="order-actions-heading">주문 처리</h2>
-      {error?.status === "error" ? (
+      {error ? (
         <p role="alert" className={styles.error}>
           {error.message}
         </p>
       ) : null}
 
       {allowedActions.includes("PAY") ? (
-        <form
-          action={payFormAction}
-          className={styles.pay}
-          onSubmit={(event) => {
-            if (paying) event.preventDefault();
-          }}
+        <Link
+          href={`/orders/${orderId}/payment`}
+          className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
         >
-          <input type="hidden" name="orderId" value={orderId} />
-          <fieldset className={styles.methods}>
-            <legend>결제 수단</legend>
-            <label className={styles.method}>
-              <input type="radio" name="method" value="CARD" defaultChecked />
-              신용·체크카드
-            </label>
-            <label className={styles.method}>
-              <input type="radio" name="method" value="BANK_TRANSFER" />
-              계좌이체
-            </label>
-          </fieldset>
-          <button
-            type="submit"
-            className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
-            aria-disabled={paying || undefined}
-          >
-            {paying ? <Spinner label="결제하는 중" /> : null}
-            결제하기
-          </button>
-        </form>
+          결제하기
+        </Link>
       ) : null}
 
       {allowedActions.includes("CANCEL") ? (

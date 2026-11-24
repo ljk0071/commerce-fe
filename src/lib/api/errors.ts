@@ -12,6 +12,8 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   OUT_OF_STOCK: "재고가 부족합니다.",
   CART_EMPTY: "장바구니가 비어 있습니다.",
   ORDER_NOT_PAYABLE: "결제할 수 없는 주문입니다.",
+  PAYMENT_AMOUNT_MISMATCH: "결제 금액이 주문 금액과 달라 결제하지 않았습니다.",
+  PAYMENT_REJECTED: "결제가 승인되지 않았습니다.",
   ORDER_NOT_CANCELLABLE: "취소할 수 없는 주문입니다.",
   IDEMPOTENCY_KEY_REUSED: "같은 요청을 다른 내용으로 다시 보냈습니다. 페이지를 새로 고쳐 주세요.",
   OAUTH_CODE_INVALID: "소셜 로그인 코드가 만료되었거나 이미 사용되었습니다.",

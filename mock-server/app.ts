@@ -78,9 +78,6 @@ const SHIPPING_ADDRESS: Shape<Schemas['ShippingAddress']> = {
 const CREATE_ORDER: Shape<Schemas['CreateOrderRequest']> = {
   shippingAddress: { type: 'object', label: '배송지', fields: SHIPPING_ADDRESS },
 };
-const PAY_ORDER: Shape<Schemas['PayOrderRequest']> = {
-  method: { type: 'enum', label: '결제 수단', values: ['CARD', 'BANK_TRANSFER'] },
-};
 
 class ApiError extends Error {
   readonly status: number;
@@ -195,7 +192,7 @@ function toOrder(o: Order): Schemas['Order'] {
     lines,
     ...totals(lines),
     shippingAddress: o.shippingAddress,
-    paymentMethod: o.paymentMethod,
+    payment: o.payment && { method: o.payment.method, approvedAt: iso(o.payment.approvedAt), receiptUrl: o.payment.receiptUrl },
     allowedActions: ALLOWED_ACTIONS[o.status],
   };
 }
@@ -240,7 +237,7 @@ export function createApp(options: AppOptions = {}) {
   const carts = new Map<number, Map<number, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
 
-  /** One record per (user, key) across createOrder and payOrder, like the backend's idempotency_record table. */
+  /** One record per (user, key) across createOrder and confirmPayment, like the backend's idempotency_record table. */
   function replay(key: string, fingerprint: string): Order | undefined {
     const previous = idempotencyKeys.get(key);
     if (previous && previous.fingerprint !== fingerprint) throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED', '이 요청은 이미 다른 내용으로 처리되었습니다. 새로 고친 뒤 다시 시도해 주세요.');
@@ -285,14 +282,6 @@ export function createApp(options: AppOptions = {}) {
     const order = db.orders.find((o) => o.id === id && o.userId === user.id);
     if (!order) throw notFound('주문을 찾을 수 없습니다.');
     return order;
-  }
-
-  function pay(order: Order, method: Schemas['PaymentMethod'], at: Date) {
-    if (order.status === 'PAID') return;
-    if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATUS_PHRASE[order.status]} 주문은 결제할 수 없습니다.`);
-    order.status = 'PAID';
-    order.paidAt = at;
-    order.paymentMethod = method;
   }
 
   function cancel(order: Order, at: Date) {
@@ -403,7 +392,7 @@ export function createApp(options: AppOptions = {}) {
         paymentDueAt: new Date(r.now.getTime() + PAYMENT_WINDOW_MS),
         paidAt: null,
         cancelledAt: null,
-        paymentMethod: null,
+        payment: null,
         lines: [snapshot(first), ...rest.map(snapshot)],
         shippingAddress: body.shippingAddress,
       };
@@ -414,19 +403,6 @@ export function createApp(options: AppOptions = {}) {
     },
 
     'GET /orders/:orderId': (r) => ok(toOrder(ownOrder(r.user(), pathId(r, 'orderId')))),
-
-    'POST /orders/:orderId/payment': (r) => {
-      const me = r.user();
-      const orderId = pathId(r, 'orderId');
-      const key = `${me.id}:${idempotencyKey(r)}`;
-      const { method } = parseBody(r, PAY_ORDER);
-      const order = ownOrder(me, orderId);
-      const fingerprint = JSON.stringify({ operation: 'PAY_ORDER', orderId, method });
-      if (replay(key, fingerprint)) return ok(toOrder(order));
-      pay(order, method, r.now);
-      idempotencyKeys.set(key, { fingerprint, order });
-      return ok(toOrder(order));
-    },
 
     'POST /orders/:orderId/cancel': (r) => {
       const order = ownOrder(r.user(), pathId(r, 'orderId'));

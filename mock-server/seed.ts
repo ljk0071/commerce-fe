@@ -20,6 +20,8 @@ export type Product = {
 /** A social login user has no password, only the provider account it was created from. */
 export type User = { id: number; email: string; name: string; passwordHash: string | null; oauth?: { provider: Schemas['OAuthProvider']; subject: string } };
 export type OrderLine = { productId: number; name: string; thumbnail: Image; unitPrice: number; quantity: number };
+/** paymentKey is null for seeded payments, which Toss never saw, so cancelling one refunds nothing. */
+export type Payment = { paymentKey: string | null; method: string; approvedAt: Date; receiptUrl: string | null };
 export type Order = {
   id: number;
   userId: number;
@@ -28,7 +30,7 @@ export type Order = {
   paymentDueAt: Date;
   paidAt: Date | null;
   cancelledAt: Date | null;
-  paymentMethod: Schemas['PaymentMethod'] | null;
+  payment: Payment | null;
   lines: [OrderLine, ...OrderLine[]];
   shippingAddress: Schemas['ShippingAddress'];
 };
@@ -132,15 +134,16 @@ export function seed(publicUrl: string): Db {
       const p = regular[(start + k * 7) % regular.length]!;
       return { productId: p.id, name: p.name, thumbnail: p.images[0], unitPrice: p.price, quantity: 1 + Math.floor(random() * 2) };
     };
+    const paidAt = paid ? plus(createdAt, 2 * MINUTE) : null;
     orders.push({
       id,
       userId: 1,
       status,
       createdAt,
       paymentDueAt,
-      paidAt: paid ? plus(createdAt, 2 * MINUTE) : null,
+      paidAt,
       cancelledAt: status !== 'CANCELLED' ? null : paid ? plus(createdAt, DAY) : paymentDueAt,
-      paymentMethod: !paid ? null : id % 3 === 0 ? 'BANK_TRANSFER' : 'CARD',
+      payment: paidAt && { paymentKey: null, method: id % 3 === 0 ? '계좌이체' : '카드', approvedAt: paidAt, receiptUrl: null },
       lines: [lineAt(0), ...Array.from({ length: Math.floor(random() * 3) }, (_, k) => lineAt(k + 1))],
       shippingAddress: { ...DEMO_ADDRESS },
     });

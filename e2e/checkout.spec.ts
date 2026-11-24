@@ -28,7 +28,7 @@ async function fillAddress(page: Page) {
 
 const orderStatus = (page: Page) => page.getByRole("main").locator("[data-status]");
 
-test("checkout: add to cart, place order, pay shows PAID, cancel shows CANCELLED", async ({ page, context, request }) => {
+test("checkout: add to cart, place order, cancel shows CANCELLED", async ({ page, context, request }) => {
   const user = await createUser(request);
   await signIn(context, user);
   const product = await findProduct(request, (item) => item.stockQuantity >= 20 && item.maxPerOrder >= 2);
@@ -46,16 +46,15 @@ test("checkout: add to cart, place order, pay shows PAID, cancel shows CANCELLED
 
   await expect(page).toHaveURL(/\/orders\/\d+$/);
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
-  await page.getByRole("button", { name: "결제하기" }).click();
-  await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
-  await expect(orderStatus(page)).toHaveText("결제 완료");
-  await expect(page.getByRole("button", { name: "결제하기" })).toHaveCount(0);
+  const orderId = new URL(page.url()).pathname.split("/").pop();
+  await expect(page.getByRole("link", { name: "결제하기" })).toHaveAttribute("href", `/orders/${orderId}/payment`);
 
   await page.getByRole("button", { name: "주문 취소", exact: true }).click();
   await page.getByRole("dialog", { name: "주문을 취소할까요?" }).getByRole("button", { name: "주문 취소하기" }).click();
   await expect(orderStatus(page)).toHaveAttribute("data-status", "CANCELLED");
   await expect(orderStatus(page)).toHaveText("주문 취소");
   await expect(page.getByRole("button", { name: "주문 취소", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "결제하기" })).toHaveCount(0);
 });
 
 test("checkout: double submit creates exactly one order", async ({ page, context, request }) => {
@@ -102,9 +101,8 @@ test("checkout: keyboard-only path from cart to a placed order", async ({ page, 
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/orders\/\d+$/);
-  await tabTo(page, page.getByRole("button", { name: "결제하기" }));
-  await page.keyboard.press("Enter");
-  await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
+  await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
+  await tabTo(page, page.getByRole("link", { name: "결제하기" }));
 });
 
 const won = (amount: number) => `${new Intl.NumberFormat("ko-KR").format(amount)}원`;

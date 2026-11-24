@@ -267,7 +267,7 @@ describe('orders', () => {
       paymentDueAt: '2026-11-25T00:00:00+09:00',
       paidAt: null,
       cancelledAt: null,
-      paymentMethod: null,
+      payment: null,
       allowedActions: ['PAY', 'CANCEL'],
       subtotal: { amount: 29_700 },
       shippingFee: { amount: 3_000 },
@@ -327,77 +327,13 @@ describe('orders', () => {
     expect((await order(demo, key)).status).toBe(201);
   });
 
-  it('pays idempotently and refuses to pay a cancelled order', async () => {
-    const time = clock();
-    const { call, login, putItem, order } = await start({ now: time.now });
-    const token = await login();
-    await putItem(token, cheap.id, 1);
-    const { body: created } = await order(token);
-    time.advance(5 * MINUTE);
-    const pay = (method: string) => call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method } });
-    const paid = await pay('CARD');
-    expect(paid.status).toBe(200);
-    expect(paid.body).toMatchObject({ status: 'PAID', paidAt: '2026-11-24T10:05:00+09:00', paymentMethod: 'CARD', paymentDueAt: null, allowedActions: ['CANCEL'] });
-    time.advance(MINUTE);
-    const again = await pay('BANK_TRANSFER');
-    expect(again.status).toBe(200);
-    expect(again.body).toEqual(paid.body);
-
-    await call('POST', `/api/v1/orders/${created.id}/cancel`, { token });
-    const refused = await pay('CARD');
-    expect(refused.status).toBe(409);
-    expect(refused.body.code).toBe('ORDER_NOT_PAYABLE');
-  });
-
-  it('replays a payment Idempotency-Key with the same method and refuses it with another method or operation', async () => {
-    const { call, login, putItem, order } = await start();
-    const token = await login();
-    await putItem(token, cheap.id, 1);
-    const orderKey = randomUUID();
-    const { body: created } = await order(token, orderKey);
-    const key = randomUUID();
-    const pay = (method: string, k: string = key) => call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: k, body: { method } });
-
-    const missing = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, body: { method: 'CARD' } });
-    expect(missing.status).toBe(400);
-    expect(missing.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
-
-    const paid = await pay('CARD');
-    expect(paid.status).toBe(200);
-    expect(paid.body).toMatchObject({ status: 'PAID', paymentMethod: 'CARD' });
-    const replayed = await pay('CARD', key.toUpperCase());
-    expect(replayed.status).toBe(200);
-    expect(replayed.body).toEqual(paid.body);
-
-    const reused = await pay('BANK_TRANSFER');
-    expect(reused.status).toBe(422);
-    expect(reused.headers.get('content-type')).toBe('application/problem+json');
-    expect(reused.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
-    expect((await pay('CARD', orderKey)).body.code).toBe('IDEMPOTENCY_KEY_REUSED');
-    expect((await call('GET', `/api/v1/orders/${created.id}`, { token })).body).toEqual(paid.body);
-  });
-
-  it('keeps no key for a refused payment, so the same key works once the order is payable', async () => {
-    const { call, login, putItem, order } = await start();
-    const token = await login();
-    const list = (await call('GET', '/api/v1/orders?size=60', { token })).body.content as { id: number; status: string }[];
-    const shipped = list.find((o) => o.status === 'SHIPPED')!;
-    const key = randomUUID();
-    expect((await call('POST', `/api/v1/orders/${shipped.id}/payment`, { token, key, body: { method: 'CARD' } })).body.code).toBe('ORDER_NOT_PAYABLE');
-    await putItem(token, cheap.id, 1);
-    const { body: created } = await order(token);
-    const paid = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key, body: { method: 'BANK_TRANSFER' } });
-    expect(paid.body).toMatchObject({ status: 'PAID', paymentMethod: 'BANK_TRANSFER' });
-  });
-
-  it('cancels a paid order and releases its stock exactly once', async () => {
+  it('cancels an order and releases its stock exactly once', async () => {
     const time = clock();
     const { call, login, putItem, product, order } = await start({ now: time.now });
     const token = await login();
     const before = (await product(cheap.id)).stockQuantity;
     await putItem(token, cheap.id, 2);
     const { body: created } = await order(token);
-    await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
     expect((await product(cheap.id)).stockQuantity).toBe(before - 2);
     time.advance(MINUTE);
     const cancelled = await call('POST', `/api/v1/orders/${created.id}/cancel`, { token });
@@ -424,11 +360,9 @@ describe('orders', () => {
     const expired = await call('GET', `/api/v1/orders/${created.id}`, { token });
     expect(expired.body).toMatchObject({ status: 'CANCELLED', cancelledAt: created.paymentDueAt, paymentDueAt: null, allowedActions: [] });
     expect((await product(limited.id)).stockQuantity).toBe(before);
-    const late = await call('POST', `/api/v1/orders/${created.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
-    expect(late.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
-  it('expires an overdue order before listOrders, cancelOrder and payOrder answer', async () => {
+  it('expires an overdue order before listOrders and cancelOrder answer', async () => {
     const time = clock();
     const { call, signup, putItem, order } = await start({ now: time.now });
     const token = await signup('late@example.com');
@@ -439,7 +373,6 @@ describe('orders', () => {
     };
     const listed = await overdue();
     const cancelled = await overdue();
-    const paid = await overdue();
     time.advance(30 * MINUTE);
 
     const list = (await call('GET', '/api/v1/orders', { token })).body.content as { id: number; status: string }[];
@@ -447,9 +380,6 @@ describe('orders', () => {
     const cancel = await call('POST', `/api/v1/orders/${cancelled.id}/cancel`, { token });
     expect(cancel.status).toBe(200);
     expect(cancel.body).toMatchObject({ status: 'CANCELLED', cancelledAt: cancelled.paymentDueAt, paymentDueAt: null });
-    const pay = await call('POST', `/api/v1/orders/${paid.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } });
-    expect(pay.status).toBe(409);
-    expect(pay.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
   it('lists the demo history newest first in two pages with id-desc ties', async () => {
@@ -479,13 +409,12 @@ describe('orders', () => {
       const summary = list.find((o) => o.status === status)!;
       const detail = (await call('GET', `/api/v1/orders/${summary.id}`, { token })).body;
       expect(detail).toMatchObject({ status, allowedActions: expected[status], paymentDueAt: null });
-      expect(Object.keys(detail)).toEqual(expect.arrayContaining(['paymentDueAt', 'paidAt', 'cancelledAt', 'paymentMethod']));
+      expect(Object.keys(detail)).toEqual(expect.arrayContaining(['paymentDueAt', 'paidAt', 'cancelledAt', 'payment']));
     }
     const shipped = list.find((o) => o.status === 'SHIPPED')!;
     const delivered = list.find((o) => o.status === 'DELIVERED')!;
     expect((await call('POST', `/api/v1/orders/${shipped.id}/cancel`, { token })).body.code).toBe('ORDER_NOT_CANCELLABLE');
     expect((await call('POST', `/api/v1/orders/${delivered.id}/cancel`, { token })).status).toBe(409);
-    expect((await call('POST', `/api/v1/orders/${shipped.id}/payment`, { token, key: randomUUID(), body: { method: 'CARD' } })).body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
   it("hides another user's order behind 404", async () => {
@@ -494,7 +423,6 @@ describe('orders', () => {
     for (const [method, path, init] of [
       ['GET', '/api/v1/orders/1', {}],
       ['POST', '/api/v1/orders/1/cancel', {}],
-      ['POST', '/api/v1/orders/1/payment', { key: randomUUID(), body: { method: 'CARD' } }],
     ] as const) {
       const res = await call(method, path, { token: stranger, ...init });
       expect(res.status).toBe(404);
@@ -699,8 +627,6 @@ describe('errors', () => {
     const noKey = await call('POST', '/api/v1/orders', { token, body: { shippingAddress: ADDRESS } });
     expect(noKey.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
     expect((await order(token, 'not-a-uuid')).body.errors[0].field).toBe('Idempotency-Key');
-    const noMethod = await call('POST', '/api/v1/orders/1/payment', { token, key: randomUUID(), body: { method: 'CASH' } });
-    expect(noMethod.body.errors).toEqual([{ field: 'method', message: expect.any(String) }]);
 
     const query = await call('GET', `/api/v1/products?page=-1&size=61&sort=OLDEST&q=${'가'.repeat(101)}`);
     expect(query.body.errors.map((e: { field: string }) => e.field)).toEqual(['page', 'size', 'q', 'sort']);
