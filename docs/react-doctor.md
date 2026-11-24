@@ -25,7 +25,7 @@
 
 ```text
 $ npx -y react-doctor@latest . -y --no-score --verbose
-✔ Scanned 101 files in 1.2s
+✔ Scanned 109 files in 966ms
 
 React Doctor — commerce-fe
 Score disabled by --no-score. Want something custom to your company? Contact us at https://react.doctor/enterprise.
@@ -40,7 +40,7 @@ Bugs: 1 warning
 
 ```text
 $ npx -y react-doctor@latest design .
-✔ Scanned 101 files in 664ms
+✔ Scanned 109 files in 32ms
 
 React Doctor — commerce-fe
 Design scans do not affect the React health score. Want something custom to your company? Contact us at https://react.doctor/enterprise.
