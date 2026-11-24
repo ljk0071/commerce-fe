@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "createdAt": "2026-11-24T09:34:11.958Z",
+        "reason": "Claude: prompts.html is the portfolio log, not a shop surface; SFMono-Regular is only in the ui-monospace stack for <code> spans that show file paths and commands"
+      }
+    ]
+  }
+}
