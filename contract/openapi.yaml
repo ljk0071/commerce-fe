@@ -94,9 +94,9 @@ paths:
       responses:
         '302':
           description: 제공자 동의 화면으로 이동
-        '400': { $ref: '#/components/responses/ValidationFailed' }
           headers:
             Location: { schema: { type: string, format: uri } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
   /login/oauth2/code/{provider}:
     get:
       tags: [auth]
