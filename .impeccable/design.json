@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T09:33:57.509Z",
+  "title": "Design System: 모아 상점",
+  "extensions": {
+    "colorMeta": {
+      "evergreen-ink": {
+        "role": "primary",
+        "displayName": "상록 잉크 (Evergreen Ink)",
+        "canonical": "#1d5c47",
+        "tonalRamp": [
+          "oklch(15% 0.028 165)",
+          "oklch(25% 0.070 165)",
+          "oklch(35% 0.070 165)",
+          "oklch(45% 0.070 165)",
+          "oklch(55% 0.070 165)",
+          "oklch(65% 0.070 165)",
+          "oklch(80% 0.070 165)",
+          "oklch(95% 0.028 165)"
+        ]
+      },
+      "evergreen-ink-night": {
+        "role": "primary",
+        "displayName": "상록 잉크, 다크",
+        "canonical": "#86d3b3",
+        "tonalRamp": [
+          "oklch(15% 0.028 165)",
+          "oklch(25% 0.070 165)",
+          "oklch(35% 0.070 165)",
+          "oklch(45% 0.070 165)",
+          "oklch(55% 0.070 165)",
+          "oklch(65% 0.070 165)",
+          "oklch(80% 0.070 165)",
+          "oklch(95% 0.028 165)"
+        ]
+      },
+      "counter-paper": {
+        "role": "neutral",
+        "displayName": "계산대 종이 (Counter Paper)",
+        "canonical": "#faf9f6",
+        "tonalRamp": [
+          "oklch(15% 0.002 90)",
+          "oklch(25% 0.006 90)",
+          "oklch(35% 0.006 90)",
+          "oklch(45% 0.006 90)",
+          "oklch(55% 0.006 90)",
+          "oklch(65% 0.006 90)",
+          "oklch(80% 0.006 90)",
+          "oklch(95% 0.002 90)"
+        ]
+      },
+      "receipt-ink": {
+        "role": "neutral",
+        "displayName": "영수증 잉크 (Receipt Ink)",
+        "canonical": "#1b1c1f",
+        "tonalRamp": [
+          "oklch(15% 0.002 270)",
+          "oklch(25% 0.006 270)",
+          "oklch(35% 0.006 270)",
+          "oklch(45% 0.006 270)",
+          "oklch(55% 0.006 270)",
+          "oklch(65% 0.006 270)",
+          "oklch(80% 0.006 270)",
+          "oklch(95% 0.002 270)"
+        ]
+      },
+      "alert-red": {
+        "role": "status",
+        "displayName": "경보 빨강 (Alert Red)",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "oklch(15% 0.060 27)",
+          "oklch(25% 0.150 27)",
+          "oklch(35% 0.150 27)",
+          "oklch(45% 0.150 27)",
+          "oklch(55% 0.150 27)",
+          "oklch(65% 0.150 27)",
+          "oklch(80% 0.150 27)",
+          "oklch(95% 0.060 27)"
+        ]
+      },
+      "focus-blue": {
+        "role": "status",
+        "displayName": "포커스 파랑 (Focus Blue)",
+        "canonical": "#0b57d0",
+        "tonalRamp": [
+          "oklch(15% 0.064 260)",
+          "oklch(25% 0.160 260)",
+          "oklch(35% 0.160 260)",
+          "oklch(45% 0.160 260)",
+          "oklch(55% 0.160 260)",
+          "oklch(65% 0.160 260)",
+          "oklch(80% 0.160 260)",
+          "oklch(95% 0.064 260)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "페이지 제목. 한 화면에 하나."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "구역 제목."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "본문과 상품 설명."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "가격과 금액. 고정폭 숫자."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "폼 라벨, 힌트, 배지."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-toast",
+        "value": "0 0.5rem 1.5rem rgb(0 0 0 / 0.18)",
+        "purpose": "토스트 전용. 카드와 버튼에는 쓰지 않는다."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "scale 0.1s ease-out",
+        "purpose": "버튼을 누르는 동안 0.97배. 동작 줄이기 설정에서는 즉시."
+      },
+      {
+        "name": "header-hide",
+        "value": "translate 0.2s ease-out",
+        "purpose": "아래로 스크롤할 때 헤더 숨김."
+      },
+      {
+        "name": "toast-exit",
+        "value": "opacity 0.2s ease-out",
+        "purpose": "토스트가 사라질 때 흐려짐."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "48em"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "한 화면의 주 행동.",
+      "html": "<button class=\"ds-btn-primary\">장바구니 담기</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:600;cursor:pointer;transition:scale .1s ease-out}.ds-btn-primary:hover{background:#164a39;border-color:#164a39}.ds-btn-primary:active{scale:.97}.ds-btn-primary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "보조 행동.",
+      "html": "<button class=\"ds-btn-secondary\">비밀번호 보기</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #74777e;border-radius:.5rem;background:#fff;color:#1b1c1f;font-weight:600;cursor:pointer}.ds-btn-secondary:hover{background:#f1efea}.ds-btn-secondary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "되돌릴 수 없는 행동. 확인 대화상자를 연다.",
+      "html": "<button class=\"ds-btn-danger\">주문 취소</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#fff;color:#b3261e;font-weight:600;cursor:pointer}.ds-btn-danger:hover{background:#fceeee}.ds-btn-danger:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "라벨이 위에 있는 입력란.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">이메일</span><input class=\"ds-input\" type=\"email\" autocomplete=\"username\"></label>",
+      "css": ".ds-field{display:grid;gap:.375rem}.ds-label{font-weight:600}.ds-input{min-height:2.75rem;padding:.5rem .875rem;border:1px solid #74777e;border-radius:.5rem;background:#fff;color:#1b1c1f;font-size:1rem}.ds-input:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}.ds-input:user-invalid{border:2px solid #b3261e}"
+    },
+    {
+      "name": "Category Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "카테고리 필터. 현재 항목은 진한 면.",
+      "html": "<nav class=\"ds-chips\"><a class=\"ds-chip\" aria-current=\"page\" href=\"#\">전체</a><a class=\"ds-chip\" href=\"#\">아우터</a><a class=\"ds-chip\" href=\"#\">신발</a></nav>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;min-height:2.25rem;padding:.25rem .875rem;border:1px solid #dcd9d1;border-radius:999px;background:#fff;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-chip:hover{border-color:#74777e}.ds-chip[aria-current=page]{background:#1b1c1f;border-color:#1b1c1f;color:#faf9f6;font-weight:700}.ds-chip:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Site Navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "글자 메뉴. 현재 위치는 상록 잉크 밑줄.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">상품</a><a href=\"#\">장바구니</a><a href=\"#\">주문 내역</a><a href=\"#\">로그인</a></nav>",
+      "css": ".ds-nav{display:flex;gap:.25rem}.ds-nav a{display:inline-flex;align-items:center;min-height:24px;padding:.375rem .5rem;border-radius:.5rem;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-nav a:hover{background:#f1efea}.ds-nav a[aria-current=page]{color:#1d5c47;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}.ds-nav a:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "목록의 신호 컴포넌트. 카드 전체가 링크.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-media\"></div><a class=\"ds-title\" href=\"#\">베이직 캔버스 에코백 카키</a><p class=\"ds-meta\"><span class=\"ds-price\">49,000원</span><span class=\"ds-badge\">품절 임박</span></p></article>",
+      "css": ".ds-card{display:grid;gap:.5rem;width:12rem}.ds-media{aspect-ratio:4/5;border-radius:.75rem;background:#f1efea}.ds-title{color:#1b1c1f;text-decoration:none;font-weight:600;font-size:.9375rem}.ds-card:hover .ds-title{text-decoration:underline}.ds-title:focus-visible{outline:3px solid #0b57d0;outline-offset:4px;border-radius:.75rem}.ds-meta{display:flex;gap:.5rem;align-items:center;margin:0}.ds-price{font-weight:800;font-variant-numeric:tabular-nums}.ds-badge{padding:.125rem .5rem;border:1px solid currentColor;border-radius:999px;font-size:.8125rem;font-weight:700;color:#8a4b00}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Edit Counter",
+    "overview": "편집숍의 계산대처럼, 고른 물건을 정갈하게 놓고 거래를 또렷하게 끝내는 화면이다. 미색 바탕(counter-paper) 위에 흰 카드와 상품 사진이 놓이고, 색은 상록 잉크 하나만 쓴다. 장식은 없고, 상품명과 가격과 다음 행동이 화면의 전부다.\n\n밀도는 중간이다. 목록은 사진 비율 4:5의 격자로 상품을 많이 보여 주고, 상세와 결제는 한 열로 좁혀 결정을 하나씩 받는다. 라이트와 다크 두 테마는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다.\n\n컴포넌트의 지향점은 \"선명하고 단호함\"이다. 지금 구현은 얇은 선과 평평한 면으로 절제되어 있다. 앞으로 손대는 컴포넌트는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다. 결정을 받는 버튼이 가장 먼저다.",
+    "keyCharacteristics": [
+      "강조색은 상록 잉크 하나다. 주 행동, 현재 위치, 링크에만 쓴다.",
+      "깊이는 그림자가 아니라 바탕, 카드, 움푹한 면(sunken)의 세 단계 색으로 만든다.",
+      "가격은 굵기 800과 고정폭 숫자로 쓴다.",
+      "터치 화면에서는 누를 수 있는 모든 것이 44px 이상이다.",
+      "모든 색 조합은 라이트와 다크에서 WCAG 2.2 AA 대비를 넘는다."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "강조색은 상록 잉크 하나다. 두 번째 브랜드 색을 들이지 않는다. 상태 색은 상태를 말할 때만 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Focus Is Not Brand Rule",
+        "body": "포커스 테두리는 상록 잉크가 아니라 포커스 파랑이다. 주 버튼 위에서도 포커스가 보여야 하기 때문이다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Before Size Rule",
+        "body": "위계는 굵기(400, 600, 700, 800)로 먼저 만든다. 새 글자 크기를 더하기 전에 굵기로 해결되는지 본다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Never Shrink Input Rule",
+        "body": "입력란 글자는 `max(1rem, 1em)`보다 작게 두지 않는다. iOS가 확대하지 않게 하려는 것이다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Counter Rule",
+        "body": "카드와 버튼에는 그림자를 쓰지 않는다. 그림자는 페이지 위 레이어(top layer)에 떠 있는 요소만 가진다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 한 화면의 주 행동 하나만 상록 잉크 면으로 칠한다.",
+      "**Do** 금액은 굵기 800과 `tabular-nums`로 쓴다.",
+      "**Do** 새 색을 쓰기 전에 `light-dark()` 쌍으로 라이트와 다크 값을 함께 정하고, 두 테마에서 AA 대비를 확인한다.",
+      "**Do** 누를 수 있는 요소는 `--target-size`(터치 44px)와 `--control-size`를 지킨다.",
+      "**Do** 버튼을 손볼 때는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다."
+    ],
+    "donts": [
+      "**Don't** 두 번째 브랜드 색이나 그라디언트를 들이지 않는다.",
+      "**Don't** 카드와 버튼에 그림자를 넣지 않는다.",
+      "**Don't** 포커스 테두리를 상록 잉크로 바꾸지 않는다.",
+      "**Don't** 상품 사진이 없다고 꾸민 이미지나 가짜 후기로 빈자리를 채우지 않는다.",
+      "**Don't** 소셜 로그인 버튼과 토스 결제위젯을 이 체계의 색으로 다시 칠하지 않는다."
+    ]
+  }
+}
