@@ -25,13 +25,9 @@ npm install
 npm run tunnel:setup
 ```
 
-그다음부터는 아래 명령 하나로 목 서버, `next dev`, `cloudflared`가 같이 뜬다.
+그다음부터는 `npm run dev:all` 하나로 목 서버, `next dev`, `cloudflared`가 같이 뜬다. 실행 방법은 아래 "프론트엔드와 목 서버 실행" 절에 있다.
 
-```sh
-npm run dev:tunnel
-```
-
-- 다른 터미널이나 백그라운드에서 띄운 dev 서버는 `npm run dev:stop`으로 끈다. 포트 3000이나 8080이 이미 쓰이고 있으면 `dev:all` 계열 명령은 바로 멈추고 이 명령을 안내한다.
+- 다른 터미널이나 백그라운드에서 띄운 dev 서버는 `npm run dev:stop`으로 끈다. 포트 3000이나 8080이 이미 쓰이고 있으면 `dev:all`과 `dev:tunnel:fe`는 바로 멈추고 이 명령을 안내한다.
 - 목 서버 없이 프론트엔드와 터널만 띄우려면 `npm run dev:tunnel:fe`를 쓴다. 백엔드는 `API_BASE_URL`(기본 `http://localhost:8080`)에 따로 띄운다. 이미지 URL은 백엔드가 공개 주소로 준다.
 - 터널 이름은 `commerce-fe-dev`이고 `localhost:3000`으로 연결한다. 이름은 `TUNNEL_NAME`으로 바꾼다.
 - 목 서버의 이미지 주소는 `https://commerce.cheotmadi.app/images/...`가 되고, Next.js가 `/images`를 목 서버로 넘긴다.
@@ -40,17 +36,17 @@ npm run dev:tunnel
 
 ## 프론트엔드와 목 서버 실행
 
-두 프로세스를 한 번에 띄운다. Ctrl+C를 누르면 둘 다 멈춘다.
+목 서버, Next.js, Cloudflare 터널을 한 번에 띄운다. Ctrl+C를 누르면 셋 다 멈춘다. 터널을 쓰려면 위의 `npm run tunnel:setup`을 먼저 한 번 실행한다.
 
 ```bash
 npm run dev:all
 ```
 
-- 앱: http://localhost:3000
+- 앱: http://localhost:3000, https://commerce.cheotmadi.app
 - 목 서버: http://localhost:8080 (`/api/v1/...`)
 - 데모 계정: `demo@example.com` / `demo1234!`
 
-따로 띄우려면 터미널 두 개에서 `npm run mock`과 `npm run dev`를 실행한다.
+터널 없이 로컬에서만 띄우려면 터미널 두 개에서 `npm run mock`과 `npm run dev`를 실행한다.
 
 목 서버는 메모리에만 데이터를 둔다. 다시 띄우면 처음 상태로 돌아간다. 다음 환경 변수로 동작을 바꾼다.
 
@@ -99,8 +95,7 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 
 - 목 서버는 가짜 동의 화면(허용, 취소, 이미 가입된 이메일로)을 보여 준다. 제공자 계정 없이 전체 흐름을 볼 수 있다.
 - 프록시 주소는 빌드할 때의 `API_BASE_URL`로 정해진다. 주소를 바꾸면 다시 빌드한다.
-- Apple은 `localhost`와 `http`를 받지 않는다. 실제 Apple 로그인은 `npm run dev:tunnel`로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
-- 이미 띄워 둔 `npm run dev:tunnel`은 다시 띄워야 새 목 서버가 동의 화면을 준다.
+- Apple은 `localhost`와 `http`를 받지 않는다. 실제 Apple 로그인은 `npm run dev:all`로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
 
 ## 스크립트
 
@@ -108,7 +103,9 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 | --- | --- |
 | `npm run dev` | Next.js 개발 서버 (포트 3000) |
 | `npm run mock` | 목 서버 (포트 8080) |
-| `npm run dev:all` | 목 서버와 개발 서버를 함께 실행 |
+| `npm run dev:all` | 목 서버, 개발 서버, Cloudflare 터널을 함께 실행 |
+| `npm run dev:tunnel:fe` | 목 서버 없이 개발 서버와 터널만 실행 |
+| `npm run dev:stop` | 다른 터미널에서 띄운 `dev:all`, `dev:tunnel:fe` 종료 |
 | `npm run build` | 프로덕션 빌드 |
 | `npm run start` | 프로덕션 서버 |
 | `npm run typecheck` | 라우트 타입을 만든 뒤 `tsc --noEmit` |

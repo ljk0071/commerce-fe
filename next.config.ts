@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const apiBaseUrl = new URL(process.env.API_BASE_URL ?? "http://localhost:8080");
-// Set by `npm run dev:tunnel`: the mock serves image URLs on the public host, and Next proxies /images to the mock.
+// Set by `npm run dev:all`: the mock serves image URLs on the public host, and Next proxies /images to the mock.
 const mockPublicUrl = process.env.MOCK_PUBLIC_URL ? new URL(process.env.MOCK_PUBLIC_URL) : undefined;
 const tunnelHostname = process.env.TUNNEL_HOSTNAME;
 

@@ -198,7 +198,7 @@ Apple은 세 가지를 더 챙긴다.
 | 네이버 | `https://commerce.cheotmadi.app/login/oauth2/code/naver`, `http://localhost:3000/login/oauth2/code/naver` |
 | Apple | `https://commerce.cheotmadi.app/login/oauth2/code/apple`. Services ID의 도메인에 `commerce.cheotmadi.app`도 넣는다 |
 
-Apple은 `localhost`와 `http` 주소를 받지 않는다. Apple 로그인은 `npm run dev:tunnel`(목 서버 포함) 또는 `npm run dev:tunnel:fe`(백엔드는 `API_BASE_URL`)로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
+Apple은 `localhost`와 `http` 주소를 받지 않는다. Apple 로그인은 `npm run dev:all`(목 서버 포함) 또는 `npm run dev:tunnel:fe`(백엔드는 `API_BASE_URL`)로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
 
 ### 목 서버와 다른 점
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stops what npm run dev:all, dev:tunnel and dev:tunnel:fe started, from any terminal.
+# Stops what npm run dev:all and dev:tunnel:fe started, from any terminal.
 # dev-all.ts stops its children (next dev, the mock server, cloudflared) when it gets SIGTERM.
 set -u
 

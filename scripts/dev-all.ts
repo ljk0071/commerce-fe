@@ -28,7 +28,7 @@ function portInUse(port: number) {
 const ports = withMock ? [3000, 8080] : [3000];
 const busy = (await Promise.all(ports.map(async (port) => ((await portInUse(port)) ? port : null)))).filter((port) => port !== null);
 if (busy.length > 0) {
-  console.error(`Port ${busy.join(", ")} is in use. Run "npm run dev:stop" to stop an earlier dev:all or dev:tunnel, or free the port.`);
+  console.error(`Port ${busy.join(", ")} is in use. Run "npm run dev:stop" to stop an earlier dev:all or dev:tunnel:fe, or free the port.`);
   process.exit(1);
 }
 

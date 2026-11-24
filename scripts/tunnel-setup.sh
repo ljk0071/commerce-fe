@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup for `npm run dev:tunnel`: log in, create the named tunnel, and route the hostname to it.
+# One-time setup for `npm run dev:all` and `npm run dev:tunnel:fe`: log in, create the named tunnel, and route the hostname to it.
 # Safe to rerun. It never overwrites an existing DNS record.
 set -euo pipefail
 
@@ -23,4 +23,4 @@ if ! out="$(cloudflared tunnel route dns "$name" "$hostname" 2>&1)"; then
 	exit 1
 fi
 echo "$out"
-echo "Done. Run: npm run dev:tunnel"
+echo "Done. Run: npm run dev:all"
