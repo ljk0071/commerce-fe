@@ -140,11 +140,11 @@ fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<Fi
 
 Spring Security `oauth2Login`의 기본 경로를 그대로 쓴다. 브라우저는 프론트엔드 도메인만 본다.
 
-1. 로그인 화면의 링크가 `/auth/oauth/{provider}?next=...`(Next.js)로 간다. Next.js는 `next`를 쿠키에 넣고 `/oauth2/authorization/{provider}`로 302 한다.
-2. Next.js가 `/oauth2/*`와 `/login/oauth2/*`를 `API_BASE_URL`로 프록시한다. 백엔드는 state를 저장하고 제공자 동의 화면으로 302 한다.
+1. 로그인 화면의 링크가 `/auth/oauth/{provider}?next=...`(Next.js)로 간다. Next.js는 `next`와 새 `binding`을 httpOnly 쿠키에 넣고 `/oauth2/authorization/{provider}?binding=...`로 302 한다.
+2. Next.js가 `/oauth2/*`와 `/login/oauth2/*`를 `API_BASE_URL`로 프록시한다. 백엔드는 state와 `binding`을 인가 요청과 함께 저장하고 제공자 동의 화면으로 302 한다.
 3. 제공자가 `{프론트엔드 origin}/login/oauth2/code/{provider}`로 돌려보낸다. Apple은 form POST로 온다. Next.js가 이것도 백엔드로 프록시한다.
-4. 성공 핸들러가 사용자를 찾거나 만들고 1회용 코드를 발급해 `/auth/oauth/callback?code=...`로 302 한다. 실패 핸들러는 `/auth/oauth/callback?error={OAuthErrorCode}`로 302 한다.
-5. Next.js 서버가 `exchangeOAuthCode`(`POST /api/v1/auth/oauth/token`)로 코드를 `AuthResponse`로 바꾸고, 비밀번호 로그인과 같은 `session` 쿠키를 만든다.
+4. 성공 핸들러가 사용자를 찾거나 만들고, `binding`에 묶은 1회용 코드를 발급해 `/auth/oauth/callback?code=...`로 302 한다. 실패 핸들러는 `/auth/oauth/callback?error={OAuthErrorCode}`로 302 한다. `Location`은 프론트엔드 상대 경로나 프론트엔드 origin의 절대 URL이다.
+5. Next.js 서버가 쿠키의 `binding`과 코드를 `exchangeOAuthCode`(`POST /api/v1/auth/oauth/token`)에 `{code, binding}`으로 보내 `AuthResponse`로 바꾸고, 비밀번호 로그인과 같은 `session` 쿠키를 만든다.
 
 액세스 토큰은 URL에 실리지 않는다. 1회용 코드만 URL에 실리고, 60초 안에 한 번만 쓸 수 있다.
 
@@ -185,9 +185,22 @@ Apple은 세 가지를 더 챙긴다.
 ### 성공과 실패 핸들러
 
 - `oauth2Login`의 `successHandler`(`AuthenticationSuccessHandler`)는 `(provider, 제공자 사용자 id)`로 사용자를 찾고, 없으면 만든다. 같은 이메일이 비밀번호나 다른 제공자로 이미 가입되어 있으면 계정을 잇지 않고 `/auth/oauth/callback?error=EMAIL_TAKEN`으로 보낸다.
-- 1회용 코드는 32바이트 이상의 난수를 base64url로 쓴다. 해시만 저장하고 사용자 id와 만료 시각(60초)을 함께 둔다. `exchangeOAuthCode`는 조회와 삭제를 한 번에 해서(조건부 `DELETE`) 두 요청이 같은 코드를 동시에 써도 하나만 성공하게 한다. 없거나, 썼거나, 만료된 코드는 모두 400 `OAUTH_CODE_INVALID`다. 성공하면 `login`과 같은 JWT로 200 `AuthResponse`를 준다.
+- 1회용 코드는 32바이트 이상의 난수를 base64url로 쓴다. 해시만 저장하고 사용자 id, 만료 시각(60초), 인가 요청의 `binding`을 함께 둔다. `exchangeOAuthCode`는 조회와 삭제를 한 번에 해서(조건부 `DELETE`) 두 요청이 같은 코드를 동시에 써도 하나만 성공하게 한다. 없거나, 썼거나, 만료되었거나, `binding`이 다른 코드는 모두 400 `OAUTH_CODE_INVALID`다. 성공하면 `login`과 같은 JWT로 200 `AuthResponse`를 준다. `binding` 처리는 아래 "코드를 시작한 브라우저에 묶기" 절에 있다.
 - `failureHandler`(`AuthenticationFailureHandler`)는 `OAuth2AuthenticationException`의 `error.errorCode`가 `access_denied`면 `OAUTH_CANCELLED`, 사용자 서비스가 던진 `EMAIL_TAKEN`이면 `EMAIL_TAKEN`, 그 밖에는(`authorization_request_not_found`, `invalid_state_parameter`, 제공자 오류) `OAUTH_FAILED`로 `/auth/oauth/callback?error=...`에 보낸다.
 - `oauth2Login`을 켜면 인증이 필요한 요청을 로그인 페이지로 302 하는 진입점이 생긴다. "인증" 절의 401 `AuthenticationEntryPoint`를 `exceptionHandling`에 걸어 API가 계속 401 `ProblemDetail`을 주게 한다. `/api/v1/auth/oauth/token`은 `permitAll`이다.
+
+### 코드를 시작한 브라우저에 묶기
+
+1회용 코드만으로는 어느 브라우저가 로그인을 시작했는지 알 수 없다. 공격자는 자기 계정으로 동의해 받은 `/auth/oauth/callback?code=...`를 열지 않고 피해자에게 열게 할 수 있다. 그러면 피해자는 공격자 계정으로 로그인되고, 피해자가 넣는 배송지와 주문이 공격자 계정에 쌓인다. 이 공격을 login CSRF라고 한다. state는 제공자 왕복만 지키고, 백엔드가 프론트엔드로 보내는 마지막 302는 지키지 않는다.
+
+그래서 Next.js가 `binding`을 만든다. `binding`은 32바이트 난수를 base64url로 쓴 43자 문자열이다. Next.js는 같은 값을 httpOnly 쿠키 `oauth_binding`(`SameSite=Lax`, 10분)에 두고 `/oauth2/authorization/{provider}?binding=...`로 보낸다. 콜백에서는 쿠키의 값을 `exchangeOAuthCode`에 보낸다. 쿠키가 없으면 교환하지 않고 `OAUTH_FAILED`로 끝낸다. 백엔드는 다음 네 가지를 한다.
+
+1. 인가 요청에 `binding`을 보관한다. `DefaultOAuth2AuthorizationRequestResolver`를 감싸는 `OAuth2AuthorizationRequestResolver`를 만들고 `oauth2Login`의 `authorizationEndpoint`에 `authorizationRequestResolver`로 건다. 감싼 resolver가 만든 `OAuth2AuthorizationRequest`를 `OAuth2AuthorizationRequest.from(...)`으로 복사하고, `attributes`에 `binding` 쿼리 값을 넣는다. `additionalParameters`에는 넣지 않는다. `additionalParameters`는 제공자 인가 URL의 쿼리로 나가므로 `binding`이 제공자에게 간다. 감싼 `DefaultOAuth2AuthorizationRequestResolver`에는 위의 Apple용 authorization request customizer를 그대로 둔다.
+2. `binding`이 없거나 `^[A-Za-z0-9_-]{43}$`에 맞지 않으면 인가 요청을 만들지 않는다. `addFilterBefore`로 `OAuth2AuthorizationRequestRedirectFilter` 앞에 둔 필터에서 400 `VALIDATION_FAILED` `ProblemDetail`을 주면 된다. 목 서버도 이렇게 답한다.
+3. 성공 핸들러에서 `binding`을 읽어 코드에 묶는다. `OAuth2LoginAuthenticationFilter`는 인증 전에 `AuthorizationRequestRepository.removeAuthorizationRequest`로 인가 요청을 꺼내고 지운다. 그래서 성공 핸들러가 저장소를 다시 읽으면 비어 있다. 직접 만든 `AuthorizationRequestRepository`의 `removeAuthorizationRequest`가 꺼낸 인가 요청을 `HttpServletRequest` 속성에 남기고, 성공 핸들러가 같은 요청에서 그 속성의 `attributes`를 읽는다. 위 SameSite 문제 때문에 만드는 쿠키 저장소라면 `attributes`도 쿠키에 직렬화한다. 성공 핸들러는 코드 해시와 함께 `binding`을 저장한다.
+4. 교환할 때 상수 시간으로 비교하고, 틀리면 코드를 버린다. `OAuthTokenRequest`의 `binding`은 필수이고, 빠지거나 형식이 틀리면 다른 본문처럼 400 `VALIDATION_FAILED`다. 코드를 조건부 `DELETE`로 먼저 꺼내고 나서 `MessageDigest.isEqual`로 저장한 `binding`과 비교한다. `String.equals`는 앞에서부터 다른 글자를 만나면 멈추므로 쓰지 않는다. 다르면 400 `OAUTH_CODE_INVALID`다. 코드는 이미 지웠으므로 맞는 `binding`으로 다시 보내도 같은 오류다.
+
+목 서버의 `mock-server/oauth.ts`가 이 규칙을 그대로 따른다. e2e 테스트 `oauth: a code started in another browser is rejected (login CSRF)`가 다른 브라우저에서 연 코드를 거절하는지 확인한다.
 
 ### 콘솔에 등록할 redirect URI
 
@@ -346,9 +359,9 @@ fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
 
 소셜 로그인은 다음 e2e 테스트가 실제 백엔드에서도 확인한다. 가짜 동의 화면을 쓰는 `e2e/oauth.spec.ts`의 나머지 테스트는 `API_BASE_URL`을 주면 건너뛴다.
 
-- `oauth: the proxy sends the frontend origin to the backend for redirect_uri and passes Set-Cookie`: `X-Forwarded-Proto: https`로 `/oauth2/authorization/google`을 부르면 `Location`의 `redirect_uri`가 `https://localhost:3100/login/oauth2/code/google`이고 `Set-Cookie`가 있다.
-- `oauth: the proxy passes a form POST callback and returns the backend's redirect to /auth/oauth/callback unfollowed`: state 없는 form POST에 302 `/auth/oauth/callback?error=OAUTH_FAILED`를 준다.
-- `oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID`
+- `oauth: the proxy sends the frontend origin to the backend for redirect_uri and passes Set-Cookie`: `X-Forwarded-Proto: https`로 `/oauth2/authorization/google?binding=...`을 부르면 `Location`의 `redirect_uri`가 `https://localhost:3100/login/oauth2/code/google`이고 `Set-Cookie`가 있다.
+- `oauth: the proxy passes a form POST callback and returns the backend's redirect to /auth/oauth/callback unfollowed`: state 없는 form POST에 302를 준다. `Location`은 `/auth/oauth/callback?error=OAUTH_FAILED`이거나 같은 경로의 프론트엔드 origin 절대 URL이다.
+- `oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID`: 형식이 맞는 `binding`과 없는 코드를 보내면 400 `OAUTH_CODE_INVALID`다.
 
 실제 제공자와의 왕복은 자동 테스트가 없다. 터널 주소에서 세 제공자로 한 번씩 로그인해 본다.
 

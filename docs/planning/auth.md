@@ -146,11 +146,20 @@ properties: []
 - Then `exchangeOAuthCode`가 400 `OAUTH_CODE_INVALID`를 주고, `/login`에 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."가 보인다. `OAuthErrorCode`에 없는 `error` 값도 `OAUTH_FAILED`로 다룬다
 - 검증: e2e: AU-17 oauth: a reused one-time code fails with OAUTH_FAILED
 
+### AU-18 다른 브라우저에서 시작한 코드 (login CSRF)
+
+- Given 공격자가 자기 계정으로 동의해 `/auth/oauth/callback?code=...` 주소를 받고, 그 주소를 열지 않았다
+- When 피해자가 다른 브라우저에서 그 주소를 연다
+- Then `/auth/oauth/{provider}`는 로그인을 시작할 때마다 32바이트 난수 `binding`(base64url 43자)을 만든다. 이 값을 httpOnly 쿠키 `oauth_binding`(SameSite=Lax, 운영에서 Secure, 10분, `Path=/`)에 넣고 `/oauth2/authorization/{provider}?binding=...`로 보낸다
+- Then 콜백은 `oauth_binding`이 없으면 코드를 교환하지 않는다. 있으면 `{code, binding}`을 `exchangeOAuthCode`에 보낸다. 백엔드는 코드를 발급할 때 묶은 `binding`과 다르면 400 `OAUTH_CODE_INVALID`를 주고 그 코드를 버린다
+- Then 피해자는 `/login?error=OAUTH_FAILED`에서 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."를 보고, `session` 쿠키가 생기지 않는다. 콜백은 어느 경우에도 `oauth_binding`과 `oauth_next`를 지운다
+- 검증: e2e: AU-18 oauth: a code started in another browser is rejected (login CSRF)
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 제출 중에는 버튼이 비활성이고 "로그인 중" 또는 "가입 중"을 보여 준다 |
 | empty | 없다 |
-| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
+| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17, AU-18. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
 | success | `next`나 `/`로 이동하고 헤더에 사용자 이름이 보인다 |

@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 93개다. 스크린숏 5개는 `UPDATE_SCREENSHOTS=1`일 때만 돌고, 나머지 88개가 기본 실행이다. 접근성 테스트는 화면 14개를 390x844와 1280x800, 라이트와 다크에서 각각 검사한다.
+- 총 94개다. 스크린숏 5개는 `UPDATE_SCREENSHOTS=1`일 때만 돌고, 나머지 89개가 기본 실행이다. 접근성 테스트는 화면 14개를 390x844와 1280x800, 라이트와 다크에서 각각 검사한다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -41,6 +41,7 @@
 - `oauth: cancelling on the consent page says the login was cancelled`
 - `oauth: an email registered with a password shows EMAIL_TAKEN`
 - `oauth: a reused one-time code fails with OAUTH_FAILED`
+- `oauth: a code started in another browser is rejected (login CSRF)`
 - `oauth: a next that leaves the site falls back to /`
 
 실제 백엔드에서도 도는 호환성 테스트다.
