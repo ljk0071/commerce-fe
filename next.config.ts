@@ -26,7 +26,13 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   async rewrites() {
-    return mockPublicUrl ? [{ source: "/images/:path*", destination: `${apiBaseUrl.origin}/images/:path*` }] : [];
+    return [
+      // Spring Security oauth2Login's browser paths. The proxy keeps the browser on this origin, sends X-Forwarded-Host
+      // and passes X-Forwarded-Proto through, so the backend builds redirect_uri here. See contract/BACKEND_GUIDE.md.
+      { source: "/oauth2/:path*", destination: `${apiBaseUrl.origin}/oauth2/:path*` },
+      { source: "/login/oauth2/:path*", destination: `${apiBaseUrl.origin}/login/oauth2/:path*` },
+      ...(mockPublicUrl ? [{ source: "/images/:path*", destination: `${apiBaseUrl.origin}/images/:path*` }] : []),
+    ];
   },
   images: {
     remotePatterns: imageOrigins.map((url) => ({
