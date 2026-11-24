@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 134개다. 스크린숏 25개(`UPDATE_SCREENSHOTS=1`일 때 5개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개)는 환경 변수가 있을 때만 돌고, 나머지 109개가 기본 실행이다. 접근성 테스트는 화면 14개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 173개다. 스크린숏 27개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개)는 환경 변수가 있을 때만 돌고, 나머지 146개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -66,7 +66,7 @@
 
 `e2e/checkout.spec.ts`
 
-- `checkout: add to cart, place order, pay shows PAID, cancel shows CANCELLED`
+- `checkout: add to cart, place order, cancel shows CANCELLED`
 - `checkout: double submit creates exactly one order`
 - `checkout: keyboard-only path from cart to a placed order`
 - `cart: the free-shipping hint uses Cart.freeShippingThreshold`
@@ -74,11 +74,25 @@
 - `cart: stock taken after the cart loaded shows OUT_OF_STOCK and the new limit`
 - `checkout: ordering more than the remaining stock shows the OUT_OF_STOCK message`
 
+## 토스페이먼츠 결제
+
+`e2e/payment.spec.ts`
+
+`e2e/toss.ts`가 토스 SDK 스크립트(`https://js.tosspayments.com/v2/standard`)를 가짜로 바꾼다. 가짜는 위젯마다 iframe 하나를 그리고, 결제 버튼을 누르면 토스 결제창처럼 `successUrl`이나 `failUrl`로 이동한다. 목 서버는 `MOCK_TOSS=fake`로 뜬다.
+
+- `payment: paying through the Toss widget shows PAID with the payment summary` (목 서버에서만)
+- `payment: closing the Toss window lands on the fail page as a cancel with a retry link`
+- `payment: a Toss rejection at confirm shows the Toss message and keeps the order payable`
+- `payment: a tampered amount in the successUrl is refused with PAYMENT_AMOUNT_MISMATCH and the order stays PENDING_PAYMENT`
+- `payment: loading the successUrl again replays the confirm with the same Idempotency-Key and charges once` (목 서버에서만)
+- `payment: the pay button waits for the widgets, and a failed SDK load offers a reload`
+- `payment: an order that is no longer payable shows ORDER_NOT_PAYABLE instead of the widget`
+
 ## 접근성 (axe와 키보드)
 
 `e2e/a11y.spec.ts`
 
-axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 구성>` 형식이다. 크기는 `390x844`, `1280x800`이고 색 구성은 `light`, `dark`이다. 화면은 다음 14개다.
+axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 구성>` 형식이다. 크기는 `390x844`, `1280x800`이고 색 구성은 `light`, `dark`이다. 화면은 다음 20개다. 결제 화면에서는 토스 위젯 iframe(`#payment-methods iframe`, `#payment-agreement iframe`)만 검사에서 뺀다. 이 앱이 고칠 수 없는 제3자 콘텐츠이기 때문이다.
 
 - 상품 목록
 - 검색 결과 없음
@@ -88,6 +102,12 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 - 주문서 입력 오류
 - 주문 상세
 - 주문 취소 확인
+- 결제 완료 주문 상세 (목 서버에서만)
+- 결제 (가짜 토스 위젯)
+- 결제 화면 불러오기 실패
+- 결제할 수 없는 주문
+- 결제 취소 결과
+- 결제 실패 결과
 - 주문 내역
 - 로그인
 - 회원가입
@@ -97,7 +117,7 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 
 예: `a11y: 주문 상세 has no axe violations at 390x844 in dark`
 
-320 CSS px 리플로 검사 제목은 `a11y: <화면> reflows at 320 CSS px without sideways scrolling` 형식이고 화면은 위와 같은 14개다.
+320 CSS px 리플로 검사 제목은 `a11y: <화면> reflows at 320 CSS px without sideways scrolling` 형식이고 화면은 위와 같은 20개다.
 
 키보드 테스트:
 
@@ -117,7 +137,9 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 
 - `screenshot: product list on mobile`
 - `screenshot: login on mobile in dark mode`
+- `screenshot: payment on mobile in dark mode` (실제 토스 위젯)
 - `screenshot: product list on desktop`
+- `screenshot: payment on desktop in light mode` (실제 토스 위젯)
 - `screenshot: login on desktop in light mode`
 - `screenshot: order detail`
 

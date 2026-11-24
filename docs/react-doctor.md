@@ -11,7 +11,7 @@
 - 요청을 이벤트 처리기로 옮기면, IntersectionObserver와 "더 보기" 버튼이 같은 틱에 함께 불릴 때 요청이 두 번 나갈 수 있다. 막으려면 리듀서 상태와 따로 노는 불리언이 하나 더 필요하다. 그러면 "동시에 진행 중인 요청은 최대 하나" 불변식을 리듀서 혼자 지키지 못한다.
 - 첫 페이지는 Server Component가 가져오고, 다음 페이지는 Route Handler(`/bff/products`, `/bff/orders`)를 거친다. 브라우저가 백엔드를 직접 부르지 않는다.
 
-이전 실행들에서 나온 나머지 9건은 코드를 고쳐 없앴다.
+이전 실행들에서 나온 나머지 12건은 코드를 고쳐 없앴다.
 
 | 규칙 | 고친 내용 |
 | --- | --- |
@@ -20,13 +20,16 @@
 | `no-derived-useState` (2건) | 서버가 만든 Idempotency-Key를 state에 복사하지 않는다. 폼이 첫 제출 때 키를 만들어 ref에 두고 재시도마다 같은 키를 보낸다. |
 | `no-promise-then-side-effect-in-effect-without-catch` | 피드 요청 체인을 `.catch`로 끝냈다. |
 | `no-floating-then-in-jsx-handler` | 토스트의 `onToggle`이 퇴장 애니메이션을 `.then`으로 기다렸다. 처리기를 `async`로 바꿔 `await`한 뒤 토스트를 지운다. |
+| `no-high-complexity-react-function` (결제) | `PaymentWidget`의 SDK 로드와 위젯 그리기를 `useTossWidgets` 훅으로 빼고, 결제 버튼이 막힌 이유는 단계별 표(`BLOCKED_HINT`)로 바꿨다. |
+| `rerender-lazy-ref-init` | 위젯 수명 주기 promise를 담는 ref의 초깃값을 `Promise.resolve()` 대신 `null`로 두고, 쓸 때 `?? Promise.resolve()`로 만든다. |
+| `server-sequential-independent-await` | 결제 실패 화면과 주문 상세가 `params`와 `searchParams`를 `Promise.all`로 함께 기다린다. |
 | `clickjacking-redirect-risk` | 모든 응답에 `frame-ancestors 'none'`과 `X-Frame-Options: DENY`를 보낸다. 반환 경로를 거르는 도우미 이름을 `safeLoginHref`로 바꿔 redirect 호출마다 검증을 거친다는 것을 드러냈다. |
 
 ## 마지막 실행 출력
 
 ```text
 $ npx -y react-doctor@latest . -y --no-score --verbose
-✔ Scanned 113 files in 1.1s
+✔ Scanned 125 files in 1.5s
 
 React Doctor — commerce-fe
 Score disabled by --no-score. Want something custom to your company? Contact us at https://react.doctor/enterprise.
@@ -41,7 +44,7 @@ Bugs: 1 warning
 
 ```text
 $ npx -y react-doctor@latest design .
-✔ Scanned 113 files in 36ms
+✔ Scanned 125 files in 866ms
 
 React Doctor — commerce-fe
 Design scans do not affect the React health score. Want something custom to your company? Contact us at https://react.doctor/enterprise.

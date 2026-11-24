@@ -11,3 +11,9 @@ ts	phase	decision	why	evidence	result
 2026-11-24T12:05:00+09:00	auth	네이버 버튼은 지정 녹색 #03A94D에 흰 글자를 쓰고, 세 버튼 글자를 19px 굵게 둠	흰 글자 대비가 3.1:1이라 일반 글자로는 WCAG AA에 못 미침. 큰 글자 기준 3:1은 넘음. 네이버 가이드는 녹색 완성형을 권장함	e2e/a11y.spec.ts 로그인, 회원가입 axe	위반 0
 2026-11-24T12:05:00+09:00	auth	버튼 문구: Google로 로그인/가입하기, Apple로 로그인/등록, 네이버 로그인/네이버로 시작하기	Google은 Sign in/Sign up with Google 번역, Apple은 Apple CDN 버튼의 ko_KR 문구, 네이버는 기본 문구와 문구 변경 허용 규정	src/features/auth/oauth.ts	open
 2026-11-24T12:05:00+09:00	auth	소셜 로그인 실패로 /login에 보낼 때 next를 함께 넘김	다시 시도하면 원래 가려던 화면으로 돌아감	e2e: oauth: cancelling on the consent page says the login was cancelled	통과
+2026-11-24T16:40:00+09:00	payment	결제 승인 Idempotency-Key는 paymentKey에서 만든 UUID v5로 정함	success Route Handler는 상태가 없어서, 새로 고침이 같은 키를 다시 보내려면 키가 토스가 준 값에서 나와야 함. 계약은 UUID 형식을 요구함	src/app/orders/[id]/payment/success/route.test.ts, e2e: payment: loading the successUrl again replays ...	통과
+2026-11-24T16:40:00+09:00	payment	응답을 못 받은 승인은 orderId가 아니라 paymentKey로 조회하라고 가이드에 적음	토스 레퍼런스: GET /v1/payments/orders/{orderId}는 주문서형 시크릿 키(test_gsk, live_gsk)로 부를 수 없고 API 개별 연동 키가 필요함	https://docs.tosspayments.com/reference (orderId로 결제 조회 경고)	open: 브리프는 orderId 조회를 적었음
+2026-11-24T16:40:00+09:00	payment	토스 5xx와 타임아웃은 PAYMENT_REJECTED가 아니라 500으로 답함	결제가 승인되었는지 모르는 상태라 거절로 보면 이미 빠진 돈을 놓칠 수 있음. 실패 화면이 같은 키로 승인을 다시 요청함	mock-server/toss.test.ts	통과
+2026-11-24T16:40:00+09:00	payment	axe는 결제 화면에서 토스 위젯 iframe 두 개만 제외	토스가 그리는 제3자 콘텐츠라 이 앱이 고칠 수 없음. 나머지 화면 요소는 그대로 검사	e2e/a11y.spec.ts TOSS_IFRAMES	위반 0
+2026-11-24T16:40:00+09:00	payment	CSP는 바꾸지 않음	next.config.ts는 frame-ancestors만 정함. script-src, frame-src, connect-src가 없으니 토스 도메인을 허용할 곳이 없음	next.config.ts securityHeaders	실제 위젯 렌더 확인
+2026-11-24T16:40:00+09:00	payment	Checkout.tla에 승인 금액과 토스 결제 상태를 넣고 PaidAtOrderTotal, ChargedIffPaid를 추가	금액 검사와 환불을 빼는 변경을 TLC가 잡도록. 승인은 원자적 한 단계로 두고 가이드의 정리 규칙으로 그 가정을 지킴	spec/tla/Checkout.tla, 변형 두 개에서 각 불변식 위반 확인	TLC 통과

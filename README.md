@@ -57,6 +57,8 @@ npm run dev:all
 | `MOCK_FAIL_RATE` | `0` | 0에서 1 사이 비율로 `/api/v1` 요청에 500 INTERNAL_ERROR를 준다. 오류 상태를 볼 때 쓴다 |
 | `MOCK_PUBLIC_URL` | `http://localhost:<PORT>` | 상품 이미지 URL의 앞부분 |
 | `MOCK_QUIET` | 없음 | `1`이면 요청 로그를 찍지 않는다 |
+| `MOCK_TOSS` | `sandbox` | `sandbox`는 실제 토스페이먼츠 테스트 API로 결제를 승인하고 환불한다. `fake`는 네트워크 없이 아무 `paymentKey`나 승인하고 `fail_`로 시작하는 키는 거절한다(Playwright가 쓴다) |
+| `MOCK_TOSS_CLIENT_KEY`, `MOCK_TOSS_SECRET_KEY` | 토스 문서용 공개 테스트 키 | 내 토스 테스트 키(`test_gck_...`, `test_gsk_...`)로 바꾼다 |
 
 예를 들어 느리고 가끔 실패하는 백엔드를 흉내 내려면 다음처럼 실행한다.
 
@@ -97,6 +99,14 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 - 프록시 주소는 빌드할 때의 `API_BASE_URL`로 정해진다. 주소를 바꾸면 다시 빌드한다.
 - Apple은 `localhost`와 `http`를 받지 않는다. 실제 Apple 로그인은 `npm run dev:all`로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
 
+## 토스페이먼츠 결제 (테스트 모드)
+
+주문 상세의 "결제하기"가 `/orders/{id}/payment`로 가고, 토스페이먼츠 결제위젯(SDK v2)이 결제수단과 약관을 그린다. 결제창이 끝나면 토스가 `/orders/{id}/payment/success`로 돌려보내고, Next.js 서버가 백엔드 `confirmPayment`를 불러 승인한다. 시크릿 키와 승인, 환불 호출은 백엔드에만 있다. 규칙은 [백엔드 가이드](contract/BACKEND_GUIDE.md)의 "토스페이먼츠 결제" 절에 있다.
+
+- `npm run dev:all`의 목 서버는 토스 문서용 공개 테스트 키로 실제 토스 테스트 API를 부른다. 돈은 빠져나가지 않는다. 퀵계좌이체는 미리 채워진 휴대폰 번호와 테스트 비밀번호 `000000`으로 끝까지 결제된다.
+- 결제한 주문을 취소하면 목 서버가 토스 결제 취소 API로 환불한다.
+- E2E는 토스 SDK 스크립트를 가짜로 바꿔 네트워크 없이 성공, 취소, 거절, 금액 변조, 새로 고침을 시험한다.
+
 ## 스크립트
 
 | 명령 | 하는 일 |
@@ -110,7 +120,7 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 | `npm run start` | 프로덕션 서버 |
 | `npm run typecheck` | 라우트 타입을 만든 뒤 `tsc --noEmit` |
 | `npm run lint` | ESLint (Next.js 규칙, React Hooks 규칙 포함) |
-| `npm test` | Vitest 단위 테스트 (피드 상태 기계, 목 서버, API 경계, 소셜 로그인 시작 경로) |
+| `npm test` | Vitest 단위 테스트 (피드 상태 기계, 목 서버와 토스 게이트웨이, API 경계, 소셜 로그인 시작 경로, 결제 승인 Route Handler) |
 | `npm run test:e2e` | Playwright E2E와 axe 접근성 검사. `API_BASE_URL`을 따른다 |
 | `npm run gen:api` | `contract/openapi.yaml`에서 `src/lib/api/schema.ts` 타입을 만든다 |
 | `npm run lint:api` | Redocly로 계약 파일을 검사한다 |
@@ -121,4 +131,4 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 
 계약 파일을 바꾸면 `npm run gen:api`를 실행하고 생성된 `schema.ts`를 함께 커밋한다.
 
-문서용 스크린숏은 `UPDATE_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts`로 다시 만든다. 결과는 `docs/screenshots/`에 저장된다. 로그인 화면은 `login-mobile-dark.png`(390x844 다크)와 `login-desktop-light.png`(1280x800 라이트)다.
+문서용 스크린숏은 `UPDATE_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts`로 다시 만든다. 결과는 `docs/screenshots/`에 저장된다. 로그인 화면은 `login-mobile-dark.png`(390x844 다크)와 `login-desktop-light.png`(1280x800 라이트), 결제 화면은 `payment-mobile-dark.png`와 `payment-desktop-light.png`다. 결제 화면은 실제 토스 위젯을 불러오므로 네트워크가 필요하다.
