@@ -1,0 +1,9 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+contract/openapi.yaml:
+  operation-2xx-response:
+    - '#/paths/~1oauth2~1authorization~1{provider}/get/responses'
+    - '#/paths/~1login~1oauth2~1code~1{provider}/get/responses'
+    - '#/paths/~1login~1oauth2~1code~1{provider}/post/responses'
+  no-unused-components:
+    - '#/components/schemas/OAuthErrorCode'
