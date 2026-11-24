@@ -11,6 +11,7 @@
     "mock": "node mock-server/server.ts",
     "dev:all": "node scripts/dev-all.ts",
     "dev:tunnel": "TUNNEL_HOSTNAME=commerce.cheotmadi.app node scripts/dev-all.ts",
+    "dev:tunnel:fe": "MOCK=0 TUNNEL_HOSTNAME=commerce.cheotmadi.app node scripts/dev-all.ts",
     "tunnel:setup": "bash scripts/tunnel-setup.sh commerce.cheotmadi.app",
     "build": "next build",
     "start": "next start",

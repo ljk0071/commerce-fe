@@ -1,5 +1,5 @@
 /**
- * Runs the mock server and next dev together, with no extra dependency.
+ * Runs the mock server and next dev together, with no extra dependency. MOCK=0 skips the mock (use a real backend at API_BASE_URL).
  * With TUNNEL_HOSTNAME set, it also runs the Cloudflare tunnel TUNNEL_NAME (default commerce-fe-dev)
  * and serves the app on https://TUNNEL_HOSTNAME. Run `npm run tunnel:setup` once first.
  * Ctrl+C stops all; if one exits, the others are stopped too.
@@ -9,13 +9,14 @@ import { spawn, type ChildProcess } from "node:child_process";
 const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8080";
 const tunnelHostname = process.env.TUNNEL_HOSTNAME;
 const tunnelName = process.env.TUNNEL_NAME ?? "commerce-fe-dev";
-const tunnelEnv = tunnelHostname ? { TUNNEL_HOSTNAME: tunnelHostname, MOCK_PUBLIC_URL: `https://${tunnelHostname}` } : {};
+const withMock = process.env.MOCK !== "0";
+const tunnelEnv = tunnelHostname
+  ? { TUNNEL_HOSTNAME: tunnelHostname, ...(withMock && { MOCK_PUBLIC_URL: `https://${tunnelHostname}` }) }
+  : {};
 const env = { ...process.env, ...tunnelEnv, API_BASE_URL: apiBaseUrl };
 
-const children: ChildProcess[] = [
-  spawn(process.execPath, ["mock-server/server.ts"], { stdio: "inherit", env }),
-  spawn("npx", ["next", "dev"], { stdio: "inherit", env }),
-];
+const children: ChildProcess[] = [spawn("npx", ["next", "dev"], { stdio: "inherit", env })];
+if (withMock) children.push(spawn(process.execPath, ["mock-server/server.ts"], { stdio: "inherit", env }));
 if (tunnelHostname) {
   children.push(
     spawn("cloudflared", ["tunnel", "--no-autoupdate", "run", "--url", "http://localhost:3000", tunnelName], { stdio: "inherit" }),
