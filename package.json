@@ -23,6 +23,7 @@
     "lint:api": "npx @redocly/cli lint contract/openapi.yaml",
     "doctor": "npx -y react-doctor@latest . -y --no-score --verbose",
     "verify:spec": "bash scripts/verify-specs.sh",
+    "check:prompts": "node scripts/check-prompts-html.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run doctor"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "html-validate": "11.21.1",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vitest": "5.1.1"

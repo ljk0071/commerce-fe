@@ -118,6 +118,7 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 | `npm run lint:api` | Redocly로 계약 파일을 검사한다 |
 | `npm run doctor` | react-doctor 검사 ([결과](docs/react-doctor.md)) |
 | `npm run verify:spec` | TLA+ 명세 검사 (`scripts/verify-specs.sh`) |
+| `npm run check:prompts` | `prompts.html`을 html-validate, axe, 가로 넘침으로 검사하고 스크린숏을 `.tools/check-prompts/`에 저장 |
 | `npm run check` | typecheck, lint, test, build, doctor를 차례로 실행 |
 
 계약 파일을 바꾸면 `npm run gen:api`를 실행하고 생성된 `schema.ts`를 함께 커밋한다.
