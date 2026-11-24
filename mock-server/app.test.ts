@@ -504,6 +504,147 @@ describe('orders', () => {
   });
 });
 
+describe('social login', () => {
+  type Browse = { headers?: Record<string, string>; form?: Record<string, string> };
+
+  async function browser(options: AppOptions = {}) {
+    const { origin, call, login } = await start(options);
+    async function go(method: 'GET' | 'POST', path: string, { headers = {}, form }: Browse = {}) {
+      const res = await fetch(origin + path, {
+        method,
+        redirect: 'manual',
+        headers: form ? { ...headers, 'content-type': 'application/x-www-form-urlencoded' } : headers,
+        body: form ? new URLSearchParams(form).toString() : undefined,
+      });
+      return { status: res.status, location: res.headers.get('location'), setCookie: res.headers.get('set-cookie') ?? '', html: await res.text() };
+    }
+    /** Opens the consent page and answers it the way the page's form would, returning the callback's redirect. */
+    async function consent(provider: string, answer: Record<string, string>, { tamper }: { tamper?: (state: string) => { cookie: string; state: string } } = {}) {
+      const page = await go('GET', `/oauth2/authorization/${provider}`);
+      const state = /mock_oauth2_state=([^;]+)/.exec(page.setCookie)![1]!;
+      const sent = tamper ? tamper(state) : { cookie: `mock_oauth2_state=${state}`, state };
+      const params = { state: sent.state, ...answer };
+      const headers = { cookie: sent.cookie };
+      return provider === 'apple'
+        ? go('POST', `/login/oauth2/code/${provider}`, { headers, form: params })
+        : go('GET', `/login/oauth2/code/${provider}?${new URLSearchParams(params)}`, { headers });
+    }
+    const codeOf = (location: string | null) => new URL(location!, 'http://frontend.test').searchParams.get('code')!;
+    const exchange = (code: string) => call('POST', '/api/v1/auth/oauth/token', { body: { code } });
+    return { origin, go, consent, codeOf, exchange, login, call };
+  }
+
+  it('serves a consent page whose redirect_uri follows X-Forwarded-Host and X-Forwarded-Proto, and sets the state cookie', async () => {
+    const { origin, go } = await browser();
+
+    const proxied = await go('GET', '/oauth2/authorization/google', { headers: { 'x-forwarded-host': 'shop.example:8443', 'x-forwarded-proto': 'https' } });
+    const direct = await go('GET', '/oauth2/authorization/naver');
+
+    expect(proxied.status).toBe(200);
+    expect(proxied.html).toContain('<form method="get" action="https://shop.example:8443/login/oauth2/code/google">');
+    expect(proxied.html).toContain('목 서버');
+    expect(proxied.setCookie).toMatch(/^mock_oauth2_state=[\w-]+; Path=\/login\/oauth2\/code; Max-Age=600; HttpOnly; SameSite=Lax; Secure$/);
+    expect(direct.html).toContain(`action="${origin}/login/oauth2/code/naver"`);
+    expect(direct.setCookie).not.toContain('Secure');
+  });
+
+  it('makes the Apple consent page answer with a form POST, like response_mode=form_post', async () => {
+    const { go, consent, codeOf, exchange } = await browser();
+
+    const page = await go('GET', '/oauth2/authorization/apple');
+    const back = await consent('apple', { code: 'allow' });
+
+    expect(page.html).toContain('<form method="post"');
+    expect(back.status).toBe(302);
+    expect((await exchange(codeOf(back.location))).body.user.email).toBe('apple-user@privaterelay.appleid.com');
+  });
+
+  it('redirects to the frontend with a relative Location and a code that works once', async () => {
+    const { consent, codeOf, exchange } = await browser();
+
+    const back = await consent('google', { code: 'allow' });
+    const first = await exchange(codeOf(back.location));
+    const again = await exchange(codeOf(back.location));
+
+    expect(back.status).toBe(302);
+    expect(back.location).toMatch(/^\/auth\/oauth\/callback\?code=[\w-]{43}$/);
+    expect(back.setCookie).toContain('mock_oauth2_state=; Path=/login/oauth2/code; Max-Age=0');
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ expiresIn: 86_400, user: { email: 'google-user@example.com', name: '구글 사용자' } });
+    expect(again.status).toBe(400);
+    expect(again.body.code).toBe('OAUTH_CODE_INVALID');
+  });
+
+  it('expires the code after 60 seconds', async () => {
+    const time = clock();
+    const { consent, codeOf, exchange } = await browser({ now: time.now });
+
+    const late = codeOf((await consent('naver', { code: 'allow' })).location);
+    const onTime = codeOf((await consent('naver', { code: 'allow' })).location);
+    time.advance(59_000);
+    const used = await exchange(onTime);
+    time.advance(1_000);
+    const expired = await exchange(late);
+
+    expect(used.status).toBe(200);
+    expect(expired.status).toBe(400);
+    expect(expired.body.code).toBe('OAUTH_CODE_INVALID');
+  });
+
+  it('finds the same user on the next login instead of creating another', async () => {
+    const { consent, codeOf, exchange } = await browser();
+
+    const first = await exchange(codeOf((await consent('google', { code: 'allow' })).location));
+    const second = await exchange(codeOf((await consent('google', { code: 'allow' })).location));
+
+    expect(second.body.user).toEqual(first.body.user);
+  });
+
+  it('answers a missing state cookie, a different state or a used state with OAUTH_FAILED', async () => {
+    const { consent } = await browser();
+
+    const noCookie = await consent('google', { code: 'allow' }, { tamper: (state) => ({ cookie: '', state }) });
+    const otherState = await consent('google', { code: 'allow' }, { tamper: (state) => ({ cookie: `mock_oauth2_state=${state}`, state: 'forged' }) });
+    let replayed = '';
+    await consent('naver', { code: 'allow' }, { tamper: (state) => ((replayed = state), { cookie: `mock_oauth2_state=${state}`, state }) });
+    const reused = await consent('naver', { code: 'allow' }, { tamper: () => ({ cookie: `mock_oauth2_state=${replayed}`, state: replayed }) });
+
+    for (const back of [noCookie, otherState, reused]) expect(back.location).toBe('/auth/oauth/callback?error=OAUTH_FAILED');
+  });
+
+  it('maps access_denied to OAUTH_CANCELLED and an email registered with a password to EMAIL_TAKEN', async () => {
+    const { consent, login } = await browser();
+
+    const cancelled = await consent('apple', { error: 'access_denied' });
+    const taken = await consent('naver', { code: 'email-taken' });
+    const providerError = await consent('google', { error: 'server_error' });
+
+    expect(cancelled.location).toBe('/auth/oauth/callback?error=OAUTH_CANCELLED');
+    expect(taken.location).toBe('/auth/oauth/callback?error=EMAIL_TAKEN');
+    expect(providerError.location).toBe('/auth/oauth/callback?error=OAUTH_FAILED');
+    expect(await login()).toEqual(expect.any(String));
+  });
+
+  it('refuses a password login and a signup with a social user email', async () => {
+    const { consent, codeOf, exchange, call } = await browser();
+    await exchange(codeOf((await consent('google', { code: 'allow' })).location));
+
+    const login = await call('POST', '/api/v1/auth/login', { body: { email: 'google-user@example.com', password: 'anything1' } });
+    const signup = await call('POST', '/api/v1/auth/signup', { body: { email: 'Google-User@example.com', password: 'password123', name: '다른 사람' } });
+
+    expect(login.body.code).toBe('INVALID_CREDENTIALS');
+    expect(signup.body.code).toBe('EMAIL_TAKEN');
+  });
+
+  it('answers an unknown provider with 404 and a malformed token request with VALIDATION_FAILED', async () => {
+    const { go, exchange } = await browser();
+
+    expect((await go('GET', '/oauth2/authorization/kakao')).status).toBe(404);
+    expect((await go('GET', '/login/oauth2/code/kakao?code=allow')).status).toBe(404);
+    expect((await exchange('')).body.code).toBe('VALIDATION_FAILED');
+  });
+});
+
 describe('errors', () => {
   it('reports every invalid field with its JSON path', async () => {
     const { call, login, order } = await start();

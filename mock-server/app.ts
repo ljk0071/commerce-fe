@@ -1,7 +1,9 @@
 // Mock Commerce API: a node:http handler that implements every operation in contract/openapi.yaml on in-memory state.
+// The social login browser paths live in oauth.ts.
 import { randomBytes } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
+import { createOAuth } from './oauth.ts';
 import { hashPassword, IMAGE_HEIGHT, IMAGE_WIDTH, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { check, type FieldError, type Rule, type Shape } from './validate.ts';
 
@@ -57,6 +59,9 @@ const SIGNUP: Shape<Schemas['SignupRequest']> = {
 const LOGIN: Shape<Schemas['LoginRequest']> = {
   email: { type: 'string', label: '이메일', email: true },
   password: { type: 'string', label: '비밀번호' },
+};
+const OAUTH_TOKEN: Shape<Schemas['OAuthTokenRequest']> = {
+  code: { type: 'string', label: '로그인 코드', minLength: 1, maxLength: 200 },
 };
 const SET_CART_ITEM: Shape<Schemas['SetCartItemRequest']> = {
   quantity: { type: 'integer', label: '수량', minimum: 1 },
@@ -271,6 +276,8 @@ export function createApp(options: AppOptions = {}) {
     return { accessToken, expiresIn: TOKEN_TTL_SECONDS, user: toUser(user) };
   }
 
+  const oauth = createOAuth(db.users, issueToken);
+
   const findUser = (email: string) => db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
   function ownOrder(user: User, id: number): Order {
@@ -315,6 +322,13 @@ export function createApp(options: AppOptions = {}) {
       const user = findUser(body.email);
       if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.');
       return ok(issueToken(user, r.now));
+    },
+
+    'POST /auth/oauth/token': (r) => {
+      const { code } = parseBody(r, OAUTH_TOKEN);
+      const auth = oauth.exchange(code, r.now);
+      if (!auth) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
+      return ok(auth);
     },
 
     'GET /me': (r) => ok(toUser(r.user())),
@@ -436,9 +450,13 @@ export function createApp(options: AppOptions = {}) {
         if (!product || n < 1 || n > product.images.length) throw notFound('이미지를 찾을 수 없습니다.');
         return send(res, 200, 'image/svg+xml', productSvg(product, n), { 'cache-control': 'public, max-age=86400' });
       }
-      if (!url.pathname.startsWith('/api/v1/')) throw notFound('요청한 주소를 찾을 수 없습니다.');
-
       const body = await readBody(req);
+      if (!url.pathname.startsWith('/api/v1/')) {
+        const page = oauth.browser(req.method, url, req.headers, body, now());
+        if (!page) throw notFound('요청한 주소를 찾을 수 없습니다.');
+        return send(res, page.status, page.headers['content-type'] ?? 'text/plain', page.body, page.headers);
+      }
+
       if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
       if (Math.random() < failRate) throw new ApiError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
 

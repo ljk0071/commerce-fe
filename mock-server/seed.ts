@@ -17,7 +17,8 @@ export type Product = {
   maxPerOrder: number;
   createdAt: Date;
 };
-export type User = { id: number; email: string; name: string; passwordHash: string };
+/** A social login user has no password, only the provider account it was created from. */
+export type User = { id: number; email: string; name: string; passwordHash: string | null; oauth?: { provider: Schemas['OAuthProvider']; subject: string } };
 export type OrderLine = { productId: number; name: string; thumbnail: Image; unitPrice: number; quantity: number };
 export type Order = {
   id: number;
