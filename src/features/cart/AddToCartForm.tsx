@@ -16,7 +16,7 @@ interface AddToCartFormProps {
 
 async function addAndConfirm(previous: FormState, formData: FormData): Promise<FormState> {
   const result = await addToCart(previous, formData);
-  if (result.status === "success") showToast(result.message, { href: "/cart", label: "장바구니 보기" });
+  if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
   return result;
 }
 
