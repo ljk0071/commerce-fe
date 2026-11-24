@@ -27,13 +27,16 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: ErrorCode;
   readonly fieldErrors: readonly FieldError[];
+  /** The Toss Payments error code of a PAYMENT_REJECTED, such as REJECT_CARD_PAYMENT. */
+  readonly tossCode: string | undefined;
 
-  constructor(status: number, code: ErrorCode, detail: string, fieldErrors: readonly FieldError[] = []) {
+  constructor(status: number, code: ErrorCode, detail: string, fieldErrors: readonly FieldError[] = [], tossCode?: string) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.tossCode = tossCode;
   }
 }
 
@@ -66,7 +69,8 @@ export function parseProblem(status: number, body: unknown): ApiError {
     isRecord(body) && typeof body.detail === "string" && body.detail.trim() !== ""
       ? body.detail
       : FALLBACK_DETAIL[code];
-  return new ApiError(status, code, detail, isRecord(body) ? parseFieldErrors(body.errors) : []);
+  const tossCode = isRecord(body) && typeof body.tossCode === "string" && body.tossCode !== "" ? body.tossCode : undefined;
+  return new ApiError(status, code, detail, isRecord(body) ? parseFieldErrors(body.errors) : [], tossCode);
 }
 
 export function unreachableBackend(): ApiError {

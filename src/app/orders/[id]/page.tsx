@@ -14,8 +14,9 @@ import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "주문 상세" };
 
-export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
-  const orderId = parseId((await params).id);
+export default async function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
+  const [{ id }, { paid }] = await Promise.all([params, searchParams]);
+  const orderId = parseId(id);
   if (orderId === null) notFound();
   const order = await withSession(`/orders/${orderId}`, (token) => getOrder(token, orderId));
   if (!order) notFound();
@@ -35,6 +36,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
           <span className="visually-hidden">주문 상태 </span>
           <OrderStatusBadge status={order.status} />
         </p>
+        {paid === "1" && order.payment ? <p className={styles.notice}>결제를 마쳤습니다. 결제 정보는 아래에서 볼 수 있습니다.</p> : null}
         <p className={styles.dates}>
           <span>
             주문 <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time>

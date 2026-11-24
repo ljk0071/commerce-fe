@@ -6,6 +6,11 @@
   padding-block: 2rem;
 }
 
+.muted {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
