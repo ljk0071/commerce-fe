@@ -55,6 +55,10 @@
   font-size: 0.9375rem;
 }
 
+.items li > :first-child {
+  min-inline-size: 0;
+}
+
 .items li > :last-child {
   flex: none;
   font-variant-numeric: tabular-nums;

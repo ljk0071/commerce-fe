@@ -45,5 +45,5 @@ export async function removeFromCart(_previous: FormState, formData: FormData): 
   const productId = parseId(formData.get("productId"));
   if (productId === null) return invalid("상품을 다시 선택해 주세요.");
   const failed = await changeCart("/cart", (token) => removeCartItem(token, productId));
-  return failed ?? { status: "success", message: "상품을 장바구니에서 뺐습니다." };
+  return failed ?? { status: "success", message: "상품을 장바구니에서 삭제했습니다." };
 }

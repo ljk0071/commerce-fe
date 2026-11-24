@@ -9,7 +9,7 @@ export async function SiteHeader() {
   return (
     <header className={styles.header}>
       <div className={styles.row}>
-        <Link href="/" className={styles.brand}>
+        <Link href="/" className={styles.brand} translate="no">
           모아 상점
         </Link>
         <nav aria-label="주 메뉴" className={styles.nav}>

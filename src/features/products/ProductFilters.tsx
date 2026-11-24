@@ -22,7 +22,7 @@ export function ProductFilters({ filter, categories }: { filter: ProductFilter; 
           name="q"
           defaultValue={filter.q}
           maxLength={100}
-          placeholder="상품명 검색"
+          placeholder="상품명 검색…"
           enterKeyHint="search"
           autoComplete="off"
           autoCapitalize="none"

@@ -145,7 +145,7 @@ export function ResponsiveList<T extends Identified>({
             onClick={() => dispatch({ type: status === "error" ? "RETRY" : "LOAD_MORE" })}
           >
             {status === "loading" ? <Spinner /> : null}
-            {status === "loading" ? "불러오는 중" : status === "error" ? "다시 시도" : "더 보기"}
+            {status === "loading" ? "불러오는 중…" : status === "error" ? "다시 시도" : "더 보기"}
           </button>
         )}
       </div>
