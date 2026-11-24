@@ -15,7 +15,7 @@ npm install
 ```
 
 
-## Cloudflare 터널로 띄우기 (dev.cheotmadi.app)
+## Cloudflare 터널로 띄우기 (commerce.cheotmadi.app)
 
 처음 한 번은 터널을 만든다. 브라우저가 열리면 `cheotmadi.app` 존을 고른다.
 
@@ -30,9 +30,9 @@ npm run dev:tunnel
 ```
 
 - 터널 이름은 `commerce-fe-dev`이고 `localhost:3000`으로 연결한다. 이름은 `TUNNEL_NAME`으로 바꾼다.
-- 목 서버의 이미지 주소는 `https://dev.cheotmadi.app/images/...`가 되고, Next.js가 `/images`를 목 서버로 넘긴다.
+- 목 서버의 이미지 주소는 `https://commerce.cheotmadi.app/images/...`가 되고, Next.js가 `/images`를 목 서버로 넘긴다.
 - `next.config.ts`는 `TUNNEL_HOSTNAME`이 있을 때만 `allowedDevOrigins`와 Server Action 허용 출처에 그 호스트를 넣는다.
-- 주소를 아는 사람은 누구나 개발 서버에 접속한다. 막으려면 Cloudflare Zero Trust에서 `dev.cheotmadi.app`에 Access 정책을 건다.
+- 주소를 아는 사람은 누구나 개발 서버에 접속한다. 막으려면 Cloudflare Zero Trust에서 `commerce.cheotmadi.app`에 Access 정책을 건다.
 
 ## 프론트엔드와 목 서버 실행
 
