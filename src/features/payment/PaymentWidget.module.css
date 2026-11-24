@@ -7,24 +7,21 @@
   background: var(--surface);
 }
 
-.testMode {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-small);
-  background: var(--surface-sunken);
-  font-size: 0.9375rem;
-}
-
 .placeholder {
   display: grid;
   place-items: center;
   min-block-size: 12rem;
 }
 
-/* Toss draws white iframes. The slot keeps them from touching the dark card edge. */
+/*
+ * Toss draws light-only content and paints the terms frame only once it scrolls into view. A white, light-scheme
+ * slot keeps both frames one surface in dark mode, before and after they paint.
+ */
 .slot:not(:empty) {
   overflow: hidden;
   border-radius: var(--radius-small);
+  color-scheme: light;
+  background: #fff;
 }
 
 .error,

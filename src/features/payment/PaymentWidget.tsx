@@ -133,9 +133,6 @@ export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout
   return (
     <section aria-labelledby="payment-method-heading" className={styles.widget}>
       <h2 id="payment-method-heading">결제 수단</h2>
-      {checkout.clientKey.startsWith("test_") ? (
-        <p className={styles.testMode}>토스페이먼츠 테스트 환경입니다. 결제해도 실제로 돈이 빠져나가지 않습니다.</p>
-      ) : null}
       {phase === "loading" ? (
         <div className={styles.placeholder}>
           <Spinner label="결제 수단을 불러오는 중" />
