@@ -88,6 +88,26 @@ for (const { name: viewportName, ...device } of VIEWPORTS) {
   }
 }
 
+test.describe("320 CSS px reflow", () => {
+  test.use({ viewport: { width: 320, height: 256 }, isMobile: true, hasTouch: true });
+
+  for (const screen of SCREENS) {
+    test(`a11y: ${screen.name} reflows at 320 CSS px without sideways scrolling`, async ({ page, context }) => {
+      if (screen.signedIn) await signIn(context, fixture.user);
+      await page.goto(screen.path());
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await screen.prepare?.(page);
+
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return { scrollWidth, clientWidth };
+      });
+
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    });
+  }
+});
+
 test.describe("keyboard", () => {
   test("a11y: skip link moves focus to the main heading", async ({ page }) => {
     await page.goto("/");
