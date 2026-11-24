@@ -1,5 +1,7 @@
 # commerce-fe
 
+AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](prompts.html)에 있다.
+
 모아 상점의 Next.js 프론트엔드다. 백엔드는 따로 만든다. 이 저장소에는 앱, 백엔드 개발자가 참고할 API 계약과 목 서버, 기획 문서, TLA+ 명세가 있다.
 
 - API 계약: [contract/openapi.yaml](contract/openapi.yaml)

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="text-scale" content="scale">
+<title>commerce-fe · AI 협업 기록</title>
+<style>
+:root {
+  --bg: light-dark(#f8f7f4, #121212);
+  --surface: light-dark(#ffffff, #1c1c1c);
+  --text: light-dark(#1b1b1b, #ececec);
+  --muted: light-dark(#5c5c5c, #a8a8a8);
+  --line: light-dark(#e3e1dc, #2e2e2e);
+  --accent: light-dark(#1d5e48, #6fcfa6);
+  --accent-soft: light-dark(#e5f1ec, #17332a);
+  --quote: light-dark(#f2efe8, #232323);
+  color-scheme: light dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 52rem; margin-inline: auto; padding: 3rem 1.25rem 5rem; }
+code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 0.3em; }
+a { color: var(--accent); }
+.eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 0.04em; font-size: 0.85rem; margin: 0; }
+h1 { font-size: clamp(1.8rem, 1.3rem + 2.5vw, 2.6rem); line-height: 1.25; margin: 0.3rem 0 1rem; text-wrap: balance; }
+.lead { color: var(--muted); font-size: 1.05rem; margin: 0 0 2rem; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem; padding: 0; margin: 0 0 2.5rem; list-style: none; }
+.stats li { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 1rem; }
+.stats b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.stats span { display: block; color: var(--muted); font-size: 0.85rem; line-height: 1.45; margin-top: 0.2rem; }
+section + section { margin-top: 3rem; }
+h2 { font-size: 1.3rem; margin: 0 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+.points { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); padding: 0; list-style: none; margin: 0; }
+.points li { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem; }
+.points b { display: block; margin-bottom: 0.25rem; }
+.timeline { display: grid; gap: 1.25rem; }
+.entry { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem 1.25rem 1.1rem; scroll-margin-top: 1rem; }
+.entry header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.75rem; }
+.entry .no { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.entry h3 { margin: 0; font-size: 1.1rem; flex: 1 1 14rem; }
+.entry time { color: var(--muted); font-size: 0.85rem; }
+.prompt { margin: 0 0 1rem; background: var(--quote); border-left: 3px solid var(--accent); border-radius: 0 0.5rem 0.5rem 0; padding: 0.75rem 1rem; }
+.prompt p { margin: 0; white-space: pre-wrap; }
+.prompt::before { content: "사용자 프롬프트"; display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 0.25rem; }
+.did h4 { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.25rem; }
+.did ul { margin: 0; padding-left: 1.2rem; }
+.did li + li { margin-top: 0.35rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0.9rem 0 0; }
+.chips li { font-size: 0.8rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 0.15rem 0.65rem; font-weight: 600; }
+footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">PORTFOLIO · AI PAIR PROGRAMMING LOG</p>
+  <h1>commerce-fe: Claude Code와 함께 만든 커머스 프론트엔드</h1>
+  <p class="lead">백엔드(Spring Boot + Kotlin)는 제가 직접 만들고, 프론트엔드는 AI 에이전트에게 맡겼습니다. 이 페이지는 제가 보낸 프롬프트 원문과 그에 따라 에이전트가 한 일, 그리고 검증 결과를 시간순으로 정리한 기록입니다.</p>
+
+  <ul class="stats" aria-label="현재 검증 수치">
+    <li><b>14</b><span>API operation (OpenAPI 3.1)</span></li>
+    <li><b>66</b><span>단위 테스트</span></li>
+    <li><b>71</b><span>E2E 테스트 (Playwright)</span></li>
+    <li><b>0</b><span>axe 위반 · 13화면 × 2뷰포트 × 2테마</span></li>
+    <li><b>514,528</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
+  </ul>
+
+  <section aria-labelledby="how">
+    <h2 id="how">어떻게 협업했나</h2>
+    <ul class="points">
+      <li><b>계약 먼저</b>화면보다 <code>contract/openapi.yaml</code>을 먼저 확정했습니다. 그래서 프론트엔드, 목 서버, 백엔드 가이드가 같은 기준을 따릅니다.</li>
+      <li><b>명세로 기획 검증</b>무한 스크롤과 주문·재고 규칙을 TLA+로 모델링했습니다. 기획 문서가 검증할 속성 이름을 참조하고, 스크립트 하나가 그 연결과 TLC 결과를 함께 검사합니다.</li>
+      <li><b>병렬 에이전트, 직접 재검증</b>앱 구현과 명세·문서 작성을 서로 다른 git worktree에서 병렬로 진행했습니다. 병합한 뒤 모든 검사를 직접 다시 실행했습니다.</li>
+      <li><b>되돌리기 어려운 일은 확인 후</b>DNS 레코드 덮어쓰기나 계약 변경처럼 백엔드에 영향이 가는 일은 실행 전에 저에게 확인을 받았습니다.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="log">
+    <h2 id="log">프롬프트 기록</h2>
+    <div class="timeline">
+    <article class="entry" id="p1">
+      <header><span class="no">#01</span><h3>프로젝트 시작: 역할 분담, 품질 도구, 반응형 목록, 검증 가능한 기획</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>commerce app front end를 next.js를 사용해서 만들어줘. 나는 backend, 너는 frontend만 담당할거니깐 이점 유의해서 작업하고, 내가 backend 개발을 할수 있게 필요한 산출물들도 같이 만들어내. 구현할때 /modern-web-guidance:chrome-extensions 와 react-doctor는 꼭 사용해서 앱품질과 접근성을 높게 유지해. mobile과 desktop둘 다 대응해야 하고, mobile은 infinite scroll, desktop은 페이지네이션을 쓸거야. 기획도 나중에 추가할 수 있게 문서화를 해놓는데, tla+로 검증 가능하게 해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>화면보다 API 계약을 먼저 정했습니다. <code>contract/openapi.yaml</code>에 14개 operation을 적었습니다. 목록은 Spring Data <code>PagedModel</code> 형식, 오류는 RFC 9457 <code>ProblemDetail</code>에 <code>code</code> 필드를 더한 형태, 주문과 결제는 <code>Idempotency-Key</code> 필수입니다.</li><li>모바일 무한 스크롤과 데스크톱 페이지네이션이 같은 페이지 API를 쓰게 했습니다. 어느 UI를 보일지는 CSS 미디어 쿼리가 정해서 하이드레이션 불일치가 생기지 않습니다.</li><li>무한 스크롤 상태를 리듀서 하나(idle, loading, error, exhausted)로 만들고, 같은 모양의 TLA+ 명세를 따로 썼습니다. 불변식 4개를 TLC와 단위 테스트가 함께 검사합니다.</li><li>계약이 정해진 뒤 서브에이전트 두 개를 병렬로 돌렸습니다. 하나는 Next.js 앱과 목 서버를, 다른 하나는 TLA+ 명세, 기획 문서, 백엔드 가이드를 맡았습니다. 두 결과를 병합한 뒤 모든 검사를 직접 다시 돌렸습니다.</li><li>요청한 <code>chrome-extensions</code> 스킬은 Chrome 확장 프로그램용이라 웹앱에 쓸 규칙이 없었습니다. 그래서 같은 플러그인의 <code>modern-web-guidance</code>를 대신 썼고, 그 이유를 결정 기록에 남겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 테스트 62</li><li>E2E 68</li><li>axe 위반 0 (52개 조합)</li><li>TLC 3개 모델 통과</li><li>react-doctor 오류 0</li></ul>
+    </article>
+    <article class="entry" id="p2">
+      <header><span class="no">#02</span><h3>백엔드 스택 공유</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>아 참고로 backend는 spring boot + kotlin으로 할거야.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>계약을 이미 Spring 기본값에 맞춰 두었다고 답했습니다. 페이지 번호는 0부터 시작하고, <code>ProblemDetail</code>을 쓰고, 포트는 8080입니다. 백엔드 가이드는 Spring Boot와 Kotlin 기준으로 썼습니다.</li></ul></div>
+    </article>
+    <article class="entry" id="p3">
+      <header><span class="no">#03</span><h3>역할 경계 확인</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>아니 백엔드를 너가 왜 만들어? 백엔드는 내가 만든다고.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>저장소에 Kotlin, Java, Gradle 파일이 하나도 없다는 것을 확인해 보여 드렸습니다.</li><li>오해의 원인을 설명했습니다. <code>mock-server/</code>는 프론트엔드 테스트용 가짜 API이고, <code>BACKEND_GUIDE.md</code>는 코드가 아니라 문서입니다.</li><li>목 서버를 남길지 지울지는 사용자에게 결정을 맡겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>백엔드 코드 0줄 확인</li></ul>
+    </article>
+    <article class="entry" id="p4">
+      <header><span class="no">#04</span><h3>에이전트 구성 설명</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>아니 먼 소리지... 백엔드 에이전트는 뭘 하고 있늑넌데 그럼?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"백엔드 에이전트"는 없다고 설명했습니다. 프론트엔드 에이전트 하나와 명세·문서 에이전트 하나만 있습니다.</li><li>상태 메시지의 "백엔드 가이드"라는 표현이 오해를 불렀습니다. 이후 상태 보고에서는 코드인지 문서인지 먼저 밝혔습니다.</li></ul></div>
+    </article>
+    <article class="entry" id="p5">
+      <header><span class="no">#05</span><h3>계약 수정 승인</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>1. 유지 2. 제안대로 수정 3. 안해도 될듯? 작업마저하고, 사용량 도달하면 초기화된 후 알아서 재시작 해.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>두 에이전트가 제안한 계약 수정 6건을 반영했습니다.<ul><li><code>Order</code>의 nullable 필드를 required로 바꿈</li><li><code>Cart.freeShippingThreshold</code> 추가</li><li><code>CartItem.maxQuantity</code> 추가</li><li><code>payOrder</code>에 422 응답 추가</li><li>빈 페이지 규칙 명시</li><li>결제 기한 만료 처리 순서 명시</li></ul></li><li>새 에이전트가 이 변경을 목 서버, 화면, e2e, 가이드, 기획 문서에 반영했습니다. 프론트에 하드코딩돼 있던 50,000원을 지웠고, 수량 "+" 버튼이 상한에서 멈춥니다.</li><li>사용량 한도 뒤 자동 재시작은 할 수 없다고 솔직하게 답했습니다. 대신 진행 상황을 <code>docs/decisions.tsv</code>에 남겨, 멈추더라도 이어서 할 수 있게 했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 테스트 66</li><li>E2E 71</li><li>TLC 통과</li><li>계약 lint 통과</li></ul>
+    </article>
+    <article class="entry" id="p6">
+      <header><span class="no">#06</span><h3>목 서버 실행 방법</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>백엔드 mcok서버는 어떻게 켜야돼? 지금은 npm run dev하니깐 페이지를 불러오지 못햇습니다 에러만 뜨는디.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>8080 포트가 비어 있는 것을 원인으로 찾았습니다.</li><li><code>npm run dev:all</code>로 목 서버와 Next를 함께 띄우는 방법을 안내했습니다. 바로 쓸 수 있게 목 서버도 띄워 두었고, 두 포트가 200으로 응답하는 것을 확인했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>localhost:8080 200</li><li>localhost:3000 200</li></ul>
+    </article>
+    <article class="entry" id="p7">
+      <header><span class="no">#07</span><h3>Cloudflare 터널로 외부 공개</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>이거 dev 띄울 때, cf tunnel 활용해서 dev.cheotmadi.app으로 띄우게 설정좀. 저 도메인은 내거야.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>npm run tunnel:setup</code>을 만들었습니다. 로그인, 터널 생성, DNS 연결을 한 번에 하고, 다시 실행해도 안전합니다. 기존 DNS 레코드는 덮어쓰지 않습니다.</li><li><code>npm run dev:tunnel</code>은 목 서버, Next, cloudflared를 함께 띄웁니다. 터널로 띄울 때만 세 가지가 켜집니다.<ul><li><code>allowedDevOrigins</code></li><li>Server Action 허용 출처</li><li>목 서버 이미지 프록시</li></ul></li><li>setup 도중 <code>dev.cheotmadi.app</code>에 기존 레코드가 있다는 것을 찾았습니다. 덮어쓰면 다른 터널의 연결이 끊길 수 있어서 멈추고 사용자에게 물었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>기존 DNS 레코드 보존</li></ul>
+    </article>
+    <article class="entry" id="p8">
+      <header><span class="no">#08</span><h3>Cloudflare 로그인 이어서</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>로그인까진 했는데 뭐 나머지는 알아서 된건가?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>인증서 파일이 아직 없다는 것을 확인했습니다. 브라우저에서 zone을 고르고 Authorize를 눌러야 한다고 안내했습니다.</li></ul></div>
+    </article>
+    <article class="entry" id="p9">
+      <header><span class="no">#09</span><h3>도메인 변경</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>dev.cheotmadi.app 말고 commerce.cheotmadi.app 이거 사용하자.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>호스트 이름을 바꾸고 CNAME을 새로 추가했습니다. 기존 레코드는 건드리지 않았습니다.</li><li>외부 주소에서 세 가지를 확인했습니다.<ul><li>메인 페이지</li><li>상품 이미지</li><li>Playwright로 로그인한 뒤 <code>/cart</code>로 이동</li></ul></li><li>로컬 DNS가 "없는 주소" 결과를 기억해 접속이 안 될 수 있다고 알렸고, 캐시를 비우는 명령을 안내했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>외부 페이지 200</li><li>이미지 200</li><li>외부 로그인 성공</li></ul>
+    </article>
+    <article class="entry" id="p10">
+      <header><span class="no">#10</span><h3>프론트엔드와 터널만 띄우는 명령</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>tunnel, fe만 띄우는 명령어도 하나 추가해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>npm run dev:tunnel:fe</code>를 추가했습니다. <code>MOCK=0</code>으로 목 서버와 이미지 프록시를 건너뛰고, 실제 백엔드는 <code>API_BASE_URL</code>로 연결합니다.</li><li>목 서버가 뜨지 않는 것과 터널이 뜨는 것을 확인했습니다. 확인 뒤 원래 모드로 되돌려 두었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>8080 미사용 확인</li><li>터널 기동 확인</li></ul>
+    </article>
+    <article class="entry" id="p11">
+      <header><span class="no">#11</span><h3>포트폴리오용 프롬프트 기록</h3><time datetime="2026-11-24">2026-11-24</time></header>
+      <blockquote class="prompt"><p>굿 이 fe는 포트폴리오용이니, 우리가 주고 받은 prompt를 채용자가 보기 좋게 html로 정리해서 root에 하나 만들어놔. claude.md에 앞으로 여기에 계속 update하라고 하고.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>이 페이지(<code>prompts.html</code>)를 만들었습니다. 프롬프트는 원문 그대로 두고, 응답은 한 일과 검증 결과로 요약했습니다.</li><li><code>CLAUDE.md</code>에 규칙을 적었습니다. 작업이 끝날 때마다 이 파일에 항목을 하나씩 추가하고, 비공개 정보는 넣지 않습니다.</li></ul></div>
+    </article>
+    <!-- APPEND-ENTRY-HERE -->
+    </div>
+  </section>
+
+  <footer>
+    <p>저장소 안내는 <a href="README.md">README.md</a>, 설계는 <a href="docs/architecture.md">docs/architecture.md</a>, 결정 기록은 <a href="docs/decisions.tsv">docs/decisions.tsv</a>에 있습니다.</p>
+  </footer>
+</main>
+</body>
+</html>
