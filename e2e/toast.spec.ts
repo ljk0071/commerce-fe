@@ -30,6 +30,12 @@ for (const [device, use] of [
 
       await expect(toast(page)).toContainText("장바구니에 2개를 담았습니다.");
       await expect(add).toBeFocused();
+      const addBottom = await add.evaluate((button) => button.getBoundingClientRect().bottom);
+      const toastTop = await toast(page).evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+        return element.getBoundingClientRect().top;
+      });
+      expect(addBottom).toBeLessThanOrEqual(toastTop);
       const status = page.getByRole("main").getByText("장바구니에 2개 담겨 있습니다.");
       await expect(status).toBeVisible();
 

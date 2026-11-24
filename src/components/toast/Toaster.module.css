@@ -4,7 +4,7 @@
 
 /* A visible toast covers the bottom of the page, so focused elements scroll clear of it (WCAG 2.4.11). */
 :global(html):has(.toast:popover-open) {
-  scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block-end: calc(10rem + env(safe-area-inset-bottom, 0px));
 }
 
 .toast {

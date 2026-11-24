@@ -53,7 +53,11 @@ function ToastItem({ toast }: { toast: Toast }) {
       ref={(node) => {
         if (!node) return;
         const shown = node.matches(":popover-open");
-        if (toast.open && !shown) node.showPopover();
+        if (toast.open && !shown) {
+          node.showPopover();
+          const opener = toast.returnFocusTo;
+          if (opener instanceof HTMLElement && opener !== document.body) opener.scrollIntoView({ block: "nearest" });
+        }
         if (!toast.open && shown) node.hidePopover();
       }}
       onToggle={async (event) => {
