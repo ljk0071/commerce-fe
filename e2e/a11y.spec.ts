@@ -11,6 +11,7 @@ import {
   signIn,
   type TestUser,
 } from "./support";
+import { USES_MOCK } from "./env";
 import { fakeToss, TOSS_SDK_URL } from "./toss";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
@@ -24,7 +25,8 @@ interface Fixture {
   user: TestUser;
   productId: number;
   orderId: number;
-  paidOrderId: number;
+  /** Only the mock's fake Toss approves a made-up paymentKey, so a real backend has no paid order here. */
+  paidOrderId: number | null;
   cancelledOrderId: number;
 }
 
@@ -38,10 +40,13 @@ test.beforeAll(async ({ request }) => {
     return createOrderViaApi(request, user);
   };
   const orderId = await placeOrder();
-  const paidOrderId = await placeOrder();
-  const { tossOrderId, amount } = await checkoutViaApi(request, user, paidOrderId);
-  const paid = await confirmViaApi(request, user, paidOrderId, crypto.randomUUID(), { paymentKey: `tgen_a11y_${paidOrderId}`, tossOrderId, amount: amount.amount });
-  expect(paid.status()).toBe(200);
+  let paidOrderId: number | null = null;
+  if (USES_MOCK) {
+    paidOrderId = await placeOrder();
+    const { tossOrderId, amount } = await checkoutViaApi(request, user, paidOrderId);
+    const paid = await confirmViaApi(request, user, paidOrderId, crypto.randomUUID(), { paymentKey: `tgen_a11y_${paidOrderId}`, tossOrderId, amount: amount.amount });
+    expect(paid.status()).toBe(200);
+  }
   const cancelledOrderId = await placeOrder();
   await cancelOrderViaApi(request, user, cancelledOrderId);
   await putInCart(request, user, product.id, 2);
@@ -90,7 +95,7 @@ const SCREENS: Screen[] = [
       await expect(page.getByRole("dialog")).toBeVisible();
     },
   },
-  { name: "결제 완료 주문 상세", path: () => `/orders/${fixture.paidOrderId}?paid=1`, signedIn: true },
+  ...(USES_MOCK ? [{ name: "결제 완료 주문 상세", path: () => `/orders/${fixture.paidOrderId}?paid=1`, signedIn: true }] : []),
   { name: "결제", path: () => `/orders/${fixture.orderId}/payment`, signedIn: true, route: (page) => fakeToss(page), prepare: payReady, exclude: TOSS_IFRAMES },
   {
     name: "결제 화면 불러오기 실패",

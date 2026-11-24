@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmIdempotencyKey } from "../src/features/payment/toss-return";
-import { APP_URL } from "./env";
+import { APP_URL, USES_MOCK } from "./env";
 import {
   cancelOrderViaApi,
   checkoutViaApi,
@@ -44,6 +44,7 @@ async function expectPending(request: Parameters<typeof createUser>[0], user: Te
 }
 
 test("payment: paying through the Toss widget shows PAID with the payment summary", async ({ page, request }) => {
+  test.skip(!USES_MOCK, "Only the mock's fake Toss approves a made-up paymentKey.");
   const { orderId, checkout } = await pendingOrder(page, request);
   await fakeToss(page, { kind: "approve", paymentKey: `tgen_ok_${orderId}` });
 
@@ -84,6 +85,7 @@ test("payment: closing the Toss window lands on the fail page as a cancel with a
 });
 
 test("payment: a Toss rejection at confirm shows the Toss message and keeps the order payable", async ({ page, request }) => {
+  // The mock's fake Toss rejects a fail_ key with REJECT_CARD_PAYMENT; the real Toss test API rejects it as unknown.
   const { user, orderId } = await pendingOrder(page, request);
   await fakeToss(page, { kind: "approve", paymentKey: `fail_card_${orderId}` });
   await openPayment(page, orderId);
@@ -92,8 +94,11 @@ test("payment: a Toss rejection at confirm shows the Toss message and keeps the 
 
   await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("결제하지 못했습니다");
-  await expect(page.getByText("한도초과 혹은 잔액부족으로 결제에 실패했습니다.")).toBeVisible();
-  await expect(page.getByText("오류 코드 REJECT_CARD_PAYMENT")).toBeVisible();
+  await expect(page.getByText(/^오류 코드 [A-Z_]+$/)).toBeVisible();
+  if (USES_MOCK) {
+    await expect(page.getByText("한도초과 혹은 잔액부족으로 결제에 실패했습니다.")).toBeVisible();
+    await expect(page.getByText("오류 코드 REJECT_CARD_PAYMENT")).toBeVisible();
+  }
   await expect(page.getByRole("link", { name: "다시 결제하기" })).toBeVisible();
   await expectPending(request, user, orderId);
 });
@@ -115,6 +120,7 @@ test("payment: a tampered amount in the successUrl is refused with PAYMENT_AMOUN
 });
 
 test("payment: loading the successUrl again replays the confirm with the same Idempotency-Key and charges once", async ({ page, request }) => {
+  test.skip(!USES_MOCK, "Only the mock's fake Toss approves a made-up paymentKey.");
   const { user, orderId, checkout } = await pendingOrder(page, request);
   const paymentKey = `tgen_refresh_${orderId}`;
   await fakeToss(page, { kind: "approve", paymentKey });
