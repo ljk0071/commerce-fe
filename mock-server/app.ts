@@ -1,10 +1,11 @@
 // Mock Commerce API: a node:http handler that implements every operation in contract/openapi.yaml on in-memory state.
-// The social login browser paths live in oauth.ts.
-import { randomBytes } from 'node:crypto';
+// The social login browser paths live in oauth.ts; Toss Payments calls go through toss.ts.
+import { randomBytes, randomUUID } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
 import { BINDING, createOAuth } from './oauth.ts';
 import { hashPassword, IMAGE_HEIGHT, IMAGE_WIDTH, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
+import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
 import { check, type FieldError, type Rule, type Shape } from './validate.ts';
 
 type Schemas = components['schemas'];
@@ -12,7 +13,7 @@ type Money = Schemas['Money'];
 type OrderStatus = Schemas['OrderStatus'];
 type Action = Schemas['Order']['allowedActions'][number];
 
-export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; publicUrl?: string };
+export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; publicUrl?: string; toss?: TossGateway };
 
 const TOKEN_TTL_SECONDS = 86_400;
 const FREE_SHIPPING_FROM = 50_000;
@@ -78,16 +79,23 @@ const SHIPPING_ADDRESS: Shape<Schemas['ShippingAddress']> = {
 const CREATE_ORDER: Shape<Schemas['CreateOrderRequest']> = {
   shippingAddress: { type: 'object', label: '배송지', fields: SHIPPING_ADDRESS },
 };
+const CONFIRM_PAYMENT: Shape<Schemas['ConfirmPaymentRequest']> = {
+  paymentKey: { type: 'string', label: '결제 키', minLength: 1, maxLength: 200 },
+  tossOrderId: { type: 'string', label: '토스 주문 번호', pattern: { regex: /^[A-Za-z0-9_-]{6,64}$/, message: '토스 주문 번호 형식이 올바르지 않습니다.' } },
+  amount: { type: 'integer', label: '결제 금액', minimum: 0 },
+};
 
 class ApiError extends Error {
   readonly status: number;
   readonly code: Schemas['ErrorCode'];
   readonly errors: FieldError[] | undefined;
-  constructor(status: number, code: Schemas['ErrorCode'], detail: string, errors?: FieldError[]) {
+  readonly tossCode: string | undefined;
+  constructor(status: number, code: Schemas['ErrorCode'], detail: string, errors?: FieldError[], tossCode?: string) {
     super(detail);
     this.status = status;
     this.code = code;
     this.errors = errors;
+    this.tossCode = tossCode;
   }
 }
 
@@ -95,9 +103,12 @@ const invalid = (errors: FieldError[], detail = errors.length === 1 ? errors[0]!
   new ApiError(400, 'VALIDATION_FAILED', detail, errors);
 const notFound = (detail: string) => new ApiError(404, 'NOT_FOUND', detail);
 const outOfStock = (p: Product) => new ApiError(409, 'OUT_OF_STOCK', `${p.name} 상품의 재고가 부족합니다. 남은 수량은 ${p.stockQuantity}개입니다.`);
+const notPayable = (o: Order) => new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATUS_PHRASE[o.status]} 주문은 결제할 수 없습니다.`);
+const rejected = ({ code, message }: TossFailure) => new ApiError(409, 'PAYMENT_REJECTED', message, undefined, code);
 
 type Req = { params: Record<string, string>; query: URLSearchParams; headers: IncomingHttpHeaders; body: string; now: Date; user: () => User };
 type Reply = { status: number; body: unknown };
+type Route = (r: Req) => Reply | Promise<Reply>;
 const ok = (body: unknown): Reply => ({ status: 200, body });
 
 function validated<T>(input: Record<string, unknown>, fields: Shape<T>): T {
@@ -178,6 +189,9 @@ const toDetail = (p: Product): Schemas['ProductDetail'] => ({
 
 const toOrderLine = (l: OrderLine): Schemas['OrderLine'] => ({ ...l, unitPrice: won(l.unitPrice), lineTotal: won(l.unitPrice * l.quantity) });
 const orderNumber = (o: Order) => `${iso(o.createdAt).slice(0, 10).replaceAll('-', '')}-${String(o.id).padStart(6, '0')}`;
+const orderTotal = (o: Order) => totals(o.lines.map(toOrderLine)).total;
+/** Toss's orderName: at most 100 characters, like "베이직 캔버스 에코백 외 2건". */
+const orderName = (o: Order) => [...`${o.lines[0].name}${o.lines.length > 1 ? ` 외 ${o.lines.length - 1}건` : ''}`].slice(0, 100).join('');
 
 function toOrder(o: Order): Schemas['Order'] {
   const lines = o.lines.map(toOrderLine);
@@ -202,7 +216,7 @@ const toOrderSummary = (o: Order): Schemas['OrderSummary'] => ({
   orderNumber: orderNumber(o),
   status: o.status,
   createdAt: iso(o.createdAt),
-  total: totals(o.lines.map(toOrderLine)).total,
+  total: orderTotal(o),
   firstLineName: o.lines[0].name,
   lineCount: o.lines.length,
 });
@@ -231,11 +245,28 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 export function createApp(options: AppOptions = {}) {
   const { now = () => new Date(), latencyMs = 0, failRate = 0, publicUrl = 'http://localhost:8080' } = options;
+  const toss = options.toss ?? createFakeToss(now);
   const db = seed(publicUrl);
   const products = new Map(db.products.map((p) => [p.id, p]));
   const sessions = new Map<string, { user: User; expiresAt: number }>();
   const carts = new Map<number, Map<number, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
+  const customerKeys = new Map<number, string>();
+  const orderLocks = new Map<number, Promise<unknown>>();
+
+  /** Runs one state change on an order at a time, like the backend's row lock, so a refresh cannot confirm twice. */
+  function locked<T>(order: Order, task: () => Promise<T>): Promise<T> {
+    const run = (orderLocks.get(order.id) ?? Promise.resolve()).then(task);
+    orderLocks.set(order.id, run.catch(() => undefined));
+    return run;
+  }
+
+  /** Toss's customerKey: fixed per user and unguessable. */
+  function customerKeyOf(user: User): string {
+    const key = customerKeys.get(user.id) ?? randomUUID();
+    customerKeys.set(user.id, key);
+    return key;
+  }
 
   /** One record per (user, key) across createOrder and confirmPayment, like the backend's idempotency_record table. */
   function replay(key: string, fingerprint: string): Order | undefined {
@@ -298,7 +329,15 @@ export function createApp(options: AppOptions = {}) {
     }
   }
 
-  const routes: Record<string, (r: Req) => Reply> = {
+  async function refund(order: Order) {
+    if (order.status !== 'PAID' || !order.payment?.paymentKey) return;
+    const result = await toss.cancel(order.payment.paymentKey, '구매자가 주문을 취소했습니다.');
+    if (!result.ok && result.error.code !== 'ALREADY_CANCELED_PAYMENT') {
+      throw new ApiError(500, 'INTERNAL_ERROR', `환불하지 못해 주문을 취소하지 않았습니다. 잠시 후 다시 시도해 주세요. (${result.error.message})`);
+    }
+  }
+
+  const routes: Record<string, Route> = {
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
       if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입된 이메일입니다.');
@@ -384,8 +423,10 @@ export function createApp(options: AppOptions = {}) {
 
       for (const w of wanted) w.product.stockQuantity -= w.quantity;
       const snapshot = ({ product: p, quantity }: (typeof wanted)[number]): OrderLine => ({ productId: p.id, name: p.name, thumbnail: p.images[0], unitPrice: p.price, quantity });
+      const id = db.orders.length + 1;
       const order: Order = {
-        id: db.orders.length + 1,
+        id,
+        tossOrderId: `${iso(r.now).slice(0, 10).replaceAll('-', '')}-${String(id).padStart(6, '0')}-${randomBytes(6).toString('base64url')}`,
         userId: me.id,
         status: 'PENDING_PAYMENT',
         createdAt: r.now,
@@ -404,10 +445,58 @@ export function createApp(options: AppOptions = {}) {
 
     'GET /orders/:orderId': (r) => ok(toOrder(ownOrder(r.user(), pathId(r, 'orderId')))),
 
+    'POST /orders/:orderId/payment/checkout': (r) => {
+      const me = r.user();
+      const order = ownOrder(me, pathId(r, 'orderId'));
+      if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
+      const checkout: Schemas['PaymentCheckout'] = {
+        clientKey: toss.clientKey,
+        customerKey: customerKeyOf(me),
+        tossOrderId: order.tossOrderId,
+        orderName: orderName(order),
+        amount: orderTotal(order),
+        customerName: me.name,
+        customerEmail: me.email,
+      };
+      return ok(checkout);
+    },
+
+    'POST /orders/:orderId/payment/confirm': (r) => {
+      const me = r.user();
+      const orderId = pathId(r, 'orderId');
+      const key = `${me.id}:${idempotencyKey(r)}`;
+      const body = parseBody(r, CONFIRM_PAYMENT);
+      const order = ownOrder(me, orderId);
+      const fingerprint = JSON.stringify({ operation: 'CONFIRM_PAYMENT', orderId, body });
+      return locked(order, async () => {
+        if (replay(key, fingerprint)) return ok(toOrder(order));
+        if (order.status === 'PAID' && order.payment?.paymentKey === body.paymentKey) return ok(toOrder(order));
+        if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
+        if (body.tossOrderId !== order.tossOrderId || body.amount !== orderTotal(order).amount) {
+          throw new ApiError(422, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이나 주문 번호가 주문과 달라 결제하지 않았습니다. 다시 결제해 주세요.');
+        }
+        const result = await toss.confirm({ paymentKey: body.paymentKey, orderId: body.tossOrderId, amount: body.amount });
+        if (!result.ok) throw rejected(result.error);
+        const approval = result.value;
+        if (approval.status !== 'DONE') {
+          await toss.cancel(body.paymentKey, '입금을 기다리는 결제수단은 받지 않습니다.');
+          throw new ApiError(409, 'PAYMENT_REJECTED', '입금을 기다리는 결제수단(가상계좌 등)은 쓸 수 없습니다. 다른 결제수단을 골라 주세요.');
+        }
+        order.status = 'PAID';
+        order.paidAt = r.now;
+        order.payment = { paymentKey: body.paymentKey, method: approval.method, approvedAt: approval.approvedAt, receiptUrl: approval.receiptUrl };
+        idempotencyKeys.set(key, { fingerprint, order });
+        return ok(toOrder(order));
+      });
+    },
+
     'POST /orders/:orderId/cancel': (r) => {
       const order = ownOrder(r.user(), pathId(r, 'orderId'));
-      cancel(order, r.now);
-      return ok(toOrder(order));
+      return locked(order, async () => {
+        if (ALLOWED_ACTIONS[order.status].includes('CANCEL')) await refund(order);
+        cancel(order, r.now);
+        return ok(toOrder(order));
+      });
     },
   };
 
@@ -447,7 +536,7 @@ export function createApp(options: AppOptions = {}) {
           if (!session || session.expiresAt <= at.getTime()) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
           return session.user;
         };
-        const reply = route.handle({ params: match.groups ?? {}, query: url.searchParams, headers: req.headers, body, now: at, user });
+        const reply = await route.handle({ params: match.groups ?? {}, query: url.searchParams, headers: req.headers, body, now: at, user });
         return send(res, reply.status, 'application/json', JSON.stringify(reply.body));
       }
       throw notFound('요청한 주소를 찾을 수 없습니다.');
@@ -461,6 +550,7 @@ export function createApp(options: AppOptions = {}) {
         detail: e.message,
         instance: url.pathname,
         code: e.code,
+        ...(e.tossCode && { tossCode: e.tossCode }),
         ...(e.errors && { errors: e.errors }),
       };
       send(res, e.status, 'application/problem+json', JSON.stringify(problem));

@@ -26,7 +26,7 @@ export default defineConfig({
       ? [
           {
             command: "node mock-server/server.ts",
-            env: { PORT: String(MOCK_PORT), MOCK_QUIET: "1" },
+            env: { PORT: String(MOCK_PORT), MOCK_QUIET: "1", MOCK_TOSS: "fake" },
             url: `${API_BASE_URL}/api/v1/categories`,
             reuseExistingServer: false,
           },

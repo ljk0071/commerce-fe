@@ -24,6 +24,8 @@ export type OrderLine = { productId: number; name: string; thumbnail: Image; uni
 export type Payment = { paymentKey: string | null; method: string; approvedAt: Date; receiptUrl: string | null };
 export type Order = {
   id: number;
+  /** The orderId Toss sees. It carries a random suffix: the docs test keys are shared, so a restarted mock must not reuse one. */
+  tossOrderId: string;
   userId: number;
   status: Schemas['OrderStatus'];
   createdAt: Date;
@@ -137,6 +139,7 @@ export function seed(publicUrl: string): Db {
     const paidAt = paid ? plus(createdAt, 2 * MINUTE) : null;
     orders.push({
       id,
+      tossOrderId: `seed-order-${id}`,
       userId: 1,
       status,
       createdAt,

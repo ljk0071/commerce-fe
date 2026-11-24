@@ -1,0 +1,63 @@
+// What the sandbox gateway sends to the Toss API and how it reads the answers, with fetch replaced.
+import { describe, expect, it } from 'vitest';
+import { createSandboxToss } from './toss.ts';
+
+type Sent = { url: string; init: RequestInit };
+
+function tossAnswering(status: number, body: unknown) {
+  const sent: Sent[] = [];
+  const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    sent.push({ url: String(url), init: init! });
+    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  }) as typeof globalThis.fetch;
+  return { toss: createSandboxToss({ clientKey: 'test_gck_x', secretKey: 'test_gsk_secret', fetch }), sent };
+}
+
+const header = (sent: Sent, name: string) => new Headers(sent.init.headers).get(name);
+
+describe('sandbox Toss gateway', () => {
+  it('confirms with Basic auth of the secret key and a colon, and one Idempotency-Key per paymentKey', async () => {
+    const { toss, sent } = tossAnswering(200, {
+      status: 'DONE',
+      method: '간편결제',
+      approvedAt: '2026-11-24T10:03:00+09:00',
+      receipt: { url: 'https://dashboard.tosspayments.com/receipt/redirection?transactionId=t1' },
+    });
+    const request = { paymentKey: 'tgen_1', orderId: '20261124-000031-abc', amount: 32_700 };
+
+    const first = await toss.confirm(request);
+    await toss.confirm(request);
+    await toss.confirm({ ...request, paymentKey: 'tgen_2' });
+
+    expect(first).toEqual({
+      ok: true,
+      value: { status: 'DONE', method: '간편결제', approvedAt: new Date('2026-11-24T10:03:00+09:00'), receiptUrl: 'https://dashboard.tosspayments.com/receipt/redirection?transactionId=t1' },
+    });
+    expect(sent[0]!.url).toBe('https://api.tosspayments.com/v1/payments/confirm');
+    expect(sent[0]!.init.method).toBe('POST');
+    expect(header(sent[0]!, 'authorization')).toBe(`Basic ${btoa('test_gsk_secret:')}`);
+    expect(JSON.parse(String(sent[0]!.init.body))).toEqual(request);
+    expect(header(sent[1]!, 'idempotency-key')).toBe(header(sent[0]!, 'idempotency-key'));
+    expect(header(sent[2]!, 'idempotency-key')).not.toBe(header(sent[0]!, 'idempotency-key'));
+  });
+
+  it('passes on the code and message of a Toss error', async () => {
+    const { toss } = tossAnswering(404, { code: 'NOT_FOUND_PAYMENT_SESSION', message: '결제 시간이 만료되어 결제 진행 데이터가 존재하지 않습니다.' });
+
+    expect(await toss.confirm({ paymentKey: 'tgen_old', orderId: 'order-1', amount: 1000 })).toEqual({
+      ok: false,
+      error: { code: 'NOT_FOUND_PAYMENT_SESSION', message: '결제 시간이 만료되어 결제 진행 데이터가 존재하지 않습니다.' },
+    });
+  });
+
+  it('cancels at /v1/payments/{paymentKey}/cancel with a reason and a fixed Idempotency-Key', async () => {
+    const { toss, sent } = tossAnswering(200, { status: 'CANCELED' });
+
+    expect(await toss.cancel('tgen_1', '구매자가 주문을 취소했습니다.')).toEqual({ ok: true, value: null });
+    await toss.cancel('tgen_1', '구매자가 주문을 취소했습니다.');
+
+    expect(sent[0]!.url).toBe('https://api.tosspayments.com/v1/payments/tgen_1/cancel');
+    expect(JSON.parse(String(sent[0]!.init.body))).toEqual({ cancelReason: '구매자가 주문을 취소했습니다.' });
+    expect(header(sent[1]!, 'idempotency-key')).toBe(header(sent[0]!, 'idempotency-key'));
+  });
+});

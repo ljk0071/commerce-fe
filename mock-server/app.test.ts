@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions } from './app.ts';
 import { seed, type Product } from './seed.ts';
+import { createFakeToss, DOCS_CLIENT_KEY, type ConfirmRequest, type TossGateway } from './toss.ts';
 
 const servers: Server[] = [];
 afterEach(() => {
@@ -45,6 +46,7 @@ const catalog = seed('http://unused').products;
 const limited = catalog.find((p) => p.name.startsWith('한정판'))!;
 const plentiful = catalog.filter((p) => p.stockQuantity >= 50 && p.id !== limited.id);
 const cheap = plentiful.find((p) => p.price === 9_900)!;
+const other = plentiful.find((p) => p.id !== cheap.id)!;
 
 function clock(start = '2026-11-24T10:00:00+09:00') {
   let t = new Date(start).getTime();
@@ -360,9 +362,11 @@ describe('orders', () => {
     const expired = await call('GET', `/api/v1/orders/${created.id}`, { token });
     expect(expired.body).toMatchObject({ status: 'CANCELLED', cancelledAt: created.paymentDueAt, paymentDueAt: null, allowedActions: [] });
     expect((await product(limited.id)).stockQuantity).toBe(before);
+    const late = await call('POST', `/api/v1/orders/${created.id}/payment/checkout`, { token });
+    expect(late.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
-  it('expires an overdue order before listOrders and cancelOrder answer', async () => {
+  it('expires an overdue order before listOrders, cancelOrder and confirmPayment answer', async () => {
     const time = clock();
     const { call, signup, putItem, order } = await start({ now: time.now });
     const token = await signup('late@example.com');
@@ -373,6 +377,8 @@ describe('orders', () => {
     };
     const listed = await overdue();
     const cancelled = await overdue();
+    const confirmed = await overdue();
+    const { body: checkout } = await call('POST', `/api/v1/orders/${confirmed.id}/payment/checkout`, { token });
     time.advance(30 * MINUTE);
 
     const list = (await call('GET', '/api/v1/orders', { token })).body.content as { id: number; status: string }[];
@@ -380,6 +386,13 @@ describe('orders', () => {
     const cancel = await call('POST', `/api/v1/orders/${cancelled.id}/cancel`, { token });
     expect(cancel.status).toBe(200);
     expect(cancel.body).toMatchObject({ status: 'CANCELLED', cancelledAt: cancelled.paymentDueAt, paymentDueAt: null });
+    const confirm = await call('POST', `/api/v1/orders/${confirmed.id}/payment/confirm`, {
+      token,
+      key: randomUUID(),
+      body: { paymentKey: 'tgen_late', tossOrderId: checkout.tossOrderId, amount: checkout.amount.amount },
+    });
+    expect(confirm.status).toBe(409);
+    expect(confirm.body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
   it('lists the demo history newest first in two pages with id-desc ties', async () => {
@@ -415,6 +428,7 @@ describe('orders', () => {
     const delivered = list.find((o) => o.status === 'DELIVERED')!;
     expect((await call('POST', `/api/v1/orders/${shipped.id}/cancel`, { token })).body.code).toBe('ORDER_NOT_CANCELLABLE');
     expect((await call('POST', `/api/v1/orders/${delivered.id}/cancel`, { token })).status).toBe(409);
+    expect((await call('POST', `/api/v1/orders/${shipped.id}/payment/checkout`, { token })).body.code).toBe('ORDER_NOT_PAYABLE');
   });
 
   it("hides another user's order behind 404", async () => {
@@ -423,12 +437,205 @@ describe('orders', () => {
     for (const [method, path, init] of [
       ['GET', '/api/v1/orders/1', {}],
       ['POST', '/api/v1/orders/1/cancel', {}],
+      ['POST', '/api/v1/orders/1/payment/checkout', {}],
+      ['POST', '/api/v1/orders/1/payment/confirm', { key: randomUUID(), body: { paymentKey: 'tgen_x', tossOrderId: 'seed-order-1', amount: 1000 } }],
     ] as const) {
       const res = await call(method, path, { token: stranger, ...init });
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('NOT_FOUND');
     }
     expect((await call('GET', '/api/v1/orders', { token: stranger })).body.page.totalElements).toBe(0);
+  });
+});
+
+describe('payments (Toss)', () => {
+  /** A fake Toss that records what the mock sends it. */
+  function recordingToss(now: () => Date, overrides: Partial<TossGateway> = {}) {
+    const fake = createFakeToss(now);
+    const confirms: ConfirmRequest[] = [];
+    const cancels: string[] = [];
+    const gateway: TossGateway = {
+      clientKey: fake.clientKey,
+      confirm: (request) => (confirms.push(request), (overrides.confirm ?? fake.confirm)(request)),
+      cancel: (paymentKey, reason) => (cancels.push(paymentKey), (overrides.cancel ?? fake.cancel)(paymentKey, reason)),
+    };
+    return { gateway, confirms, cancels };
+  }
+
+  async function setup(overrides: Partial<TossGateway> = {}) {
+    const time = clock();
+    const toss = recordingToss(time.now, overrides);
+    const app = await start({ now: time.now, toss: toss.gateway });
+    const token = await app.login();
+    const placeOrder = async () => {
+      await app.putItem(token, cheap.id, 2);
+      await app.putItem(token, other.id, 1);
+      return (await app.order(token)).body as { id: number; total: { amount: number } };
+    };
+    const checkout = async (orderId: number) => (await app.call('POST', `/api/v1/orders/${orderId}/payment/checkout`, { token })).body;
+    const confirm = (orderId: number, body: object, key: string = randomUUID()) =>
+      app.call('POST', `/api/v1/orders/${orderId}/payment/confirm`, { token, key, body });
+    const getOrder = async (orderId: number) => (await app.call('GET', `/api/v1/orders/${orderId}`, { token })).body;
+    return { ...app, time, toss, token, placeOrder, checkout, confirm, getOrder };
+  }
+
+  it('gives the widget the client key, a fixed customer key, a unique Toss order id and the server total', async () => {
+    const { placeOrder, checkout, signup, call } = await setup();
+    const first = await placeOrder();
+    const second = await placeOrder();
+    const a = await checkout(first.id);
+    const b = await checkout(second.id);
+
+    expect(a).toEqual({
+      clientKey: DOCS_CLIENT_KEY,
+      customerKey: expect.stringMatching(/^[A-Za-z0-9_=.@-]{22,50}$/),
+      tossOrderId: expect.stringMatching(/^[A-Za-z0-9_-]{6,64}$/),
+      orderName: `${cheap.name} 외 1건`,
+      amount: first.total,
+      customerName: '데모 사용자',
+      customerEmail: 'demo@example.com',
+    });
+    expect(b.customerKey).toBe(a.customerKey);
+    expect(b.tossOrderId).not.toBe(a.tossOrderId);
+    expect(await checkout(first.id)).toEqual(a);
+    const stranger = await signup('other@example.com');
+    expect((await call('POST', `/api/v1/orders/${first.id}/payment/checkout`, { token: stranger })).status).toBe(404);
+  });
+
+  it('confirms with Toss, stores the payment summary and turns the order PAID', async () => {
+    const { placeOrder, checkout, confirm, time, toss } = await setup();
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    time.advance(3 * MINUTE);
+
+    const paid = await confirm(placed.id, { paymentKey: 'tgen_ok', tossOrderId, amount: amount.amount });
+
+    expect(paid.status).toBe(200);
+    expect(paid.body).toMatchObject({
+      status: 'PAID',
+      paidAt: '2026-11-24T10:03:00+09:00',
+      paymentDueAt: null,
+      allowedActions: ['CANCEL'],
+      payment: { method: '카드', approvedAt: '2026-11-24T10:03:00+09:00', receiptUrl: 'https://example.com/fake-toss/receipts/tgen_ok' },
+    });
+    expect(toss.confirms).toEqual([{ paymentKey: 'tgen_ok', orderId: tossOrderId, amount: amount.amount }]);
+  });
+
+  it('refuses a tampered amount or a different Toss order id with PAYMENT_AMOUNT_MISMATCH and never calls Toss', async () => {
+    const { placeOrder, checkout, confirm, getOrder, toss } = await setup();
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+
+    const cheaper = await confirm(placed.id, { paymentKey: 'tgen_cheap', tossOrderId, amount: amount.amount - 1 });
+    const otherOrder = await confirm(placed.id, { paymentKey: 'tgen_other', tossOrderId: 'seed-order-1', amount: amount.amount });
+
+    for (const refused of [cheaper, otherOrder]) {
+      expect(refused.status).toBe(422);
+      expect(refused.body.code).toBe('PAYMENT_AMOUNT_MISMATCH');
+    }
+    expect(toss.confirms).toEqual([]);
+    expect((await getOrder(placed.id)).status).toBe('PENDING_PAYMENT');
+  });
+
+  it('refuses an order that is no longer payable with ORDER_NOT_PAYABLE and never calls Toss', async () => {
+    const { placeOrder, checkout, confirm, call, token, toss } = await setup();
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+
+    const refused = await confirm(placed.id, { paymentKey: 'tgen_late', tossOrderId, amount: amount.amount });
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('ORDER_NOT_PAYABLE');
+    expect(toss.confirms).toEqual([]);
+  });
+
+  it('replays the same Idempotency-Key and the same paymentKey without a second Toss call', async () => {
+    const slowToss: TossGateway['confirm'] = async (request) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return createFakeToss().confirm(request);
+    };
+    const { placeOrder, checkout, confirm, toss } = await setup({ confirm: slowToss });
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    const body = { paymentKey: 'tgen_once', tossOrderId, amount: amount.amount };
+    const key = randomUUID();
+
+    const [paid, raced] = await Promise.all([confirm(placed.id, body, key), confirm(placed.id, body, key)]);
+    const replayed = await confirm(placed.id, body, key.toUpperCase());
+    const sameKeyOtherBody = await confirm(placed.id, { ...body, amount: amount.amount + 1 }, key);
+    const newKeySamePayment = await confirm(placed.id, body);
+    const otherPayment = await confirm(placed.id, { ...body, paymentKey: 'tgen_twice' });
+
+    expect(paid.status).toBe(200);
+    expect(raced.body).toEqual(paid.body);
+    expect(replayed.body).toEqual(paid.body);
+    expect(sameKeyOtherBody.status).toBe(422);
+    expect(sameKeyOtherBody.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect(newKeySamePayment.body).toEqual(paid.body);
+    expect(otherPayment.status).toBe(409);
+    expect(otherPayment.body.code).toBe('ORDER_NOT_PAYABLE');
+    expect(toss.confirms).toHaveLength(1);
+  });
+
+  it('answers a Toss rejection with PAYMENT_REJECTED and the Toss code, and leaves the order payable', async () => {
+    const { placeOrder, checkout, confirm, getOrder } = await setup();
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    const key = randomUUID();
+
+    const rejected = await confirm(placed.id, { paymentKey: 'fail_card', tossOrderId, amount: amount.amount }, key);
+
+    expect(rejected.status).toBe(409);
+    expect(rejected.body).toMatchObject({ code: 'PAYMENT_REJECTED', tossCode: 'REJECT_CARD_PAYMENT', detail: '한도초과 혹은 잔액부족으로 결제에 실패했습니다.' });
+    expect((await getOrder(placed.id)).status).toBe('PENDING_PAYMENT');
+    const retried = await confirm(placed.id, { paymentKey: 'tgen_retry', tossOrderId, amount: amount.amount }, key);
+    expect(retried.body.status).toBe('PAID');
+  });
+
+  it('cancels a payment Toss approved but left waiting for a deposit, and answers PAYMENT_REJECTED', async () => {
+    const waiting: TossGateway['confirm'] = async () => ({ ok: true, value: { status: 'WAITING_FOR_DEPOSIT', method: '가상계좌', approvedAt: new Date(), receiptUrl: null } });
+    const { placeOrder, checkout, confirm, getOrder, toss } = await setup({ confirm: waiting });
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+
+    const refused = await confirm(placed.id, { paymentKey: 'tgen_va', tossOrderId, amount: amount.amount });
+
+    expect(refused.body.code).toBe('PAYMENT_REJECTED');
+    expect(toss.cancels).toEqual(['tgen_va']);
+    expect((await getOrder(placed.id)).status).toBe('PENDING_PAYMENT');
+  });
+
+  it('refunds a PAID order through Toss once when it is cancelled, and keeps it PAID when the refund fails', async () => {
+    let refundWorks = false;
+    const cancel: TossGateway['cancel'] = async () =>
+      refundWorks ? { ok: true, value: null } : { ok: false, error: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING', message: '내부 시스템 처리 작업이 실패했습니다.' } };
+    const { placeOrder, checkout, confirm, call, token, getOrder, product, toss } = await setup({ cancel });
+    const before = (await product(cheap.id)).stockQuantity;
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    await confirm(placed.id, { paymentKey: 'tgen_refund', tossOrderId, amount: amount.amount });
+
+    const failed = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+    expect(failed.status).toBe(500);
+    expect((await getOrder(placed.id)).status).toBe('PAID');
+    refundWorks = true;
+    const cancelled = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+    const again = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+
+    expect(cancelled.body).toMatchObject({ status: 'CANCELLED', allowedActions: [] });
+    expect(again.body).toEqual(cancelled.body);
+    expect(toss.cancels).toEqual(['tgen_refund', 'tgen_refund']);
+    expect((await product(cheap.id)).stockQuantity).toBe(before);
+  });
+
+  it('cancels a seeded PAID order without calling Toss, since Toss never saw it', async () => {
+    const { call, token, toss } = await setup();
+    const list = (await call('GET', '/api/v1/orders?size=60', { token })).body.content as { id: number; status: string }[];
+    const paid = list.find((o) => o.status === 'PAID')!;
+
+    expect((await call('POST', `/api/v1/orders/${paid.id}/cancel`, { token })).body.status).toBe('CANCELLED');
+    expect(toss.cancels).toEqual([]);
   });
 });
 
@@ -627,6 +834,8 @@ describe('errors', () => {
     const noKey = await call('POST', '/api/v1/orders', { token, body: { shippingAddress: ADDRESS } });
     expect(noKey.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
     expect((await order(token, 'not-a-uuid')).body.errors[0].field).toBe('Idempotency-Key');
+    const confirm = await call('POST', '/api/v1/orders/1/payment/confirm', { token, key: randomUUID(), body: { paymentKey: '', tossOrderId: 'a=b', amount: -1 } });
+    expect(confirm.body.errors.map((e: { field: string }) => e.field)).toEqual(['paymentKey', 'tossOrderId', 'amount']);
 
     const query = await call('GET', `/api/v1/products?page=-1&size=61&sort=OLDEST&q=${'가'.repeat(101)}`);
     expect(query.body.errors.map((e: { field: string }) => e.field)).toEqual(['page', 'size', 'q', 'sort']);
