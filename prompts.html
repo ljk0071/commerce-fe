@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>18</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>78</b><span>단위 테스트</span></li>
-    <li><b>88</b><span>E2E 테스트 (Playwright)</span></li>
+    <li><b>81</b><span>단위 테스트</span></li>
+    <li><b>89</b><span>E2E 테스트 (Playwright)</span></li>
     <li><b>0</b><span>axe 위반 · 14화면 × 2뷰포트 × 2테마</span></li>
     <li><b>514,528</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -144,8 +144,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
     <article class="entry" id="p12">
       <header><span class="no">#12</span><h3>Google, Apple, 네이버 로그인과 다시 돌릴 수 있는 기록 검사</h3><time datetime="2026-11-24">2026-11-24</time></header>
       <blockquote class="prompt"><p>shot.mjs는 왜 지웠대? 그리고 login에 google,apple,naver를 추가할거니 그거에 맞게 로그인창 수정해줘.</p></blockquote>
-      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>shot.mjs</code>는 이 페이지를 한 번 확인하려고 만든 일회용 스크립트라 확인 뒤 지웠다고 답했습니다. 지우면 같은 확인을 다시 할 수 없으므로 <code>npm run check:prompts</code>로 남겼습니다. html-validate, axe, 가로 넘침을 390x844 다크와 1280x900 라이트에서 검사하고 스크린숏을 남깁니다. 일부러 망가뜨린 HTML에서 실패하는 것도 확인했습니다.</li><li>로그인과 회원가입 화면의 이메일 폼 위에 Google, Apple, 네이버 버튼을 넣었습니다. 각 제공자의 버튼 가이드를 원문으로 확인해 로고, 색, 라이트·다크 변형, 문구를 맞췄습니다. Apple 문구는 Apple이 직접 그리는 한국어 버튼에서 가져왔습니다.</li><li>네이버 지정 녹색 위의 흰 글자는 대비가 3.1:1이라 일반 글자 기준(4.5:1)에 못 미칩니다. 그래서 버튼 글자를 19px 굵게 써서 큰 글자 기준(3:1)을 맞췄습니다.</li><li>백엔드를 공개하지 않으려고 Spring <code>oauth2Login</code> 경로를 Next.js가 프록시합니다. Next rewrite로 충분한지 먼저 시험했습니다. echo 서버를 백엔드로 두고 <code>next start</code>, <code>next dev</code>, Cloudflare 터널에서 헤더를 측정했고, rewrite가 Spring에 필요한 것을 모두 한다는 것을 확인해 별도 프록시 코드를 만들지 않았습니다.</li><li>목 서버가 동의 화면, state 쿠키, Apple form POST, 60초 1회용 코드를 Spring처럼 흉내 냅니다. 백엔드 가이드에는 네이버 커스텀 제공자, 만료되는 Apple client_secret, Apple POST의 SameSite 문제, 콘솔에 등록할 주소를 적었습니다.</li></ul></div>
-      <ul class="chips" aria-label="검증"><li>단위 테스트 78</li><li>E2E 88</li><li>axe 위반 0 (56개 조합)</li><li>TLC 통과</li><li>check:prompts 통과</li></ul>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>shot.mjs</code>는 이 페이지를 한 번 확인하려고 만든 일회용 스크립트라 확인 뒤 지웠다고 답했습니다. 지우면 같은 확인을 다시 할 수 없으므로 <code>npm run check:prompts</code>로 남겼습니다. html-validate, axe, 가로 넘침을 390x844 다크와 1280x900 라이트에서 검사하고 스크린숏을 남깁니다. 일부러 망가뜨린 HTML에서 실패하는 것도 확인했습니다.</li><li>로그인과 회원가입 화면의 이메일 폼 위에 Google, Apple, 네이버 버튼을 넣었습니다. 각 제공자의 버튼 가이드를 원문으로 확인해 로고, 색, 라이트·다크 변형, 문구를 맞췄습니다. Apple 문구는 Apple이 직접 그리는 한국어 버튼에서 가져왔습니다.</li><li>네이버 지정 녹색 위의 흰 글자는 대비가 3.1:1이라 일반 글자 기준(4.5:1)에 못 미칩니다. 그래서 버튼 글자를 19px 굵게 써서 큰 글자 기준(3:1)을 맞췄습니다.</li><li>백엔드를 공개하지 않으려고 Spring <code>oauth2Login</code> 경로를 Next.js가 프록시합니다. Next rewrite로 충분한지 먼저 시험했습니다. echo 서버를 백엔드로 두고 <code>next start</code>, <code>next dev</code>, Cloudflare 터널에서 헤더를 측정했고, rewrite가 Spring에 필요한 것을 모두 한다는 것을 확인해 별도 프록시 코드를 만들지 않았습니다.</li><li>목 서버가 동의 화면, state 쿠키, Apple form POST, 60초 1회용 코드를 Spring처럼 흉내 냅니다. 백엔드 가이드에는 네이버 커스텀 제공자, 만료되는 Apple client_secret, Apple POST의 SameSite 문제, 콘솔에 등록할 주소를 적었습니다.</li><li>끝난 흐름을 다시 검토하다 login CSRF 구멍을 찾았습니다. 1회용 코드가 브라우저에 묶여 있지 않아서, 공격자가 자기 계정으로 받은 콜백 주소를 피해자가 열면 피해자가 공격자 계정으로 로그인됐습니다. 계약에 <code>binding</code>을 넣어 막았습니다. Next.js가 로그인을 시작할 때 난수를 httpOnly 쿠키와 백엔드에 함께 보내고, 백엔드는 그 값을 코드에 묶어 교환 때 상수 시간으로 비교합니다. 고치기 전 코드에서는 새 e2e 테스트가 피해자를 공격자 계정으로 로그인시켜 실패했고, 고친 뒤에는 통과합니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 테스트 81</li><li>E2E 89</li><li>axe 위반 0 (56개 조합)</li><li>TLC 통과</li><li>check:prompts 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
