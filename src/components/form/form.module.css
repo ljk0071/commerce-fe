@@ -127,6 +127,10 @@
   cursor: pointer;
 }
 
+.reveal:hover {
+  background: var(--surface-sunken);
+}
+
 .reveal[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);

@@ -20,6 +20,10 @@
   color: var(--text);
 }
 
+.button:active:not(:disabled, [aria-disabled="true"]) {
+  scale: 0.97;
+}
+
 .primary {
   border-color: var(--accent);
   background: var(--accent);
@@ -52,6 +56,12 @@
   background: var(--surface-sunken);
   color: var(--text-muted);
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: scale 0.1s ease-out;
+  }
 }
 
 @media (forced-colors: active) {
