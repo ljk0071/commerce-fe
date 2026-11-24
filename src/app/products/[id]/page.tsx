@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
           </p>
           <p className={styles.description}>{product.description}</p>
           {orderable > 0 ? (
-            <AddToCartForm key={inCart} productId={product.id} maxQuantity={orderable} inCart={inCart} />
+            <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} />
           ) : (
             <p className={styles.soldOut}>품절되어 지금은 담을 수 없습니다.</p>
           )}

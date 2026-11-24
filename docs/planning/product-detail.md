@@ -84,6 +84,14 @@ properties: []
 - Then `Problem.detail` 문장이 버튼 옆에 보이고, 화면은 새 재고로 다시 그려진다
 - 검증: e2e: PD-09 담는 사이 재고가 줄면 재고 부족 안내가 보인다
 
+### PD-10 담은 뒤 알림과 장바구니 상태
+
+- Given 로그인했다
+- When 사용자가 "장바구니 담기"를 누르고 담기가 성공한다
+- Then "알림" 영역에 "장바구니에 n개를 담았습니다." 토스트가 뜨고, 읽는 시간이 지나면 저절로 닫힌다. 읽는 시간은 1초에 공백을 뺀 글자마다 0.2초를 더한 값이고 5초보다 짧지 않다(`toastDuration`). 포인터나 키보드 포커스가 알림 영역에 있거나 탭이 가려져 있으면 시간이 멈추고, 돌아오면 남은 시간부터 다시 센다. 오류 토스트는 사용자가 닫을 때까지 남는다
+- Then 토스트가 닫힌 뒤에도 담기 버튼 아래에 "장바구니에 n개 담겨 있습니다."와 "장바구니 보기" 링크가 남고, 포커스는 담기 버튼에 그대로 있다
+- 검증: e2e: PD-10 toast: the add-to-cart toast closes on its own and the inline cart status stays on desktop
+
 ## 화면 상태
 
 | 상태 | 화면 |
@@ -91,4 +99,4 @@ properties: []
 | loading | 서버가 렌더링한다. 이미지 자리는 `Image.width`와 `Image.height` 비율로 미리 잡는다. 담기 요청 중에는 버튼이 비활성이고 "담는 중"을 보여 준다 |
 | empty | 없다. 없는 상품은 PD-02 |
 | error | `getProduct`가 500이면 `error.tsx`가 "상품을 불러오지 못했습니다"와 "다시 시도" 버튼을 보여 준다. 담기 실패는 PD-09 |
-| success | PD-01과 PD-07 |
+| success | PD-01, PD-07, PD-10 |

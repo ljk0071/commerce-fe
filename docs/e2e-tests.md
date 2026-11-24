@@ -51,6 +51,17 @@
 - `oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID`
 - `oauth: an unknown provider answers 404`
 
+## 장바구니 담기 알림
+
+`e2e/toast.spec.ts`
+
+`page.clock`으로 시간을 앞당겨 토스트 타이머를 기다리지 않는다.
+
+- `toast: the add-to-cart toast closes on its own and the inline cart status stays on desktop`
+- `toast: the add-to-cart toast closes on its own and the inline cart status stays on mobile`
+- `toast: the pointer over the toast keeps it open until the pointer leaves`
+- `toast: keyboard focus in the toast keeps it open, and closing returns focus to the button`
+
 ## 장바구니, 주문, 결제, 취소, 재고
 
 `e2e/checkout.spec.ts`

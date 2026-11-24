@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { Spinner } from "@/components/Spinner";
@@ -23,7 +24,7 @@ async function addAndConfirm(previous: FormState, formData: FormData): Promise<F
 export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormProps) {
   const [state, formAction, pending] = useActionState(addAndConfirm, IDLE);
   const quantityId = useId();
-  const hintId = useId();
+  const statusId = useId();
   const errorId = useId();
   const choices = Array.from({ length: maxQuantity }, (_, index) => index + 1);
   const failed = state.status === "error";
@@ -40,11 +41,12 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
       <div className={styles.field}>
         <label htmlFor={quantityId}>수량</label>
         <select
+          key={inCart}
           id={quantityId}
           name="quantity"
           className={styles.select}
           defaultValue={Math.min(Math.max(inCart, 1), maxQuantity)}
-          aria-describedby={[inCart > 0 ? hintId : "", failed ? errorId : ""].filter(Boolean).join(" ") || undefined}
+          aria-describedby={[inCart > 0 ? statusId : "", failed ? errorId : ""].filter(Boolean).join(" ") || undefined}
         >
           {choices.map((count) => (
             <option key={count} value={count}>
@@ -53,11 +55,6 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
           ))}
         </select>
       </div>
-      {inCart > 0 ? (
-        <p id={hintId} className={styles.hint}>
-          장바구니에 {inCart}개가 있습니다. 담으면 선택한 수량으로 바뀝니다.
-        </p>
-      ) : null}
       <button
         type="submit"
         className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
@@ -66,6 +63,14 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         {pending ? <Spinner label="담는 중" /> : null}
         장바구니 담기
       </button>
+      {inCart > 0 ? (
+        <p className={styles.inCart}>
+          <span id={statusId}>장바구니에 {inCart}개 담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.</span>{" "}
+          <Link href="/cart" className={styles.cartLink}>
+            장바구니 보기
+          </Link>
+        </p>
+      ) : null}
       {failed ? (
         <p id={errorId} role="alert" className={styles.error}>
           {state.message}

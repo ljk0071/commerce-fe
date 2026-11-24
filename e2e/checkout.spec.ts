@@ -37,7 +37,7 @@ test("checkout: add to cart, place order, pay shows PAID, cancel shows CANCELLED
   await page.getByLabel("수량").selectOption("2");
   await page.getByRole("button", { name: "장바구니 담기" }).click();
   await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 2개를 담았습니다.");
-  await page.getByRole("link", { name: "장바구니 보기" }).click();
+  await page.getByRole("region", { name: "알림" }).getByRole("link", { name: "장바구니 보기" }).click();
 
   await expect(page.getByRole("main").getByRole("article")).toContainText(product.name);
   await page.getByRole("link", { name: /주문하기/ }).click();

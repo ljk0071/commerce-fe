@@ -1,0 +1,78 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createUser, DESKTOP, findProduct, MOBILE, signIn } from "./support";
+
+/** Longer than any success toast's reading time, so a toast that is still open after it is paused. */
+const WELL_PAST_ANY_TOAST = 60_000;
+
+const toast = (page: Page) => page.getByRole("region", { name: "알림" }).locator("[popover]");
+
+async function openProduct(page: Page) {
+  const user = await createUser(page.request);
+  await signIn(page.context(), user);
+  const product = await findProduct(page.request, (item) => item.stockQuantity >= 20 && item.maxPerOrder >= 2);
+  await page.clock.install();
+  await page.goto(`/products/${product.id}`);
+  await page.getByLabel("수량").selectOption("2");
+}
+
+for (const [device, use] of [
+  ["desktop", DESKTOP],
+  ["mobile", MOBILE],
+] as const) {
+  test.describe(device, () => {
+    test.use(use);
+
+    test(`toast: the add-to-cart toast closes on its own and the inline cart status stays on ${device}`, async ({ page }) => {
+      await openProduct(page);
+      const add = page.getByRole("button", { name: "장바구니 담기" });
+      await add.focus();
+      await page.keyboard.press("Enter");
+
+      await expect(toast(page)).toContainText("장바구니에 2개를 담았습니다.");
+      await expect(add).toBeFocused();
+      const status = page.getByRole("main").getByText("장바구니에 2개 담겨 있습니다.");
+      await expect(status).toBeVisible();
+
+      await page.clock.fastForward(WELL_PAST_ANY_TOAST);
+
+      await expect(toast(page)).toHaveCount(0);
+      await expect(status).toBeVisible();
+      await expect(add).toBeFocused();
+      await expect(page.getByLabel("수량")).toHaveValue("2");
+      await page.getByRole("main").getByRole("link", { name: "장바구니 보기" }).click();
+      await expect(page).toHaveURL("/cart");
+    });
+  });
+}
+
+test.describe("desktop pause", () => {
+  test.use(DESKTOP);
+
+  test("toast: the pointer over the toast keeps it open until the pointer leaves", async ({ page }) => {
+    await openProduct(page);
+    await page.getByRole("button", { name: "장바구니 담기" }).click();
+    await expect(toast(page)).toBeVisible();
+
+    await toast(page).hover();
+    await page.clock.fastForward(WELL_PAST_ANY_TOAST);
+    await expect(toast(page)).toBeVisible();
+
+    await page.mouse.move(0, 0);
+    await page.clock.fastForward(WELL_PAST_ANY_TOAST);
+    await expect(toast(page)).toHaveCount(0);
+  });
+
+  test("toast: keyboard focus in the toast keeps it open, and closing returns focus to the button", async ({ page }) => {
+    await openProduct(page);
+    const add = page.getByRole("button", { name: "장바구니 담기" });
+    await add.click();
+    await toast(page).getByRole("button", { name: "닫기" }).focus();
+
+    await page.clock.fastForward(WELL_PAST_ANY_TOAST);
+    await expect(toast(page)).toBeVisible();
+
+    await page.keyboard.press("Enter");
+    await expect(toast(page)).toHaveCount(0);
+    await expect(add).toBeFocused();
+  });
+});

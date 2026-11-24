@@ -18,9 +18,18 @@
   background: var(--surface);
 }
 
-.hint {
-  color: var(--text-muted);
+.inCart {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
   font-size: 0.9375rem;
+}
+
+.cartLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  font-weight: 700;
 }
 
 .error {
