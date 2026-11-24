@@ -40,11 +40,7 @@
 
 목록 응답은 Spring Data `PagedModel` 형식이다.
 
-```kotlin
-@Configuration
-@EnableSpringDataWebSupport(pageSerializationMode = EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO)
-class WebConfig
-```
+설정 클래스 하나에 `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)`를 붙인다.
 
 이 설정이 있으면 컨트롤러가 돌려준 `Page<T>`가 다음 JSON이 된다.
 
@@ -57,16 +53,15 @@ class WebConfig
 - 범위를 넘는 `page`는 200, 빈 `content`, 정상 `page` 메타데이터다.
 - 컨트롤러 인자로 `Pageable`을 받지 않는다. `PageableHandlerMethodArgumentResolver`가 `sort=NEWEST`를 정렬 속성 이름으로 읽어 오류가 난다. `page`, `size`, `sort`를 `@RequestParam`으로 받고 `PageRequest.of(page, size, sort)`를 직접 만든다.
 
-```kotlin
-@GetMapping("/api/v1/products")
-fun listProducts(
-    @RequestParam(defaultValue = "0") @Min(0) page: Int,
-    @RequestParam(defaultValue = "20") @Min(1) @Max(60) size: Int,
-    @RequestParam(required = false) category: String?,
-    @RequestParam(required = false) @Size(max = 100) q: String?,
-    @RequestParam(defaultValue = "NEWEST") sort: ProductSort,
-): Page<ProductSummary> = productQuery.list(category, q?.trim()?.ifEmpty { null }, PageRequest.of(page, size, sort.toSort()))
-```
+`listProducts` 컨트롤러는 다섯 값을 `@RequestParam`으로 받는다.
+
+- `page`: 기본 0, `@Min(0)`
+- `size`: 기본 20, `@Min(1)`, `@Max(60)`
+- `category`: 선택
+- `q`: 선택, `@Size(max = 100)`. 앞뒤 공백을 지우고 빈 문자열이면 없는 값으로 본다.
+- `sort`: 기본 `NEWEST`, `ProductSort` enum
+
+이 값으로 `PageRequest.of(page, size, sort)`를 만들어 조회하고 `Page<ProductSummary>`를 돌려준다.
 
 정렬은 항상 마지막에 `id DESC`를 붙인다. 동점 기준이 없으면 같은 상품이 두 페이지에 나오거나 어느 페이지에도 나오지 않는다.
 
@@ -87,14 +82,7 @@ fun listProducts(
 
 오류 본문은 Spring `ProblemDetail`에 `code`와 `errors` 속성을 더한 것이다.
 
-```kotlin
-fun problem(status: HttpStatus, code: ErrorCode, detail: String, errors: List<FieldErrorDto>? = null) =
-    ProblemDetail.forStatusAndDetail(status, detail).apply {
-        title = status.reasonPhrase
-        setProperty("code", code.name)
-        if (errors != null) setProperty("errors", errors)
-    }
-```
+`ProblemDetail.forStatusAndDetail(status, detail)`로 만들고 `title`에 상태 코드의 reason phrase를 넣는다. `setProperty("code", ...)`로 `ErrorCode` 이름을 넣고, 필드 오류가 있으면 `setProperty("errors", ...)`로 `FieldError` 목록을 넣는다. 모든 오류 응답을 이 함수 하나로 만든다.
 
 ```json
 {
@@ -300,24 +288,11 @@ update product
 
 `allowedActions`와 상태 검사는 같은 값에서 나온다.
 
-```kotlin
-enum class OrderAction { PAY, CANCEL }
-
-enum class OrderStatus(val allowedActions: List<OrderAction>) {
-    PENDING_PAYMENT(listOf(OrderAction.PAY, OrderAction.CANCEL)),
-    PAID(listOf(OrderAction.CANCEL)),
-    SHIPPED(emptyList()),
-    DELIVERED(emptyList()),
-    CANCELLED(emptyList()),
-}
-```
+`OrderStatus` enum이 상태마다 허용 행동 목록을 속성으로 가진다. 응답의 `allowedActions`와 결제, 취소 요청의 상태 검사가 모두 이 속성을 읽는다. 위 표가 그 값이다.
 
 결제, 취소, 만료는 주문 행을 잠그고 처리한다. 같은 주문에 세 요청이 동시에 와도 하나씩 처리된다.
 
-```kotlin
-@Lock(LockModeType.PESSIMISTIC_WRITE)
-fun findByIdAndUserId(id: Long, userId: Long): OrderEntity?
-```
+주문 조회 메서드에 `@Lock(LockModeType.PESSIMISTIC_WRITE)`를 붙이고, 주문 id와 사용자 id로 함께 조회한다. 남의 주문은 찾지 못하므로 404가 된다.
 
 - `payOrder`: `PAID`면 200과 현재 주문을 준다. `PENDING_PAYMENT`이고 `payment_due_at > now()`면 결제하고 `PAID`, `paid_at`, `payment_method`를 쓴다. 그 밖은 409 `ORDER_NOT_PAYABLE`이다.
 - `payOrder`의 `Idempotency-Key`는 `operation = PAY_ORDER`로 같은 테이블에 저장한다. `request_hash`는 경로의 `orderId`와 본문을 함께 해시한다. `createOrder`와 같은 순서로 처리한다.
