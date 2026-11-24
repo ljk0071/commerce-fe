@@ -16,6 +16,9 @@
 }
 
 .breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
   color: var(--text-muted);
   text-decoration: underline;
   text-decoration-color: transparent;

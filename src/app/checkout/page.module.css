@@ -33,6 +33,13 @@
   background: var(--surface);
 }
 
+.items > a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--target-size);
+}
+
 .items ul {
   display: grid;
   gap: 0.5rem;

@@ -13,6 +13,12 @@
   background: var(--surface);
 }
 
+.empty a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+}
+
 .skip:focus-visible {
   justify-self: start;
   padding: 0.5rem 0.75rem;
