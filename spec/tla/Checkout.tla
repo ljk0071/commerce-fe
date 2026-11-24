@@ -7,10 +7,19 @@
 (* the client sends the same Idempotency-Key again, and the server can     *)
 (* receive the copies in any order and at any later time.                  *)
 (*                                                                         *)
-(* A replay that the contract answers with 200 and no change (payOrder on  *)
-(* a PAID order, cancelOrder on a CANCELLED order, setCartItem with the    *)
-(* same quantity) is a stutter step. Every TLA+ spec allows stutter steps, *)
-(* so those replays need no action of their own.                           *)
+(* Payment goes through Toss Payments. Each order records whether Toss     *)
+(* holds the buyer's money for it (charge) and how much (paid).            *)
+(* confirmPayment calls Toss and writes the order in one step: the backend *)
+(* guide's reconcile rule (same Toss Idempotency-Key, or a query by        *)
+(* paymentKey, before any retry or expiry) makes a crash between the two   *)
+(* end in the same state as one of them never having started.             *)
+(*                                                                         *)
+(* A replay that the contract answers with 200 and no change               *)
+(* (confirmPayment with the same paymentKey on a PAID order, cancelOrder   *)
+(* on a CANCELLED order, setCartItem with the same quantity) is a stutter  *)
+(* step, and so is every refusal that changes nothing (a Toss rejection,   *)
+(* PAYMENT_AMOUNT_MISMATCH). Every TLA+ spec allows stutter steps, so      *)
+(* those requests need no action of their own.                             *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets, Bags
 
@@ -34,9 +43,21 @@ VARIABLES
 vars == <<stock, cart, orders, net, sends>>
 
 Statuses == {"PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"}
+\* NONE: Toss holds no money for the order. CHARGED: Toss approved the
+\* payment. REFUNDED: Toss cancelled an approved payment.
+Charges == {"NONE", "CHARGED", "REFUNDED"}
 EmptyCart == [p \in Products |-> 0]
 OrderIds == 1..(Cardinality(Users) * Cardinality(Keys))
-Order == [user : Users, key : Keys, lines : [Products -> 0..MaxQty], status : Statuses]
+
+\* Every unit costs 1, so an order's total is its number of units.
+RECURSIVE SumOver(_, _)
+SumOver(f, S) == IF S = {} THEN 0 ELSE LET p == CHOOSE x \in S : TRUE IN f[p] + SumOver(f, S \ {p})
+Total(lines) == SumOver(lines, Products)
+\* The amount in the successUrl query. The browser can send any of them.
+Amounts == 0..(Cardinality(Products) * MaxQty)
+
+Order == [user : Users, key : Keys, lines : [Products -> 0..MaxQty], status : Statuses,
+          charge : Charges, paid : Amounts]
 
 -----------------------------------------------------------------------------
 (* Cart: setCartItem and removeCartItem.                                   *)
@@ -78,29 +99,35 @@ CreateOrder(m) ==
     /\ LET u == m.user IN
        IF OrdersWithKey(u, m.key) = {} /\ cart[u] # EmptyCart /\ CanReserve(u)
        THEN /\ stock' = [p \in Products |-> stock[p] - cart[u][p]]
-            /\ orders' = Append(orders, [user |-> u, key |-> m.key,
-                                         lines |-> cart[u], status |-> "PENDING_PAYMENT"])
+            /\ orders' = Append(orders, [user |-> u, key |-> m.key, lines |-> cart[u],
+                                         status |-> "PENDING_PAYMENT", charge |-> "NONE", paid |-> 0])
             /\ cart' = [cart EXCEPT ![u] = EmptyCart]
        ELSE UNCHANGED <<stock, cart, orders>>
     /\ UNCHANGED sends
 
 -----------------------------------------------------------------------------
-(* Order status: payOrder, cancelOrder, expiry, shipping.                  *)
+(* Order status: confirmPayment, cancelOrder, expiry, shipping.           *)
 
 SetStatus(i, s) == orders' = [orders EXCEPT ![i].status = s]
 
 Release(i) == stock' = [p \in Products |-> stock[p] + orders[i].lines[p]]
 
-\* POST /api/v1/orders/{orderId}/payment.
-Pay(i) ==
+\* POST /api/v1/orders/{orderId}/payment/confirm with the amount a from the
+\* successUrl. The backend calls the Toss confirm API only for a
+\* PENDING_PAYMENT order (else 409 ORDER_NOT_PAYABLE) and only when a is
+\* the order total (else 422 PAYMENT_AMOUNT_MISMATCH). Toss approves.
+Confirm(i, a) ==
     /\ orders[i].status = "PENDING_PAYMENT"
-    /\ SetStatus(i, "PAID")
+    /\ a = Total(orders[i].lines)
+    /\ orders' = [orders EXCEPT ![i].status = "PAID", ![i].charge = "CHARGED", ![i].paid = a]
     /\ UNCHANGED <<stock, cart, net, sends>>
 
-\* POST /api/v1/orders/{orderId}/cancel. Releases the reserved stock.
+\* POST /api/v1/orders/{orderId}/cancel. Releases the reserved stock and,
+\* for a PAID order, refunds through the Toss cancel API in the same step.
 Cancel(i) ==
     /\ orders[i].status \in {"PENDING_PAYMENT", "PAID"}
-    /\ SetStatus(i, "CANCELLED")
+    /\ orders' = [orders EXCEPT ![i].status = "CANCELLED",
+                                 ![i].charge = IF @ = "CHARGED" THEN "REFUNDED" ELSE @]
     /\ Release(i)
     /\ UNCHANGED <<cart, net, sends>>
 
@@ -139,7 +166,8 @@ Next ==
     \/ \E u \in Users, p \in Products : RemoveCartItem(u, p)
     \/ \E u \in Users, k \in Keys : SendCreateOrder(u, k)
     \/ \E m \in BagToSet(net) : CreateOrder(m)
-    \/ \E i \in 1..Len(orders) : Pay(i) \/ Cancel(i) \/ Expire(i) \/ Ship(i) \/ Deliver(i)
+    \/ \E i \in 1..Len(orders), a \in Amounts : Confirm(i, a)
+    \/ \E i \in 1..Len(orders) : Cancel(i) \/ Expire(i) \/ Ship(i) \/ Deliver(i)
 
 \* The expiry job runs. Users and admins act when they like.
 Spec == Init /\ [][Next]_vars /\ \A i \in OrderIds : WF_vars(Expire(i))
@@ -185,7 +213,7 @@ AllowedActions(s) ==
 \* actions the server accepts with a state change.
 AllowedActionsMatchStatus ==
     \A i \in 1..Len(orders) :
-        /\ ("PAY" \in AllowedActions(orders[i].status)) = ENABLED Pay(i)
+        /\ ("PAY" \in AllowedActions(orders[i].status)) = ENABLED (\E a \in Amounts : Confirm(i, a))
         /\ ("CANCEL" \in AllowedActions(orders[i].status)) = ENABLED Cancel(i)
 
 Transitions ==
@@ -210,6 +238,18 @@ CartClearedAfterOrder ==
           /\ orders'[i].lines = cart[orders'[i].user]
           /\ cart'[orders'[i].user] = EmptyCart
       ]_vars
+
+\* Toss charges the order total, whatever amount the browser sent back.
+PaidAtOrderTotal ==
+    \A i \in 1..Len(orders) : orders[i].charge # "NONE" => orders[i].paid = Total(orders[i].lines)
+
+\* Toss holds the buyer's money exactly while the order is paid and not
+\* cancelled, so a replayed confirm never charges twice and cancelling a
+\* paid order always refunds it.
+ChargedIffPaid ==
+    \A i \in 1..Len(orders) :
+        /\ (orders[i].charge = "CHARGED") = (orders[i].status \in {"PAID", "SHIPPED", "DELIVERED"})
+        /\ orders[i].charge = "REFUNDED" => orders[i].status = "CANCELLED"
 
 StatusOf(i) == IF i <= Len(orders) THEN orders[i].status ELSE "NONE"
 

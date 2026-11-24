@@ -4,7 +4,7 @@ title: 주문 내역
 status: ready
 api: [listOrders, getOrder, cancelOrder]
 spec: spec/tla/Checkout.tla
-properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation]
+properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation, ChargedIffPaid]
 ---
 
 # 주문 내역
@@ -46,7 +46,7 @@ properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation]
 - When 사용자가 `/orders/{orderId}`를 연다
 - Then 주문 시점 상품명과 가격(`OrderLine`), `subtotal`, `shippingFee`, `total`, 배송지, 상태, 시각이 보인다
 - Then 버튼은 `allowedActions`에 있는 것만 그린다. `status`로 버튼을 계산하지 않는다
-- Then `paymentDueAt`, `paidAt`, `cancelledAt`, `paymentMethod`는 늘 오고, 값이 없으면 `null`이다. `null`인 항목은 화면에 그리지 않는다
+- Then `paymentDueAt`, `paidAt`, `cancelledAt`, `payment`는 늘 오고, 값이 없으면 `null`이다. `null`인 항목은 화면에 그리지 않는다
 - 검증: tla: AllowedActionsMatchStatus
 - 검증: e2e: OR-04 주문 상세는 allowedActions에 있는 버튼만 보여 준다
 
@@ -54,7 +54,7 @@ properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation]
 
 - Given 주문이 `PENDING_PAYMENT`나 `PAID`다
 - When 사용자가 "취소"를 누르고 확인 대화 상자에서 "주문 취소"를 누른다
-- Then `cancelOrder` 뒤 상태는 `CANCELLED`, `allowedActions`는 `[]`이고 예약한 재고가 돌아간다
+- Then `cancelOrder` 뒤 상태는 `CANCELLED`, `allowedActions`는 `[]`이고 예약한 재고가 돌아간다. `PAID`였다면 백엔드가 같은 요청 안에서 토스 결제 취소 API로 환불한다(OR-11)
 - Then 확인 대화 상자는 모달 `<dialog>`다. 열리면 포커스가 "돌아가기" 버튼으로 가고, `Esc`로 닫히고, 닫히면 포커스가 "취소" 버튼으로 돌아온다
 - 검증: tla: ValidTransitions, StockConservation
 - 검증: e2e: OR-05 주문을 취소하면 취소됨이 되고 버튼이 사라진다
@@ -88,6 +88,21 @@ properties: [AllowedActionsMatchStatus, ValidTransitions, StockConservation]
 - When 사용자가 목록이나 상세를 본다
 - Then `PENDING_PAYMENT`는 "결제 대기", `PAID`는 "결제 완료", `SHIPPED`는 "배송 중", `DELIVERED`는 "배송 완료", `CANCELLED`는 "취소됨"으로 보인다. 색만으로 상태를 구분하지 않는다
 - 검증: e2e: OR-09 주문 상태가 한국어 이름으로 보인다
+
+### OR-10 결제 정보
+
+- Given 주문이 토스로 결제되었다
+- When 사용자가 주문 상세를 연다
+- Then "결제 정보"에 `Order.payment.method`(토스 응답 그대로, 예 "카드", "계좌이체"), `approvedAt`, 영수증 링크가 보인다. 영수증 링크는 `receiptUrl`이 `https:` 주소일 때만 그린다
+- Then 결제 전 주문은 `payment`가 `null`이라 이 영역을 그리지 않는다
+- 검증: e2e: OR-10 payment: paying through the Toss widget shows PAID with the payment summary
+
+### OR-11 결제한 주문 취소와 환불
+
+- Given 주문이 `PAID`다
+- When 사용자가 주문을 취소한다
+- Then 백엔드가 토스 결제 취소 API로 전액을 환불하고 나서 주문을 `CANCELLED`로 바꾼다. 환불이 실패하면 주문은 `PAID`로 남고 `Problem.detail`이 보인다. 다시 취소해도 환불은 한 번만 된다
+- 검증: tla: ChargedIffPaid, StockConservation
 
 ## 화면 상태
 
