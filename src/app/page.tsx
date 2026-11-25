@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeading } from "@/components/PageHeading";
 import { Pagination } from "@/features/feed/Pagination";
 import { ProductFeed } from "@/features/products/ProductFeed";
@@ -51,15 +51,9 @@ export default async function ProductListPage({ searchParams }: PageProps<"/">) 
         }
         empty={
           beyondLastPage ? (
-            <>
-              <p>이 페이지에는 상품이 없습니다.</p>
-              <Link href={productListHref(filter)}>첫 페이지로 가기</Link>
-            </>
+            <EmptyState action={{ href: productListHref(filter), label: "첫 페이지로 가기" }}>이 페이지에는 상품이 없습니다.</EmptyState>
           ) : (
-            <>
-              <p>조건에 맞는 상품이 없습니다.</p>
-              <Link href="/">전체 상품 보기</Link>
-            </>
+            <EmptyState action={{ href: "/", label: "전체 상품 보기" }}>조건에 맞는 상품이 없습니다.</EmptyState>
           )
         }
       />

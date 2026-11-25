@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import buttonStyles from "@/components/button.module.css";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeading } from "@/components/PageHeading";
 import { CartSummary } from "@/features/cart/CartSummary";
 import { CheckoutForm } from "@/features/checkout/CheckoutForm";
@@ -17,12 +17,7 @@ export default async function CheckoutPage() {
     return (
       <div className={styles.page}>
         <PageHeading>주문서</PageHeading>
-        <div className={styles.empty}>
-          <p>장바구니가 비어 있어 주문할 수 없습니다.</p>
-          <Link href="/" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
-            상품 보러 가기
-          </Link>
-        </div>
+        <EmptyState action={{ href: "/", label: "상품 보러 가기" }}>장바구니가 비어 있어 주문할 수 없습니다.</EmptyState>
       </div>
     );
   }

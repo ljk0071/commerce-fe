@@ -73,7 +73,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
                 <button type="button" className={buttonStyles.button} onClick={() => dialogRef.current?.close()}>
                   돌아가기
                 </button>
-                <button type="submit" className={`${buttonStyles.button} ${buttonStyles.danger}`}>
+                <button type="submit" className={`${buttonStyles.button} ${buttonStyles.danger} ${styles.confirm}`}>
                   {cancelling ? <Spinner label="취소하는 중" /> : null}
                   주문 취소하기
                 </button>

@@ -33,9 +33,17 @@
   padding: 1.5rem;
 }
 
+.dialogBody h3 {
+  font-size: 1.25rem;
+}
+
 .dialogButtons {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.confirm {
+  min-block-size: 3rem;
 }

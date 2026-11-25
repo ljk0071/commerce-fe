@@ -59,6 +59,7 @@
   --page-inline: clamp(1rem, 0.5rem + 2.5vw, 2rem);
   --target-size: 24px;
   --control-size: 2.75rem;
+  --control-large: 3.25rem;
   --header-size: 3.75rem;
 
   accent-color: var(--accent);

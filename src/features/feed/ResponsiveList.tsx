@@ -106,7 +106,7 @@ export function ResponsiveList<T extends Identified>({
     }
   }, [items.length, status, totalElements, noun]);
 
-  if (items.length === 0) return <div className={styles.empty}>{empty}</div>;
+  if (items.length === 0) return <>{empty}</>;
 
   return (
     <div

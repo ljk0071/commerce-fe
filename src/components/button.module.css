@@ -28,6 +28,7 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+  font-weight: 700;
 }
 
 .primary:hover {
@@ -39,6 +40,7 @@
 .danger {
   border-color: var(--danger);
   color: var(--danger);
+  font-weight: 700;
 }
 
 .danger:hover {
@@ -48,6 +50,12 @@
 
 .block {
   inline-size: 100%;
+}
+
+/* The page's one decision: taller than a control, with the label as large as a price. */
+.primary.block {
+  min-block-size: var(--control-large);
+  font-size: 1.125rem;
 }
 
 .button[aria-disabled="true"],

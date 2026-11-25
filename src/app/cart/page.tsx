@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import buttonStyles from "@/components/button.module.css";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeading } from "@/components/PageHeading";
 import { CartLine } from "@/features/cart/CartLine";
 import { CartSummary } from "@/features/cart/CartSummary";
@@ -16,12 +15,7 @@ export default async function CartPage() {
     <div className={styles.page}>
       <PageHeading>장바구니</PageHeading>
       {cart.items.length === 0 ? (
-        <div className={styles.empty}>
-          <p>장바구니가 비어 있습니다.</p>
-          <Link href="/" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
-            상품 보러 가기
-          </Link>
-        </div>
+        <EmptyState action={{ href: "/", label: "상품 보러 가기" }}>장바구니가 비어 있습니다.</EmptyState>
       ) : (
         <div className={styles.layout}>
           <ul role="list" className={styles.lines}>

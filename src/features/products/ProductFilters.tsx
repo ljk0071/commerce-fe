@@ -31,7 +31,7 @@ export function ProductFilters({ filter, categories }: { filter: ProductFilter; 
         />
         {filter.category ? <input type="hidden" name="category" value={filter.category} /> : null}
         {filter.sort === "NEWEST" ? null : <input type="hidden" name="sort" value={filter.sort} />}
-        <button type="submit" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
+        <button type="submit" className={buttonStyles.button}>
           검색
         </button>
       </Form>

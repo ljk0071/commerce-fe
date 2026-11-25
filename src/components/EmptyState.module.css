@@ -1,0 +1,15 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.message {
+  font-weight: 600;
+  text-wrap: balance;
+}
