@@ -28,7 +28,7 @@ export default defineConfig({
             command: "node mock-server/server.ts",
             env: { PORT: String(MOCK_PORT), MOCK_QUIET: "1", MOCK_TOSS: "fake" },
             url: `${API_BASE_URL}/api/v1/categories`,
-            reuseExistingServer: false,
+            reuseExistingServer: Boolean(process.env.REUSE_SERVER),
           },
         ]
       : []),
@@ -36,7 +36,7 @@ export default defineConfig({
       command: `npm run build && npx next start -p ${new URL(APP_URL).port}`,
       env: { API_BASE_URL },
       url: `${APP_URL}/login`,
-      reuseExistingServer: false,
+      reuseExistingServer: Boolean(process.env.REUSE_SERVER),
       timeout: 240_000,
     },
   ],
