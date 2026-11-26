@@ -16,8 +16,9 @@ export async function SiteHeader() {
   return (
     <header className={styles.header}>
       <div className={styles.top}>
-        <Link href="/" className={styles.wordmark} translate="no">
-          모아 상점
+        <Link href="/" className={styles.wordmark}>
+          <span translate="no">OFFHOUR</span>
+          <span className="visually-hidden"> 홈</span>
         </Link>
         <HeaderSearch />
         <nav aria-label="주 메뉴" className={styles.util}>

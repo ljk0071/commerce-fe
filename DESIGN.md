@@ -1,6 +1,6 @@
 ---
-name: 모아 상점
-description: 국내 편집숍처럼 정보가 먼저 읽히는 데모 패션 상점 화면
+name: OFFHOUR
+description: 국내 편집숍처럼 정보가 먼저 읽히는 데모 패션 상점 화면. 강조는 할인율 빨강과 시그니처 블루 둘뿐이다
 colors:
   page: "#ffffff"
   page-night: "#111111"
@@ -188,7 +188,7 @@ components:
     rounded: "{rounded.soft}"
 ---
 
-# Design System: 모아 상점
+# Design System: OFFHOUR
 
 ## Overview
 

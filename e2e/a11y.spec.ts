@@ -189,7 +189,7 @@ test.describe("keyboard", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "본문 바로가기" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("banner").getByRole("link", { name: "모아 상점" })).toBeFocused();
+    await expect(page.getByRole("banner").getByRole("link", { name: "OFFHOUR 홈" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("searchbox", { name: "상품 검색" })).toBeFocused();
   });
@@ -199,7 +199,7 @@ test.describe("keyboard", () => {
     const header = page.getByRole("banner");
     const targets = [
       page.getByRole("link", { name: "본문 바로가기" }),
-      header.getByRole("link", { name: "모아 상점" }),
+      header.getByRole("link", { name: "OFFHOUR 홈" }),
       page.getByRole("searchbox", { name: "상품 검색" }),
       header.getByRole("button", { name: "검색" }),
       header.getByRole("link", { name: "장바구니" }),

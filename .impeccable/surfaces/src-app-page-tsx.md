@@ -5,7 +5,7 @@ primary_target: "src/app/page.tsx"
 related_targets: ["src/app/products/[id]/page.tsx","src/app/cart/page.tsx","src/app/checkout/page.tsx","src/app/orders/page.tsx","src/app/orders/[id]/page.tsx","src/app/orders/[id]/payment/page.tsx","src/app/orders/[id]/payment/fail/page.tsx","src/app/login/page.tsx","src/app/signup/page.tsx","src/app/credits/page.tsx","src/app/not-found.tsx","src/app/error.tsx","src/app/layout.tsx"]
 ---
 
-# 상점 화면 (모아 상점 storefront)
+# 상점 화면 (OFFHOUR storefront)
 
 ## Scope and mode
 
@@ -36,7 +36,7 @@ OWN-WORLD: 흰 바탕(다크는 #111) 위에 1px 선으로 구획된 정보형 �
 
 STORY: 쇼핑객은 헤더의 카테고리 메뉴나 검색으로 목록에 들어와, 4열 격자에서 사진과 가격을 훑고, 상세에서 왼쪽 큰 사진과 오른쪽 구매 열을 읽고, 모바일에서는 화면 아래 고정된 "장바구니 담기" 하나로 담는다. 주문서에서는 오른쪽 요약이 따라오고 금액 바로 아래가 결정 버튼이다.
 
-FIRST VIEWPORT: 상품 목록, 1280x800. 흰 바탕. 헤더 첫 줄 왼쪽에 워드마크 "모아 상점"(1.125rem 700), 가운데 22rem 검색칸과 보조 버튼, 오른쪽에 장바구니·주문 내역·로그인. 둘째 줄에 카테고리 텍스트 메뉴(현재 항목만 검정 700에 2px 밑선). 블록 아래 1px 선. 본문은 제목 "전체 상품"(1.375rem 700), 그 아래 "총 119개"(회색)와 오른쪽 정렬 링크를 1px 선이 받치고, 네 열 격자에 카드가 열 간격 0.75rem, 행 간격 2.25rem으로 놓인다. 주 행동은 카드 링크와 검색이다. 동작은 버튼 누름 0.98배, 토스트 0.2초, 아래로 스크롤할 때 헤더 숨김뿐이다.
+FIRST VIEWPORT: 상품 목록, 1280x800. 흰 바탕. 헤더 첫 줄 왼쪽에 워드마크 "OFFHOUR"(1.125rem 700, 시그니처 블루), 가운데 22rem 검색칸과 보조 버튼, 오른쪽에 장바구니·주문 내역·로그인. 둘째 줄에 카테고리 텍스트 메뉴(현재 항목만 검정 700에 2px 밑선). 블록 아래 1px 선. 본문은 제목 "전체 상품"(1.375rem 700), 그 아래 "총 119개"(회색)와 오른쪽 정렬 링크를 1px 선이 받치고, 네 열 격자에 카드가 열 간격 0.75rem, 행 간격 2.25rem으로 놓인다. 주 행동은 카드 링크와 검색이다. 동작은 버튼 누름 0.98배, 토스트 0.2초, 아래로 스크롤할 때 헤더 숨김뿐이다.
 
 FORM: 운영자 지정(국내 편집숍 정보형). 주사위를 굴리지 않았다.
 
@@ -44,5 +44,5 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Unresolved
 
-- 상점 이름 "모아 상점"과 데모 고지 문구는 여전히 미정이다(PRODUCT.md).
+- 상점 이름은 OFFHOUR로 정했고 데모 고지 문구도 확정됐다(PRODUCT.md).
 - 상품 상세의 배송비 줄은 공개 엔드포인트가 없어 금액 없이 "주문 금액에 따라 장바구니에서 계산됩니다."로 둔다. 계약에 상점 설정(무료 배송 기준, 기본 배송비)이 생기면 금액을 적는다.
