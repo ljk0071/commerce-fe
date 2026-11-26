@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-11-26T09:32:12.864Z",
         "reason": "Claude: 네이버 브랜드 녹색이다. 제3자 버튼은 이 체계의 색으로 다시 칠하지 않는다(브리프, DESIGN.md Third-party Surfaces)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "0.5rem",
+        "files": [
+          "src/features/auth/SocialLogin.module.css"
+        ],
+        "createdAt": "2026-11-26T11:43:53.760Z",
+        "reason": "Claude: Google, Apple, 네이버 로그인 버튼의 모서리다. 제3자 버튼은 각 회사 가이드의 모양을 따르고 이 체계의 직각 규칙으로 다시 깎지 않는다(브리프, DESIGN.md Third-party Surfaces)"
       }
     ]
   }

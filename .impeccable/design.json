@@ -1,320 +1,757 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T09:31:54.629Z",
+  "generatedAt": "2026-11-26T11:43:14.049Z",
   "title": "Design System: 모아 상점",
   "extensions": {
     "colorMeta": {
-      "evergreen-ink": {
-        "role": "primary",
-        "displayName": "상록 잉크 (Evergreen Ink)",
-        "canonical": "#1d5c47",
-        "tonalRamp": [
-          "oklch(15% 0.028 165)",
-          "oklch(25% 0.070 165)",
-          "oklch(35% 0.070 165)",
-          "oklch(45% 0.070 165)",
-          "oklch(55% 0.070 165)",
-          "oklch(65% 0.070 165)",
-          "oklch(80% 0.070 165)",
-          "oklch(95% 0.028 165)"
-        ]
-      },
-      "evergreen-ink-night": {
-        "role": "primary",
-        "displayName": "상록 잉크, 다크",
-        "canonical": "#86d3b3",
-        "tonalRamp": [
-          "oklch(15% 0.028 165)",
-          "oklch(25% 0.070 165)",
-          "oklch(35% 0.070 165)",
-          "oklch(45% 0.070 165)",
-          "oklch(55% 0.070 165)",
-          "oklch(65% 0.070 165)",
-          "oklch(80% 0.070 165)",
-          "oklch(95% 0.028 165)"
-        ]
-      },
-      "counter-paper": {
+      "kraft-bag": {
         "role": "neutral",
-        "displayName": "계산대 종이 (Counter Paper)",
-        "canonical": "#faf9f6",
+        "displayName": "Kraft Bag",
+        "canonical": "#cdae82",
+        "oklch": "oklch(76.7% 0.069 76.1)",
+        "purpose": "Page and header ground by day.",
         "tonalRamp": [
-          "oklch(15% 0.002 90)",
-          "oklch(25% 0.006 90)",
-          "oklch(35% 0.006 90)",
-          "oklch(45% 0.006 90)",
-          "oklch(55% 0.006 90)",
-          "oklch(65% 0.006 90)",
-          "oklch(80% 0.006 90)",
-          "oklch(95% 0.002 90)"
+          "#0e0b07",
+          "#2d2315",
+          "#513e24",
+          "#775c33",
+          "#9a7d53",
+          "#b7a284",
+          "#d4c7b5",
+          "#f3eee7"
         ]
       },
-      "receipt-ink": {
+      "kraft-bag-night": {
         "role": "neutral",
-        "displayName": "영수증 잉크 (Receipt Ink)",
-        "canonical": "#1b1c1f",
+        "displayName": "Black Kraft Bag",
+        "canonical": "#1e1813",
+        "oklch": "oklch(21.4% 0.014 61.8)",
+        "purpose": "Page and header ground at night.",
         "tonalRamp": [
-          "oklch(15% 0.002 270)",
-          "oklch(25% 0.006 270)",
-          "oklch(35% 0.006 270)",
-          "oklch(45% 0.006 270)",
-          "oklch(55% 0.006 270)",
-          "oklch(65% 0.006 270)",
-          "oklch(80% 0.006 270)",
-          "oklch(95% 0.002 270)"
+          "#0c0b0a",
+          "#272422",
+          "#46413d",
+          "#67605a",
+          "#88817a",
+          "#aaa49f",
+          "#ccc8c5",
+          "#efeeed"
         ]
       },
-      "alert-red": {
-        "role": "status",
-        "displayName": "경보 빨강 (Alert Red)",
-        "canonical": "#b3261e",
+      "kraft-fold": {
+        "role": "neutral",
+        "displayName": "Kraft Fold",
+        "canonical": "#c09f71",
+        "oklch": "oklch(72.1% 0.073 75.4)",
+        "purpose": "Footer band and hover on outlined controls on kraft, by day.",
         "tonalRamp": [
-          "oklch(15% 0.060 27)",
-          "oklch(25% 0.150 27)",
-          "oklch(35% 0.150 27)",
-          "oklch(45% 0.150 27)",
-          "oklch(55% 0.150 27)",
-          "oklch(65% 0.150 27)",
-          "oklch(80% 0.150 27)",
-          "oklch(95% 0.060 27)"
+          "#0e0b06",
+          "#2e2314",
+          "#523e22",
+          "#795b30",
+          "#9c7c50",
+          "#b8a182",
+          "#d5c7b4",
+          "#f3eee7"
         ]
       },
-      "focus-blue": {
-        "role": "status",
-        "displayName": "포커스 파랑 (Focus Blue)",
-        "canonical": "#0b57d0",
+      "kraft-fold-night": {
+        "role": "neutral",
+        "displayName": "Black Kraft Fold",
+        "canonical": "#2a221a",
+        "oklch": "oklch(25.9% 0.019 66.8)",
+        "purpose": "Footer band and hover on outlined controls on kraft, at night.",
         "tonalRamp": [
-          "oklch(15% 0.064 260)",
-          "oklch(25% 0.160 260)",
-          "oklch(35% 0.160 260)",
-          "oklch(45% 0.160 260)",
-          "oklch(55% 0.160 260)",
-          "oklch(65% 0.160 260)",
-          "oklch(80% 0.160 260)",
-          "oklch(95% 0.064 260)"
+          "#0c0b0a",
+          "#282421",
+          "#47413b",
+          "#695f56",
+          "#8a8077",
+          "#aba49d",
+          "#cdc8c4",
+          "#f0eeec"
         ]
+      },
+      "label-paper": {
+        "role": "neutral",
+        "displayName": "White Label",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "purpose": "Working surfaces by day.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "label-paper-night": {
+        "role": "neutral",
+        "displayName": "Kraft Label",
+        "canonical": "#4a3a28",
+        "oklch": "oklch(36.1% 0.037 69.5)",
+        "purpose": "Working surfaces at night.",
+        "tonalRamp": [
+          "#0d0b09",
+          "#2a241d",
+          "#4b4033",
+          "#6f5e4b",
+          "#917f6b",
+          "#b0a394",
+          "#d0c8bf",
+          "#f1eeeb"
+        ]
+      },
+      "label-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Label",
+        "canonical": "#f3ece0",
+        "oklch": "oklch(94.5% 0.018 81.3)",
+        "purpose": "Hover and disabled fill on labels by day.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#272521",
+          "#45413b",
+          "#666056",
+          "#888177",
+          "#a9a49d",
+          "#cbc9c4",
+          "#efeeec"
+        ]
+      },
+      "label-sunken-night": {
+        "role": "neutral",
+        "displayName": "Sunken Kraft Label",
+        "canonical": "#574530",
+        "oklch": "oklch(40.4% 0.041 70.6)",
+        "purpose": "Hover and disabled fill on labels at night.",
+        "tonalRamp": [
+          "#0d0b08",
+          "#2a241c",
+          "#4c4031",
+          "#705e48",
+          "#927f68",
+          "#b1a292",
+          "#d0c8be",
+          "#f1eeea"
+        ]
+      },
+      "sumi-ink": {
+        "role": "primary",
+        "displayName": "Sumi Ink",
+        "canonical": "#1c1813",
+        "oklch": "oklch(21.2% 0.011 73.3)",
+        "purpose": "Type, outlines, rules and the one decision plate by day.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#45413d",
+          "#65605a",
+          "#87817b",
+          "#a8a4a0",
+          "#cbc9c6",
+          "#efeeed"
+        ]
+      },
+      "sumi-ink-night": {
+        "role": "primary",
+        "displayName": "Night Ink",
+        "canonical": "#f3ede2",
+        "oklch": "oklch(94.8% 0.016 82.8)",
+        "purpose": "Type, outlines, rules and the one decision plate at night.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#272521",
+          "#45423b",
+          "#666157",
+          "#878278",
+          "#a8a49d",
+          "#cbc9c4",
+          "#efeeed"
+        ]
+      },
+      "faded-ink": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#4a3c2a",
+        "oklch": "oklch(36.6% 0.035 73.4)",
+        "purpose": "Secondary type by day.",
+        "tonalRamp": [
+          "#0d0b09",
+          "#29241d",
+          "#4a4034",
+          "#6d5f4c",
+          "#8f806c",
+          "#afa395",
+          "#cfc8bf",
+          "#f1eeeb"
+        ]
+      },
+      "faded-ink-night": {
+        "role": "neutral",
+        "displayName": "Faded Night Ink",
+        "canonical": "#c7bba8",
+        "oklch": "oklch(79.7% 0.029 79.4)",
+        "purpose": "Secondary type at night.",
+        "tonalRamp": [
+          "#0c0b09",
+          "#28241f",
+          "#484136",
+          "#6a604f",
+          "#8c816f",
+          "#aca497",
+          "#cdc8c1",
+          "#f0eeeb"
+        ]
+      },
+      "on-plate": {
+        "role": "primary",
+        "displayName": "On Plate",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "purpose": "Type on the ink plate by day.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-plate-night": {
+        "role": "primary",
+        "displayName": "On Night Plate",
+        "canonical": "#1c1813",
+        "oklch": "oklch(21.2% 0.011 73.3)",
+        "purpose": "Type on the ink plate at night.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#45413d",
+          "#65605a",
+          "#87817b",
+          "#a8a4a0",
+          "#cbc9c6",
+          "#efeeed"
+        ]
+      },
+      "pencil-rule": {
+        "role": "neutral",
+        "displayName": "Pencil Rule",
+        "canonical": "#d8cab2",
+        "oklch": "oklch(84.4% 0.036 81.3)",
+        "purpose": "Hairline dividers and disabled borders by day.",
+        "tonalRamp": [
+          "#0c0b09",
+          "#29241d",
+          "#494133",
+          "#6c5f4b",
+          "#8d816b",
+          "#ada494",
+          "#cec8bf",
+          "#f0eeea"
+        ]
+      },
+      "pencil-rule-night": {
+        "role": "neutral",
+        "displayName": "Night Pencil Rule",
+        "canonical": "#6b5841",
+        "oklch": "oklch(47.3% 0.043 71.8)",
+        "purpose": "Hairline dividers and disabled borders at night.",
+        "tonalRamp": [
+          "#0d0b08",
+          "#2b241c",
+          "#4c4031",
+          "#705e47",
+          "#927f67",
+          "#b1a291",
+          "#d1c8bd",
+          "#f1eeea"
+        ]
+      },
+      "ultramarine-stamp": {
+        "role": "secondary",
+        "displayName": "Ultramarine Stamp",
+        "canonical": "#1d3190",
+        "oklch": "oklch(36.6% 0.158 268.0)",
+        "purpose": "Shop stamp, confirmed state stamps, focus, by day.",
+        "tonalRamp": [
+          "#070b15",
+          "#182344",
+          "#293c7c",
+          "#3c58b8",
+          "#5b7bde",
+          "#87a2ea",
+          "#b7c8f4",
+          "#e8eeff"
+        ]
+      },
+      "ultramarine-stamp-night": {
+        "role": "secondary",
+        "displayName": "Night Ultramarine",
+        "canonical": "#a9b9ff",
+        "oklch": "oklch(79.9% 0.101 274.0)",
+        "purpose": "Shop stamp, confirmed state stamps, focus, at night.",
+        "tonalRamp": [
+          "#090b12",
+          "#1f2339",
+          "#363f67",
+          "#505c99",
+          "#707dbe",
+          "#97a2d2",
+          "#c0c8e5",
+          "#ebeef9"
+        ]
+      },
+      "stamp-wash": {
+        "role": "secondary",
+        "displayName": "Stamp Wash",
+        "canonical": "#e5e9f8",
+        "oklch": "oklch(93.5% 0.021 274.0)",
+        "purpose": "Hover fill on the shop stamp by day.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242529",
+          "#3f424a",
+          "#5d616d",
+          "#7e828f",
+          "#a2a5ae",
+          "#c7c9cf",
+          "#eeeef1"
+        ]
+      },
+      "stamp-wash-night": {
+        "role": "secondary",
+        "displayName": "Night Stamp Wash",
+        "canonical": "#262d4a",
+        "oklch": "oklch(30.5% 0.053 272.6)",
+        "purpose": "Hover fill on the shop stamp at night.",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#212430",
+          "#3b4156",
+          "#57607f",
+          "#7781a2",
+          "#9da4bd",
+          "#c4c9d8",
+          "#eceef4"
+        ]
+      },
+      "stopped-red": {
+        "role": "tertiary",
+        "displayName": "Stopped Red",
+        "canonical": "#7f1a12",
+        "oklch": "oklch(39.2% 0.137 29.4)",
+        "purpose": "Stopped stamps, errors, danger controls by day.",
+        "tonalRamp": [
+          "#130806",
+          "#3c1914",
+          "#6c2a22",
+          "#9f3c31",
+          "#c65f51",
+          "#da8e82",
+          "#ecbcb4",
+          "#fceae7"
+        ]
+      },
+      "stopped-red-night": {
+        "role": "tertiary",
+        "displayName": "Night Stopped Red",
+        "canonical": "#ff9e92",
+        "oklch": "oklch(79.5% 0.118 27.6)",
+        "purpose": "Stopped stamps, errors, danger controls at night.",
+        "tonalRamp": [
+          "#120807",
+          "#391b18",
+          "#672f29",
+          "#98433b",
+          "#be655b",
+          "#d49189",
+          "#e7beb8",
+          "#faeae8"
+        ]
+      },
+      "red-wash": {
+        "role": "tertiary",
+        "displayName": "Red Wash",
+        "canonical": "#fbe9e6",
+        "oklch": "oklch(94.8% 0.020 28.9)",
+        "purpose": "Hover fill on danger outline buttons by day.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#292423",
+          "#493f3e",
+          "#6c5d5b",
+          "#8e7e7c",
+          "#aea2a0",
+          "#cec7c6",
+          "#f0eeed"
+        ]
+      },
+      "red-wash-night": {
+        "role": "tertiary",
+        "displayName": "Night Red Wash",
+        "canonical": "#3d2220",
+        "oklch": "oklch(28.7% 0.042 24.6)",
+        "purpose": "Hover fill on danger outline buttons at night.",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#2d2221",
+          "#513c3a",
+          "#775856",
+          "#9a7976",
+          "#b79e9c",
+          "#d4c5c4",
+          "#f3edec"
+        ]
+      },
+      "waiting-amber": {
+        "role": "tertiary",
+        "displayName": "Waiting Amber",
+        "canonical": "#633400",
+        "oklch": "oklch(37.8% 0.089 59.7)",
+        "purpose": "Waiting stamps (low stock, awaiting payment) by day.",
+        "tonalRamp": [
+          "#0f0a06",
+          "#322112",
+          "#5a3a1e",
+          "#855429",
+          "#a9754b",
+          "#c39c7e",
+          "#dcc4b2",
+          "#f6ede6"
+        ]
+      },
+      "waiting-amber-night": {
+        "role": "tertiary",
+        "displayName": "Night Waiting Amber",
+        "canonical": "#f3b660",
+        "oklch": "oklch(81.6% 0.125 73.9)",
+        "purpose": "Waiting stamps at night.",
+        "tonalRamp": [
+          "#100a04",
+          "#342104",
+          "#5b3a02",
+          "#835705",
+          "#ad7515",
+          "#c69d66",
+          "#dec5a5",
+          "#f6ede1"
+        ]
+      },
+      "bag-scrim": {
+        "role": "neutral",
+        "displayName": "Bag Scrim",
+        "canonical": "rgb(28 24 19 / 0.55)",
+        "purpose": "Backdrop behind the cancel confirm dialog."
       }
     },
     "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Status screens (not found, error, payment result) from 48em; 2.25rem below."
+      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "페이지 제목. 한 화면에 하나."
+        "purpose": "Page h1 from 48em."
+      },
+      "headline-small": {
+        "displayName": "Headline Small",
+        "purpose": "Page h1 below 48em; empty-state sentence from 48em."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "Confirm dialog title; empty-state sentence below 48em."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "구역 제목, 주문서 legend, 빈 상태 안내 문장."
+        "purpose": "h2, form legends, shop stamp from 48em."
+      },
+      "title-small": {
+        "displayName": "Title Small",
+        "purpose": "h3."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "State stamps and the inline quantity stamp."
+      },
+      "stamp-large": {
+        "displayName": "Stamp Large",
+        "purpose": "Order page status stamp, sold-out stamp on a card."
+      },
+      "price-hero": {
+        "displayName": "Price Hero",
+        "purpose": "Product detail price."
       },
       "amount": {
         "displayName": "Amount",
-        "purpose": "상품 상세 가격, 합계, 결제할 금액. 그 카드에서 가장 큰 글자."
+        "purpose": "Summary total amount."
       },
       "decision": {
         "displayName": "Decision",
-        "purpose": "폭을 채우는 결정 버튼의 라벨."
+        "purpose": "Label on the block decision plate; order card total."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "What happened, on status screens."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "본문과 상품 설명."
-      },
-      "body-small": {
-        "displayName": "Body small",
-        "purpose": "메뉴, 칩, 정렬 링크, 날짜, 보조 문구."
+        "purpose": "Running text; cart line and order card names at 700."
       },
       "price": {
         "displayName": "Price",
-        "purpose": "목록 카드와 줄의 가격. 고정폭 숫자."
+        "purpose": "List prices and line totals."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Menu, sort links, category tags, narrow card names, unit price, error sentences."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "폼 라벨, 힌트, 이동 경로, 주문 상태 배지."
-      },
-      "badge": {
-        "displayName": "Badge",
-        "purpose": "재고 배지."
+        "purpose": "Hints, dates, breadcrumbs, footer."
       }
     },
     "shadows": [
       {
-        "name": "floating-toast",
-        "value": "0 0.5rem 1.5rem rgb(0 0 0 / 0.18)",
-        "purpose": "토스트 전용. 카드와 버튼에는 쓰지 않는다."
+        "name": "lift",
+        "value": "0 0.75rem 1.75rem -0.5rem rgb(28 24 19 / 0.45)",
+        "purpose": "Toast and cancel confirm dialog only (--shadow-lift)."
+      }
+    ],
+    "borders": [
+      {
+        "name": "stroke",
+        "value": "2px solid var(--ink)",
+        "purpose": "Every outline, rule and stamp outer frame (--stroke)."
+      },
+      {
+        "name": "inner-rule",
+        "value": "1px solid currentColor",
+        "purpose": "Inner rule of stamps and current-state marks, inset 0.125-0.1875rem."
+      },
+      {
+        "name": "focus",
+        "value": "3px solid var(--stamp), offset 2px",
+        "purpose": "Focus ring in both themes."
       }
     ],
     "motion": [
       {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Stamp press, toast, header hide (--ease-out)."
+      },
+      {
+        "name": "stamp-press",
+        "value": "180ms, scale 1.12 to 1 with opacity 0 to 1",
+        "purpose": "A stamp the shopper's action produced; instant under reduced motion."
+      },
+      {
         "name": "press",
-        "value": "scale 0.1s ease-out",
-        "purpose": "버튼을 누르는 동안 0.97배. 동작 줄이기 설정에서는 즉시."
+        "value": "scale 0.97, 100ms ease-out",
+        "purpose": "Button press; instant under reduced motion."
+      },
+      {
+        "name": "toast",
+        "value": "opacity and 1rem rise, 200ms",
+        "purpose": "Toast enter and exit; fade only under reduced motion."
       },
       {
         "name": "header-hide",
-        "value": "translate 0.2s ease-out",
-        "purpose": "아래로 스크롤할 때 헤더 숨김."
-      },
-      {
-        "name": "toast-exit",
-        "value": "opacity 0.2s ease-out",
-        "purpose": "토스트가 사라질 때 흐려짐."
+        "value": "translate -100%, 200ms",
+        "purpose": "Header hides on scroll down, returns on scroll up; stays while focused."
       }
     ],
     "breakpoints": [
       {
-        "name": "desktop",
-        "value": "48em"
+        "name": "tablet",
+        "value": "48em",
+        "purpose": "Phone to desktop: type sizes, product grid, detail two columns, pagination instead of infinite scroll."
       },
       {
-        "name": "summary-columns",
-        "value": "60em"
+        "name": "desktop",
+        "value": "60em",
+        "purpose": "Cart, checkout and order detail split into body and 23rem summary; payment into 20rem summary and widget."
+      }
+    ],
+    "thirdParty": [
+      {
+        "name": "Google sign-in",
+        "note": "Own guideline colors (#ffffff/#747775/#1f1f1f light, #131314/#8e918f/#e3e3e3 dark)."
+      },
+      {
+        "name": "Apple sign-in",
+        "note": "Own guideline colors (black and white, swapped by theme)."
+      },
+      {
+        "name": "Naver sign-in",
+        "note": "#03a94d, 0.5rem radius, 1.1875rem bold label; ignored in .impeccable/config.json."
+      },
+      {
+        "name": "Toss payment widget",
+        "note": "Rendered by the Toss SDK; only its host box follows the system."
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Plate Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "한 화면의 주 행동.",
-      "html": "<button class=\"ds-btn-primary\">장바구니 담기</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-primary:hover{background:#164a39;border-color:#164a39}.ds-btn-primary:active{scale:.97}.ds-btn-primary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "refersTo": "button-plate",
+      "description": "The one decision on a screen, the reversed ink plate.",
+      "html": "<button class=\"ds-btn-plate\">주문하기 (2개)</button>",
+      "css": ".ds-btn-plate { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--control-size, 2.75rem); padding: 0.5rem 1.25rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--ink, #1c1813); color: var(--on-ink, #ffffff); font-family: var(--font-sans, system-ui, sans-serif); font-weight: 800; line-height: 1.3; cursor: pointer; transition: scale 0.1s ease-out; } .ds-btn-plate:hover { border-color: color-mix(in oklab, var(--ink, #1c1813) 84%, var(--kraft, #cdae82)); background: color-mix(in oklab, var(--ink, #1c1813) 84%, var(--kraft, #cdae82)); } .ds-btn-plate:active { scale: 0.97; } .ds-btn-plate:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; }"
     },
     {
-      "name": "Decision Button",
+      "name": "Decision Plate",
       "kind": "button",
       "refersTo": "button-decision",
-      "description": "폭을 채우는 결정 버튼. 장바구니 담기, 주문하기, 결제하기.",
-      "html": "<button class=\"ds-btn-decision\">장바구니 담기</button>",
-      "css": ".ds-btn-decision{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.25rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-size:1.125rem;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-decision:hover{background:#164a39;border-color:#164a39}.ds-btn-decision:active{scale:.97}.ds-btn-decision:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "description": "Block-width plate that ends a label: add to bag, checkout, pay, submit.",
+      "html": "<button class=\"ds-btn-decision\">결제하기</button>",
+      "css": ".ds-btn-decision { display: flex; align-items: center; justify-content: center; inline-size: 100%; min-block-size: var(--control-large, 3.25rem); padding: 0.5rem 1.25rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--ink, #1c1813); color: var(--on-ink, #ffffff); font-family: var(--font-sans, system-ui, sans-serif); font-size: 1.125rem; font-weight: 800; line-height: 1.3; cursor: pointer; transition: scale 0.1s ease-out; } .ds-btn-decision:hover { background: color-mix(in oklab, var(--ink, #1c1813) 84%, var(--kraft, #cdae82)); } .ds-btn-decision:active { scale: 0.97; } .ds-btn-decision:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; }"
     },
     {
-      "name": "Secondary Button",
+      "name": "Outline Button",
       "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "보조 행동.",
-      "html": "<button class=\"ds-btn-secondary\">비밀번호 보기</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #74777e;border-radius:.5rem;background:#fff;color:#1b1c1f;font-weight:600;cursor:pointer}.ds-btn-secondary:hover{background:#f1efea}.ds-btn-secondary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "refersTo": "button",
+      "description": "Every other action: a cut rectangle outlined in ink on label paper.",
+      "html": "<button class=\"ds-btn\">검색</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--control-size, 2.75rem); padding: 0.5rem 1.25rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--paper, #ffffff); color: var(--ink, #1c1813); font-family: var(--font-sans, system-ui, sans-serif); font-weight: 700; line-height: 1.3; cursor: pointer; transition: scale 0.1s ease-out; } .ds-btn:hover { background: var(--paper-sunken, #f3ece0); } .ds-btn:active { scale: 0.97; } .ds-btn:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; } .ds-btn[aria-disabled=\"true\"] { border-color: var(--rule, #d8cab2); background: var(--paper-sunken, #f3ece0); color: var(--ink-muted, #4a3c2a); cursor: not-allowed; }"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "되돌릴 수 없는 행동. 확인 대화상자를 연다.",
+      "description": "Opens an irreversible confirm; the confirm itself is the solid red plate.",
       "html": "<button class=\"ds-btn-danger\">주문 취소</button>",
-      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#fff;color:#b3261e;font-weight:700;cursor:pointer}.ds-btn-danger:hover{background:#fceeee}.ds-btn-danger:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
-    },
-    {
-      "name": "Danger Confirm Button",
-      "kind": "button",
-      "refersTo": "button-danger-solid",
-      "description": "확인 대화상자의 되돌릴 수 없는 확인. 경보 빨강 면.",
-      "html": "<button class=\"ds-btn-danger-solid\">주문 취소하기</button>",
-      "css": ".ds-btn-danger-solid{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#b3261e;color:#fff;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-danger-solid:hover{background:color-mix(in oklab,#b3261e 85%,#1b1c1f);border-color:color-mix(in oklab,#b3261e 85%,#1b1c1f)}.ds-btn-danger-solid:active{scale:.97}.ds-btn-danger-solid:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--control-size, 2.75rem); padding: 0.5rem 1.25rem; border: var(--stroke, 2px) solid var(--danger, #7f1a12); border-radius: 0; background: var(--paper, #ffffff); color: var(--danger, #7f1a12); font-family: var(--font-sans, system-ui, sans-serif); font-weight: 700; cursor: pointer; } .ds-btn-danger:hover { background: var(--danger-soft, #fbe9e6); } .ds-btn-danger:active { scale: 0.97; } .ds-btn-danger:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; }"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input",
-      "description": "라벨이 위에 있는 입력란.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-label\">이메일</span><input class=\"ds-input\" type=\"email\" autocomplete=\"username\"></label>",
-      "css": ".ds-field{display:grid;gap:.375rem}.ds-label{font-weight:600}.ds-input{min-height:2.75rem;padding:.5rem .875rem;border:1px solid #74777e;border-radius:.5rem;background:#fff;color:#1b1c1f;font-size:1rem}.ds-input:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}.ds-input:user-invalid{border:2px solid #b3261e}"
+      "description": "Label above, ink-ruled field on label paper, red frame only after the shopper touched it.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">받는 사람</span><input class=\"ds-input\" placeholder=\"이름\"></label>",
+      "css": ".ds-field { display: grid; gap: 0.375rem; font-family: var(--font-sans, system-ui, sans-serif); color: var(--ink, #1c1813); } .ds-field-label { font-weight: 700; } .ds-input { min-block-size: var(--control-size, 2.75rem); padding: 0.5rem 0.875rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--paper, #ffffff); color: inherit; font: inherit; font-size: max(1rem, 1em); caret-color: var(--stamp, #1d3190); } .ds-input::placeholder { color: var(--ink-muted, #4a3c2a); opacity: 1; } .ds-input:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; } .ds-input:user-invalid, .ds-input[aria-invalid=\"true\"] { border-color: var(--danger, #7f1a12); }"
     },
     {
-      "name": "Category Chips",
+      "name": "Category Tag",
       "kind": "chip",
-      "refersTo": "chip",
-      "description": "카테고리 필터. 현재 항목은 진한 면.",
-      "html": "<nav class=\"ds-chips\"><a class=\"ds-chip\" aria-current=\"page\" href=\"#\">전체</a><a class=\"ds-chip\" href=\"#\">아우터</a><a class=\"ds-chip\" href=\"#\">신발</a></nav>",
-      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;min-height:2.25rem;padding:.25rem .875rem;border:1px solid #74777e;border-radius:999px;background:#fff;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-chip:hover{background:#f1efea}.ds-chip[aria-current=page]{background:#1b1c1f;border-color:#1b1c1f;color:#faf9f6;font-weight:700}.ds-chip:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "refersTo": "category-tag",
+      "description": "Outlined rectangle on kraft; the current one is stamped with a second inner rule.",
+      "html": "<a class=\"ds-tag\" aria-current=\"page\" href=\"#\">전체</a> <a class=\"ds-tag\" href=\"#\">아우터</a>",
+      "css": ".ds-tag { position: relative; display: inline-flex; align-items: center; min-block-size: 2.25rem; padding: 0.25rem 0.875rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; color: var(--ink, #1c1813); font-family: var(--font-sans, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 700; text-decoration: none; } .ds-tag:hover { background: var(--kraft-deep, #c09f71); } .ds-tag:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; } .ds-tag[aria-current=\"page\"] { background: var(--paper, #ffffff); font-weight: 800; } .ds-tag[aria-current=\"page\"]::before { content: \"\"; position: absolute; inset: 0.1875rem; border: 1px solid currentColor; pointer-events: none; }"
     },
     {
-      "name": "Site Navigation",
-      "kind": "nav",
-      "refersTo": "",
-      "description": "글자 메뉴. 현재 위치는 상록 잉크 밑줄.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">상품</a><a href=\"#\">장바구니</a><a href=\"#\">주문 내역</a><a href=\"#\">로그인</a></nav>",
-      "css": ".ds-nav{display:flex;gap:.25rem}.ds-nav a{display:inline-flex;align-items:center;min-height:24px;padding:.375rem .5rem;border-radius:.5rem;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-nav a:hover{background:#f1efea}.ds-nav a[aria-current=page]{color:#1d5c47;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}.ds-nav a:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
-    },
-    {
-      "name": "Product Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "목록의 신호 컴포넌트. 카드 전체가 링크.",
-      "html": "<article class=\"ds-card\"><div class=\"ds-media\"></div><a class=\"ds-title\" href=\"#\">베이직 캔버스 에코백 카키</a><p class=\"ds-meta\"><span class=\"ds-price\">49,000원</span><span class=\"ds-badge\">품절 임박</span></p></article>",
-      "css": ".ds-card{display:grid;gap:.5rem;width:12rem}.ds-media{aspect-ratio:4/5;border-radius:.75rem;background:#f1efea}.ds-title{color:#1b1c1f;text-decoration:none;font-weight:600;font-size:.9375rem}.ds-card:hover .ds-title{text-decoration:underline}.ds-title:focus-visible{outline:3px solid #0b57d0;outline-offset:4px;border-radius:.75rem}.ds-meta{display:flex;gap:.5rem;align-items:center;margin:0}.ds-price{font-weight:800;font-variant-numeric:tabular-nums}.ds-badge{padding:.125rem .5rem;border:1px solid currentColor;border-radius:999px;font-size:.8125rem;font-weight:700;color:#8a4b00}"
-    },
-    {
-      "name": "Receipt Totals",
+      "name": "State Stamp",
       "kind": "custom",
-      "refersTo": "",
-      "description": "요약 카드의 금액 목록. 합계 금액이 카드에서 가장 큰 글자.",
-      "html": "<dl class=\"ds-totals\"><div><dt>상품 금액</dt><dd>98,000원</dd></div><div><dt>배송비</dt><dd>무료</dd></div><div class=\"ds-total\"><dt>합계</dt><dd>98,000원</dd></div></dl>",
-      "css": ".ds-totals{display:grid;gap:.5rem;margin:0;width:20rem;color:#1b1c1f}.ds-totals>div{display:flex;justify-content:space-between;gap:1rem}.ds-totals dd{margin:0;font-variant-numeric:tabular-nums}.ds-total{align-items:baseline;padding-top:.75rem;border-top:1px solid #dcd9d1;font-weight:700}.ds-total dd{font-size:1.5rem;font-weight:800}"
+      "refersTo": "stamp",
+      "description": "Server-decided state pressed onto the bag: confirmed ultramarine, waiting amber, stopped red.",
+      "html": "<span class=\"ds-stamp\">결제 완료</span> <span class=\"ds-stamp ds-stamp-waiting\">결제 대기</span> <span class=\"ds-stamp ds-stamp-stopped\">품절</span>",
+      "css": ".ds-stamp { --ds-ink: var(--stamp, #1d3190); position: relative; display: inline-flex; align-items: center; padding: 0.25rem 0.5rem 0.1875rem; border: var(--stroke, 2px) solid var(--ds-ink); border-radius: var(--radius-stamp, 0.1875rem); color: var(--ds-ink); font-family: var(--font-display, \"Black Han Sans\", sans-serif); font-size: 0.9375rem; font-weight: 400; letter-spacing: 0.04em; line-height: 1.2; white-space: nowrap; rotate: -3deg; animation: ds-press 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; } .ds-stamp::before { content: \"\"; position: absolute; inset: 0.125rem; border: 1px solid currentColor; border-radius: var(--radius-stamp-inner, 1px); pointer-events: none; } .ds-stamp-waiting { --ds-ink: var(--warning, #633400); } .ds-stamp-stopped { --ds-ink: var(--danger, #7f1a12); } @keyframes ds-press { from { opacity: 0; scale: 1.12; } } @media (prefers-reduced-motion: reduce) { .ds-stamp { animation: none; } }"
     },
     {
-      "name": "Empty State",
+      "name": "Slip",
       "kind": "card",
-      "refersTo": "empty-state",
-      "description": "빈 목록과 빈 장바구니. 무엇이 비었는지와 회복 행동 하나.",
-      "html": "<div class=\"ds-empty\"><p class=\"ds-empty-message\">장바구니가 비어 있습니다.</p><a class=\"ds-empty-action\" href=\"#\">상품 보러 가기</a></div>",
-      "css": ".ds-empty{display:grid;justify-items:center;gap:1.5rem;padding:3rem 1.5rem;border:1px solid #dcd9d1;border-radius:.75rem;background:#fff;text-align:center}.ds-empty-message{margin:0;font-size:1.25rem;font-weight:700;line-height:1.4;color:#1b1c1f}.ds-empty-action{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 1.25rem;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:700;text-decoration:none}.ds-empty-action:hover{background:#164a39}.ds-empty-action:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "refersTo": "slip",
+      "description": "A label slip about state: full frame, drawn leading mark; the frame ink names the kind.",
+      "html": "<div class=\"ds-slip ds-slip-error\" role=\"alert\"><svg viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M12 7v6.5\"/><path d=\"M12 16.75v.5\" stroke-width=\"2.75\"/></svg><p>재고가 부족해 담지 못했습니다.</p></div>",
+      "css": ".ds-slip { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem 1rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--paper, #ffffff); color: var(--ink, #1c1813); font-family: var(--font-sans, system-ui, sans-serif); } .ds-slip > svg { flex: none; margin-block-start: 0.18em; font-size: 1.25rem; } .ds-slip p { margin: 0; } .ds-slip-error { border-color: var(--danger, #7f1a12); } .ds-slip-error > svg { color: var(--danger, #7f1a12); }"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "refersTo": "site-header",
+      "description": "Kraft band ruled in ink, the tilted ultramarine shop stamp left, menu links right.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\">모아 상점</a><nav><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#\">상품</a><a class=\"ds-nav-link\" href=\"#\">장바구니</a><a class=\"ds-nav-link\" href=\"#\">주문 내역</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; gap: 0.75rem; min-block-size: var(--header-size, 3.75rem); padding: 0.375rem 1rem; border-block-end: var(--stroke, 2px) solid var(--ink, #1c1813); background: var(--kraft, #cdae82); font-family: var(--font-sans, system-ui, sans-serif); } .ds-header nav { margin-inline-start: auto; display: flex; } .ds-brand { position: relative; display: inline-flex; align-items: center; min-block-size: 2.375rem; padding: 0.125rem 0.75rem; border: var(--stroke, 2px) solid var(--stamp, #1d3190); border-radius: var(--radius-stamp, 0.1875rem); color: var(--stamp, #1d3190); font-family: var(--font-display, \"Black Han Sans\", sans-serif); font-size: 1.25rem; letter-spacing: 0.06em; line-height: 1.1; text-decoration: none; rotate: -2deg; } .ds-brand::before { content: \"\"; position: absolute; inset: 0.1875rem; border: 1px solid currentColor; border-radius: var(--radius-stamp-inner, 1px); pointer-events: none; } .ds-brand:hover { background: var(--stamp-soft, #e5e9f8); } .ds-nav-link { display: inline-flex; align-items: center; min-block-size: 24px; padding: 0.375rem 0.5rem; color: var(--ink, #1c1813); font-size: 0.9375rem; font-weight: 600; text-decoration: none; } .ds-nav-link:hover { background: var(--kraft-deep, #c09f71); } .ds-nav-link:focus-visible, .ds-brand:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; } .ds-nav-link[aria-current=\"page\"] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.45em; }"
+    },
+    {
+      "name": "Toast",
+      "kind": "card",
+      "refersTo": "toast",
+      "description": "A label held above the bag: one of the two lifted layers.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><p class=\"ds-toast-msg\">장바구니에 담았습니다.</p><a class=\"ds-toast-action\" href=\"#\">장바구니 보기</a><button class=\"ds-toast-close\">닫기</button></div>",
+      "css": ".ds-toast { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; max-inline-size: 28rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--paper, #ffffff); color: var(--ink, #1c1813); box-shadow: var(--shadow-lift, 0 0.75rem 1.75rem -0.5rem rgb(28 24 19 / 0.45)); font-family: var(--font-sans, system-ui, sans-serif); } .ds-toast-msg { flex: 1 1 12rem; margin: 0; font-weight: 700; } .ds-toast-action { color: var(--ink, #1c1813); font-weight: 800; } .ds-toast-close { min-block-size: 24px; padding: 0.25rem 0.75rem; border: var(--stroke, 2px) solid var(--ink, #1c1813); border-radius: 0; background: var(--paper, #ffffff); color: inherit; font: inherit; font-weight: 700; cursor: pointer; } .ds-toast-close:hover { background: var(--paper-sunken, #f3ece0); } .ds-toast-close:focus-visible, .ds-toast-action:focus-visible { outline: 3px solid var(--stamp, #1d3190); outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "The Edit Counter",
-    "overview": "편집숍의 계산대처럼, 고른 물건을 정갈하게 놓고 거래를 또렷하게 끝내는 화면이다. 미색 바탕(counter-paper) 위에 흰 카드와 상품 사진이 놓이고, 색은 상록 잉크 하나만 쓴다. 장식은 없고, 상품명과 가격과 다음 행동이 화면의 전부다.\n\n밀도는 중간이다. 목록은 사진 비율 4:5의 격자로 상품을 많이 보여 주고, 상세와 결제는 한 열로 좁혀 결정을 하나씩 받는다. 라이트와 다크 두 테마는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다.\n\n컴포넌트의 지향점은 \"선명하고 단호함\"이다. 결정을 받는 버튼(장바구니 담기, 주문하기, 결제하기, 주문 취소 확인)은 컨트롤보다 높은 단색 면과 굵은 글자로 화면에서 가장 무겁다. 칩과 페이지 링크 같은 컨트롤은 흐린 실선이 아니라 진한 컨트롤 선으로 그린다. 영수증의 끝인 합계 금액은 그 카드에서 가장 큰 글자다.",
+    "northStar": "The Stamped Kraft Bag",
+    "overview": "성수동 편집숍이 건네는 크라프트 쇼핑백이다. 낮에는 갈색 크라프트(kraft-bag)가, 밤에는 같은 가게의 검은 크라프트(kraft-bag-night)가 화면 전체를 덮는다. 그 위에 일하는 면(입력칸, 요약, 쪽지, 토스트, 대화상자)이 직각으로 자른 라벨 종이로 놓인다. 낮의 라벨은 흰 종이, 밤의 라벨은 크라프트 종이다. 잉크는 둘뿐이다. 글자, 선, 결정 판은 먹(sumi-ink)이고, 서버가 정한 상태는 군청 도장(ultramarine-stamp)으로 찍힌다. 그 밖의 색은 상품 그림의 것이거나 상태(호박, 빨강)의 것이다.\n\n장식은 없다. 질감, 일러스트, 그라디언트, 그림자 카드가 없고, 상품의 글자 타일과 도장 글자가 정체성을 모두 진다. 위계는 굵기, 반전, 선으로 만든다. 2px 먹 선이 헤더 아래, 필터 아래, 목록 위, 합계 위, 푸터 위를 가르고, 화면의 결정 하나만 반전된 먹 판이다. 제목과 도장은 Black Han Sans 한 벌로, 본문과 숫자는 기기 고딕으로 찍는다.\n\n라이트와 다크는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다. 배치, 내비게이션, 컨트롤은 웹 표준 그대로이고, 세계는 글꼴, 색, 선, 도장으로만 들어온다.",
     "keyCharacteristics": [
-      "강조색은 상록 잉크 하나다. 주 행동, 현재 위치, 링크에만 쓴다.",
-      "깊이는 그림자가 아니라 바탕, 카드, 움푹한 면(sunken)의 세 단계 색으로 만든다.",
-      "가격은 굵기 800과 고정폭 숫자로 쓴다. 합계와 결제할 금액은 1.5rem으로 그 카드에서 가장 크다.",
-      "결정 버튼은 컨트롤보다 높은 3.25rem에 1.125rem/700 라벨이다.",
-      "터치 화면에서는 누를 수 있는 모든 것이 44px 이상이다.",
-      "모든 색 조합은 라이트와 다크에서 WCAG 2.2 AA 대비를 넘는다."
+      "화면 전체를 덮는 크라프트 바탕과 직각으로 자른 라벨 종이 면.",
+      "먹과 군청 두 잉크. 상태만 호박과 빨강을 쓴다.",
+      "모든 모서리는 직각(0)이고, 도장만 0.1875rem으로 살짝 무르다.",
+      "컨트롤은 2px 먹 외곽선의 직사각형. 화면의 결정 하나만 반전된 먹 판.",
+      "재고, 주문 상태, 무료 배송, 담은 수량은 기울어진 이중 테두리 도장으로 읽힌다.",
+      "그림자는 토스트와 확인 대화상자에만 있다."
     ],
     "rules": [
       {
-        "name": "The One Ink Rule",
-        "body": "강조색은 상록 잉크 하나다. 두 번째 브랜드 색을 들이지 않는다. 상태 색은 상태를 말할 때만 쓴다.",
+        "name": "The Two Inks Rule",
+        "body": "글자와 판은 먹, 도장은 군청이다. 호박과 빨강은 상태를 말할 때만 쓰고, 새 장식 색이나 그라디언트는 들이지 않는다.",
         "section": "colors"
       },
       {
-        "name": "The Focus Is Not Brand Rule",
-        "body": "포커스 테두리는 상록 잉크가 아니라 포커스 파랑이다. 주 버튼 위에서도 포커스가 보여야 하기 때문이다.",
+        "name": "The Paired Ink Rule",
+        "body": "새 색은 `--name-light`와 `--name-dark` 쌍으로 정의하고 `light-dark()`로 묶는다. 두 테마에서 글자는 4.5:1, 선과 도장 테두리는 3:1을 넘겨야 한다.",
         "section": "colors"
       },
       {
-        "name": "The Weight Before Size Rule",
-        "body": "위계는 굵기(400, 600, 700, 800)로 먼저 만든다. 새 글자 크기를 더하기 전에 굵기로 해결되는지 본다.",
+        "name": "The Daylight Picture Rule",
+        "body": "상품 그림은 어느 테마에서나 옅은 파스텔이다. 그림 위에 찍는 도장은 다크 테마에서도 낮의 잉크(`--stamp-light`, `--warning-light`, `--danger-light`)와 흰 라벨 90% 바탕을 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Cut Rule",
+        "body": "Black Han Sans는 400 한 굵기다. `font-weight`를 올려 가짜 굵게를 만들지 않는다. 제목의 위계는 크기로, 본문의 위계는 고딕 굵기(600, 700, 800)로 만든다.",
         "section": "typography"
       },
       {
-        "name": "The Receipt Total Rule",
-        "body": "합계 금액은 그 카드에서 가장 큰 글자(Amount)다. 카드 제목이나 라벨이 금액보다 크거나 무거우면 안 된다.",
+        "name": "The Figures In Gothic Rule",
+        "body": "금액, 수량, 주문 번호 안의 숫자는 고딕 800과 `tabular-nums`로 찍는다. 도장 글꼴로 금액을 쓰지 않는다. 도장 글꼴은 상태 낱말과 제목의 것이다.",
         "section": "typography"
       },
       {
-        "name": "The Never Shrink Input Rule",
-        "body": "입력란 글자는 `max(1rem, 1em)`보다 작게 두지 않는다. iOS가 확대하지 않게 하려는 것이다.",
-        "section": "typography"
-      },
-      {
-        "name": "The Flat Counter Rule",
-        "body": "카드와 버튼에는 그림자를 쓰지 않는다. 그림자는 페이지 위 레이어(top layer)에 떠 있는 요소만 가진다.",
+        "name": "The Only Two Lift Rule",
+        "body": "`--shadow-lift`는 토스트와 확인 대화상자의 것이다. 카드, 요약, 버튼, 상품 그림은 그림자 없이 바탕에 붙어 있다.",
         "section": "elevation"
+      },
+      {
+        "name": "The Current-State Double Rule",
+        "body": "지금 고른 것(현재 카테고리, 현재 페이지 번호)은 라벨 종이 면에, 2px 먹 테두리 안쪽 0.1875rem에 1px 선을 하나 더 두른 도장 자국이다. 먹 판으로 반전하지 않는다. 먹 판은 결정의 것이다. 강제 색상 모드에서는 테두리를 4px로 굵힌다. 현재 메뉴와 현재 정렬은 굵기 800과 3px 밑줄이다.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "**Do** 한 화면의 주 행동 하나만 상록 잉크 면으로 칠한다.",
-      "**Do** 금액은 굵기 800과 `tabular-nums`로 쓴다. 합계 금액은 1.5rem으로 그 카드에서 가장 크게 쓴다.",
-      "**Do** 새 색을 쓰기 전에 `light-dark()` 쌍으로 라이트와 다크 값을 함께 정하고, 두 테마에서 AA 대비를 확인한다.",
-      "**Do** 누를 수 있는 요소는 `--target-size`(터치 44px)와 `--control-size`를 지킨다.",
-      "**Do** 버튼을 손볼 때는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다.",
-      "**Do** 되돌릴 수 없는 확인은 경보 빨강 면(Danger solid)으로 칠하고, 그 확인을 여는 버튼은 외곽선(Danger)으로 둔다."
+      "**Do** 한 화면에서 결정 하나만 먹 판(Plate)으로 칠한다. 나머지는 외곽선이다.",
+      "**Do** 서버가 정한 상태는 낱말을 찍은 도장으로 보인다. 확정 군청, 기다림 호박, 멈춤 빨강.",
+      "**Do** 지금 고른 것은 라벨 종이 면에 안쪽 1px 선을 더한 이중 테두리로 표시한다.",
+      "**Do** 정보 덩어리는 2px 먹 선(`--stroke`)으로 가른다.",
+      "**Do** 상태 쪽지는 사방 테두리와 앞의 그린 표시로 종류를 말한다.",
+      "**Do** 새 색은 라이트와 다크 쌍으로 정하고 `light-dark()`로 묶는다.",
+      "**Do** 누를 수 있는 것은 `--target-size`(터치 44px)와 `--control-size`를 지킨다.",
+      "**Do** 도장이 찍히는 동작은 쇼핑객의 행동이 상태를 바꿨을 때만, 180ms로, 동작 줄이기 설정에서는 없이 쓴다."
     ],
     "donts": [
-      "**Don't** 두 번째 브랜드 색이나 그라디언트를 들이지 않는다.",
-      "**Don't** 카드와 버튼에 그림자를 넣지 않는다.",
-      "**Don't** 포커스 테두리를 상록 잉크로 바꾸지 않는다.",
+      "**Don't** 모서리를 둥글리지 않는다. 0.1875rem은 도장의 것이다.",
+      "**Don't** 카드, 요약, 버튼, 상품 그림에 그림자를 넣지 않는다. Lift는 토스트와 확인 대화상자의 것이다.",
+      "**Don't** 쪽지를 한쪽 굵은 막대로 표시하지 않는다. 사방 테두리를 두른다.",
+      "**Don't** 현재 상태를 먹 판으로 반전하지 않는다.",
+      "**Don't** 두 잉크 밖의 장식 색, 그라디언트, 질감, 일러스트를 들이지 않는다.",
+      "**Don't** Black Han Sans에 굵기를 더하거나 금액을 도장 글꼴로 쓰지 않는다.",
+      "**Don't** 상품 그림 위에 상태 도장 말고 다른 것을 얹지 않는다.",
       "**Don't** 상품 사진이 없다고 꾸민 이미지나 가짜 후기로 빈자리를 채우지 않는다.",
-      "**Don't** 소셜 로그인 버튼과 토스 결제위젯을 이 체계의 색으로 다시 칠하지 않는다."
+      "**Don't** 글자 기호나 아이콘 글꼴로 아이콘을 대신하지 않는다.",
+      "**Don't** 소셜 로그인 버튼과 토스 결제위젯을 이 체계의 색과 모서리로 다시 칠하지 않는다."
     ]
   }
 }
