@@ -17,7 +17,7 @@
   min-block-size: max(2.5rem, var(--target-size));
   min-inline-size: max(2.5rem, var(--target-size));
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--text);
@@ -27,7 +27,7 @@
 
 .page:hover,
 .step:hover {
-  border-color: var(--control-line);
+  background: var(--surface-sunken);
   color: var(--text);
 }
 
