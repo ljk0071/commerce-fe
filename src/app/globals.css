@@ -3,102 +3,94 @@
 :root {
   color-scheme: light dark;
 
-  /* The bag: brown kraft by day, the shop's black kraft bag at night. */
-  --kraft-light: #cdae82;
-  --kraft-dark: #1e1813;
-  --kraft-deep-light: #c09f71;
-  --kraft-deep-dark: #2a221a;
-  /* Label stock: white labels on the kraft bag by day, kraft labels on the black bag at night. */
-  --paper-light: #ffffff;
-  --paper-dark: #4a3a28;
-  --paper-sunken-light: #f3ece0;
-  --paper-sunken-dark: #574530;
-  --paper-edge-light: transparent;
-  --paper-edge-dark: transparent;
-  /* Ink: type, outlines and the one reversed plate per screen. */
-  --ink-light: #1c1813;
-  --ink-dark: #f3ede2;
-  --ink-muted-light: #4a3c2a;
-  --ink-muted-dark: #c7bba8;
-  --on-ink-light: #ffffff;
-  --on-ink-dark: #1c1813;
-  --rule-light: #d8cab2;
-  --rule-dark: #6b5841;
-  /* Stamp ink: the shop's stamp, links and confirmed states. */
-  --stamp-light: #1d3190;
-  --stamp-dark: #a9b9ff;
-  --stamp-soft-light: #e5e9f8;
-  --stamp-soft-dark: #262d4a;
-  --danger-light: #7f1a12;
-  --danger-dark: #ff9e92;
-  --danger-soft-light: #fbe9e6;
-  --danger-soft-dark: #3d2220;
-  --warning-light: #633400;
-  --warning-dark: #f3b660;
+  /* Paper and ink. The page is white, the type is near-black, and the only color comes from the photographs. */
+  --bg-light: #ffffff;
+  --bg-dark: #111111;
+  --surface-light: #ffffff;
+  --surface-dark: #1a1a1a;
+  /* The frame a product photo sits in, and the ground of a quiet status chip. */
+  --sunken-light: #f4f4f4;
+  --sunken-dark: #1e1e1e;
+  --fg-light: #111111;
+  --fg-dark: #f2f2f2;
+  /* Secondary type. 5.33:1 on white, 7.49:1 on the dark ground. */
+  --fg-muted-light: #6b6b6b;
+  --fg-muted-dark: #a3a3a3;
+  --on-fg-light: #ffffff;
+  --on-fg-dark: #111111;
+  /* Hairlines between rows and around a surface. */
+  --line-light: #e5e5e5;
+  --line-dark: #333333;
+  /* The boundary of a control, which has to read on its own (WCAG 1.4.11): 3.28:1 light, 4.16:1 dark. */
+  --line-strong-light: #8e8e8e;
+  --line-strong-dark: #767676;
+  /* The one accent: the discount rate, and the mark on an error. Nothing else is colored. */
+  --accent-light: #d6122a;
+  --accent-dark: #ff7a85;
 
-  --kraft: light-dark(var(--kraft-light), var(--kraft-dark));
-  --kraft-deep: light-dark(var(--kraft-deep-light), var(--kraft-deep-dark));
-  --paper: light-dark(var(--paper-light), var(--paper-dark));
-  --paper-sunken: light-dark(var(--paper-sunken-light), var(--paper-sunken-dark));
-  --paper-edge: light-dark(var(--paper-edge-light), var(--paper-edge-dark));
-  --ink: light-dark(var(--ink-light), var(--ink-dark));
-  --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
-  --on-ink: light-dark(var(--on-ink-light), var(--on-ink-dark));
-  --rule: light-dark(var(--rule-light), var(--rule-dark));
-  --stamp: light-dark(var(--stamp-light), var(--stamp-dark));
-  --stamp-soft: light-dark(var(--stamp-soft-light), var(--stamp-soft-dark));
-  --danger: light-dark(var(--danger-light), var(--danger-dark));
-  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
-  --warning: light-dark(var(--warning-light), var(--warning-dark));
-  --focus: var(--stamp);
+  --bg: light-dark(var(--bg-light), var(--bg-dark));
+  --surface: light-dark(var(--surface-light), var(--surface-dark));
+  --sunken: light-dark(var(--sunken-light), var(--sunken-dark));
+  --fg: light-dark(var(--fg-light), var(--fg-dark));
+  --fg-muted: light-dark(var(--fg-muted-light), var(--fg-muted-dark));
+  --on-fg: light-dark(var(--on-fg-light), var(--on-fg-dark));
+  --line: light-dark(var(--line-light), var(--line-dark));
+  --line-strong: light-dark(var(--line-strong-light), var(--line-strong-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --focus: var(--fg);
 
-  /* The display face comes from next/font in layout.tsx as --font-display-face. */
-  --font-display: var(--font-display-face, "Apple SD Gothic Neo"), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --radius: 0;
-  /* A rubber stamp's double frame: the outer cut and the inner rule. */
-  --radius-stamp: 0.1875rem;
-  --radius-stamp-inner: 1px;
-  --stroke: 2px;
+  /* Pretendard is self-hosted from the npm package; layout.tsx imports its unicode-range slices. */
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  /* The whole scale: 12 for a brand, 13 for a product name, 14 for body and prices, 18 to 22 for page titles. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.375rem;
+
+  --radius: 0.125rem;
   --page-inline: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --page-width: 80rem;
   --target-size: 24px;
   --control-size: 2.75rem;
-  --control-large: 3.25rem;
-  --header-size: 3.75rem;
+  --control-large: 3rem;
+  --header-size: 6rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  /* Only layers above the page lift: the toast and the confirm dialog. */
-  --shadow-lift: 0 0.75rem 1.75rem -0.5rem rgb(28 24 19 / 0.45);
-  --scrim: rgb(28 24 19 / 0.55);
+  /* Only layers above the page lift: the confirm dialog. */
+  --shadow-lift: 0 0.5rem 1.5rem -0.5rem rgb(0 0 0 / 0.3);
+  --scrim: rgb(17 17 17 / 0.45);
 
-  accent-color: var(--ink);
-  caret-color: var(--stamp);
-  scrollbar-color: var(--ink-muted) var(--kraft-deep);
+  accent-color: var(--fg);
+  caret-color: var(--fg);
+  scrollbar-color: var(--fg-muted) var(--bg);
 }
 
 @media (pointer: coarse) {
   :root {
     --target-size: 44px;
-    --control-size: 3rem;
+  }
+}
+
+@media (min-width: 48em) {
+  :root {
+    --header-size: 6.25rem;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   @supports not (color: light-dark(white, black)) {
     :root {
-      --kraft: var(--kraft-dark);
-      --kraft-deep: var(--kraft-deep-dark);
-      --paper: var(--paper-dark);
-      --paper-sunken: var(--paper-sunken-dark);
-      --paper-edge: var(--paper-edge-dark);
-      --ink: var(--ink-dark);
-      --ink-muted: var(--ink-muted-dark);
-      --on-ink: var(--on-ink-dark);
-      --rule: var(--rule-dark);
-      --stamp: var(--stamp-dark);
-      --stamp-soft: var(--stamp-soft-dark);
-      --danger: var(--danger-dark);
-      --danger-soft: var(--danger-soft-dark);
-      --warning: var(--warning-dark);
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --sunken: var(--sunken-dark);
+      --fg: var(--fg-dark);
+      --fg-muted: var(--fg-muted-dark);
+      --on-fg: var(--on-fg-dark);
+      --line: var(--line-dark);
+      --line-strong: var(--line-strong-dark);
+      --accent: var(--accent-dark);
     }
   }
 }
@@ -115,7 +107,7 @@ html {
   scroll-padding-block-start: calc(var(--header-size) + 1rem);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  -webkit-tap-highlight-color: color-mix(in oklab, var(--stamp) 20%, transparent);
+  -webkit-tap-highlight-color: color-mix(in oklab, var(--fg) 12%, transparent);
 }
 
 body {
@@ -123,40 +115,43 @@ body {
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--kraft);
-  color: var(--ink);
+  background: var(--bg);
+  color: var(--fg);
   font-family: var(--font-sans);
-  line-height: 1.6;
+  /* Scales the fallback face to Pretendard's x-height, so a font swap does not move the lines. */
+  font-size-adjust: from-font;
+  font-size: var(--text-base);
+  line-height: 1.55;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-/* Headings are set in the stamp face; its single heavy cut carries the rank, so no faux bold. */
+/* Titles carry their rank by weight and size alone. */
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 1.25;
+  font-weight: 700;
+  line-height: 1.35;
   text-wrap: balance;
   margin-block: 0;
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-md);
 }
 
 h3 {
-  font-size: 1.125rem;
+  font-size: var(--text-md);
 }
 
 @media (min-width: 48em) {
   h1 {
-    font-size: 2.25rem;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -170,9 +165,8 @@ img {
   block-size: auto;
 }
 
-/* Links are printed in ink and underlined; the stamp ink is kept for stamps and focus. */
 a {
-  color: var(--ink);
+  color: var(--fg);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
@@ -181,11 +175,16 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+del {
+  text-decoration-color: currentColor;
+}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
+  /* 1rem keeps iOS Safari from zooming when a field takes focus. */
   font-size: max(1rem, 1em);
   color: inherit;
 }
@@ -200,7 +199,7 @@ textarea {
 
 /* Press feedback. The scale is instant under reduced motion and eases otherwise. */
 :where(button):active:not(:disabled, [aria-disabled="true"]) {
-  scale: 0.97;
+  scale: 0.98;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -209,6 +208,7 @@ textarea {
   }
 }
 
+/* The ring is drawn in the type color; outline-offset leaves a gap of page behind it, so it reads on a black button too. */
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -219,8 +219,8 @@ textarea {
 }
 
 ::selection {
-  background: var(--stamp);
-  color: var(--paper);
+  background: var(--fg);
+  color: var(--on-fg);
 }
 
 .visually-hidden:not(:focus-within, :active) {
@@ -242,15 +242,15 @@ textarea {
   z-index: 100;
   padding: 0.75rem 1rem;
   border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--fg);
+  color: var(--on-fg);
   font-weight: 700;
   translate: 0 -200%;
 }
 
 .skip-link:focus-visible {
   translate: 0 0;
-  color: var(--on-ink);
+  color: var(--on-fg);
 }
 
 @media (prefers-reduced-motion: no-preference) {

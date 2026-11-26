@@ -1,22 +1,27 @@
 import Link from "next/link";
 import { logout } from "@/features/auth/actions";
+import { listCategories } from "@/lib/api/catalog";
 import { getSessionToken } from "@/lib/session";
+import { HeaderCategories } from "./HeaderCategories";
+import { HeaderSearch } from "./HeaderSearch";
 import { NavLink } from "./NavLink";
 import styles from "./SiteHeader.module.css";
 
 export async function SiteHeader() {
-  const signedIn = Boolean(await getSessionToken());
+  const [token, categories] = await Promise.all([
+    getSessionToken(),
+    // A page such as 로그인 does not need the catalog, so an unreachable backend costs the menu, not the page.
+    listCategories().catch(() => []),
+  ]);
   return (
     <header className={styles.header}>
-      <div className={styles.row}>
-        <Link href="/" className={styles.brand} translate="no">
+      <div className={styles.top}>
+        <Link href="/" className={styles.wordmark} translate="no">
           모아 상점
         </Link>
-        <nav aria-label="주 메뉴" className={styles.nav}>
-          <ul>
-            <li>
-              <NavLink href="/">상품</NavLink>
-            </li>
+        <HeaderSearch />
+        <nav aria-label="주 메뉴" className={styles.util}>
+          <ul role="list">
             <li>
               <NavLink href="/cart">장바구니</NavLink>
             </li>
@@ -24,7 +29,7 @@ export async function SiteHeader() {
               <NavLink href="/orders">주문 내역</NavLink>
             </li>
             <li>
-              {signedIn ? (
+              {token ? (
                 <form action={logout}>
                   <button type="submit" className={styles.navButton}>
                     로그아웃
@@ -37,6 +42,7 @@ export async function SiteHeader() {
           </ul>
         </nav>
       </div>
+      <HeaderCategories categories={categories} />
     </header>
   );
 }

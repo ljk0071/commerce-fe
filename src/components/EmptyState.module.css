@@ -1,21 +1,12 @@
-/* An empty bag: the sentence that says what is missing, set large, and the one plate that fills it. */
+/* An empty list: the sentence that says what is missing, and the one plate that fills it. */
 .empty {
   display: grid;
   justify-items: start;
-  gap: 1.5rem;
-  padding-block: 2rem 1rem;
+  gap: 1.25rem;
+  padding-block: 2.5rem 1rem;
 }
 
 .message {
-  max-inline-size: 24ch;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-@media (min-width: 48em) {
-  .message {
-    font-size: 1.75rem;
-  }
+  max-inline-size: 28ch;
+  font-size: var(--text-md);
 }

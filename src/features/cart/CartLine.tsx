@@ -6,7 +6,7 @@ import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon, MinusIcon, PlusIcon } from "@/components/icons";
 import { ProductImage } from "@/components/ProductImage";
-import slip from "@/components/slip.module.css";
+import notice from "@/components/notice.module.css";
 import type { CartItem } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
 import { IDLE, type FormState } from "@/lib/form-state";
@@ -50,7 +50,9 @@ export function CartLine({ item }: { item: CartItem }) {
 
   return (
     <article className={styles.line} aria-busy={busy || undefined}>
-      <ProductImage image={item.thumbnail} alt="" sizes="6rem" className={styles.image} />
+      <div className={styles.frame}>
+        <ProductImage image={item.thumbnail} alt="" sizes="5.5rem" className={styles.image} />
+      </div>
       <div className={styles.body}>
         <h2 className={styles.name}>
           <Link href={`/products/${item.productId}`}>{item.name}</Link>
@@ -105,7 +107,7 @@ export function CartLine({ item }: { item: CartItem }) {
           </p>
         ) : null}
         {error?.status === "error" ? (
-          <p role="alert" className={`${slip.slip} ${slip.error}`}>
+          <p role="alert" className={`${notice.notice} ${notice.error}`}>
             <AlertIcon />
             <span>{error.message}</span>
           </p>

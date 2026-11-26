@@ -1,8 +1,8 @@
 .list {
   display: grid;
-  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-block-start: 1px solid var(--line);
   container-type: inline-size;
 }

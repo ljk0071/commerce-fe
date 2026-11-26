@@ -1,10 +1,10 @@
 .widget {
   display: grid;
   gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--paper-edge);
+  padding: 1.125rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .placeholder {
@@ -25,9 +25,8 @@
 }
 
 .hint {
-  color: var(--ink-muted);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
 }
 
 .failed {

@@ -1,18 +1,33 @@
 .main {
   flex: 1;
   inline-size: 100%;
-  max-inline-size: 76rem;
+  max-inline-size: var(--page-width);
   margin-inline: auto;
-  padding: 1.5rem var(--page-inline) 4.5rem;
+  padding: 1.5rem var(--page-inline) 4rem;
 }
 
-/* The bottom fold of the bag: a ruled band that closes every page. */
+/* The page closes on a hairline and two quiet lines. */
 .footer {
-  border-block-start: var(--stroke) solid var(--ink);
-  background: var(--kraft-deep);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  inline-size: 100%;
+  max-inline-size: var(--page-width);
+  margin-inline: auto;
   padding: 1.25rem var(--page-inline) max(1.25rem, env(safe-area-inset-bottom, 0px));
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-align: center;
+  border-block-start: 1px solid var(--line);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  color: var(--fg-muted);
+}
+
+.footer a:hover {
+  color: var(--fg);
 }

@@ -7,22 +7,26 @@
   scroll-padding-block-end: calc(10rem + env(safe-area-inset-bottom, 0px));
 }
 
+/*
+ * Bottom centre, reversed out of the page: near-black with white type. --bottom-bar is set by the product page's
+ * fixed buying bar, so the toast clears it instead of landing on top.
+ */
 .toast {
   position: fixed;
-  inset: auto var(--page-inline) max(1rem, env(safe-area-inset-bottom, 0px)) auto;
-  margin: 0;
+  inset: auto 0 calc(max(1rem, env(safe-area-inset-bottom, 0px)) + var(--bottom-bar, 0rem)) 0;
+  margin-inline: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
+  inline-size: fit-content;
   max-inline-size: min(28rem, calc(100% - 2 * var(--page-inline)));
   padding: 0.75rem 0.75rem 0.75rem 1rem;
-  border: var(--stroke) solid var(--ink);
+  border: 1px solid var(--fg);
   border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  /* The one lifted layer: a label held above the bag. */
-  box-shadow: var(--shadow-lift);
+  background: var(--fg);
+  color: var(--on-fg);
+  font-size: var(--text-base);
   transition:
     opacity 0.2s var(--ease-out),
     display 0.2s,
@@ -42,31 +46,37 @@
 }
 
 .message {
-  flex: 1 1 12rem;
-  font-weight: 700;
+  flex: 1 1 10rem;
+  font-weight: 600;
 }
 
 .action {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  font-weight: 800;
+  color: var(--on-fg);
+  font-weight: 700;
 }
 
 .close {
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
-  padding: 0.25rem 0.75rem;
-  border: var(--stroke) solid var(--ink);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--on-fg) 55%, transparent);
   border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
+  background: none;
+  color: var(--on-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .close:hover {
-  background: var(--paper-sunken);
+  background: color-mix(in oklab, var(--on-fg) 16%, transparent);
+}
+
+.toast :focus-visible {
+  outline-color: var(--on-fg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -87,5 +97,13 @@
     @starting-style {
       translate: 0 1rem;
     }
+  }
+}
+
+@media (forced-colors: active) {
+  .toast {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 }

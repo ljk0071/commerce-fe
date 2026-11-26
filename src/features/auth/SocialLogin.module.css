@@ -105,14 +105,13 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--ink-muted);
-  font-size: 0.875rem;
-  font-weight: 700;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
 }
 
 .divider::before,
 .divider::after {
   content: "";
   flex: 1;
-  border-block-start: var(--stroke) solid var(--ink);
+  border-block-start: 1px solid var(--line);
 }

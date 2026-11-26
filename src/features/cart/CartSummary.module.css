@@ -1,12 +1,12 @@
-/* The label on the bag: what it all comes to, and the plate that takes it to checkout. */
+/* What it comes to, inside a hairline, with the plate that takes it to the next step. */
 .summary {
   display: grid;
   align-content: start;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--paper-edge);
+  gap: 0.875rem;
+  padding: 1.125rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .rows {
@@ -22,13 +22,12 @@
 }
 
 .rows dt {
-  color: var(--ink-muted);
-  font-weight: 600;
+  color: var(--fg-muted);
 }
 
 .rows dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -36,21 +35,20 @@
   align-items: baseline;
   margin-block-start: 0.25rem;
   padding-block-start: 0.75rem;
-  border-block-start: var(--stroke) solid var(--ink);
+  border-block-start: 1px solid var(--line);
 }
 
 .rows .total dt {
-  color: var(--ink);
-  font-weight: 800;
+  color: var(--fg);
+  font-weight: 700;
 }
 
 .total dd {
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 
 .hint {
-  color: var(--ink-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
 }

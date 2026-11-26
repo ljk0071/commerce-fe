@@ -1,36 +1,25 @@
-/* Not-found, error and payment results: a large stamped heading, what happened, and the way out. */
+/* Not-found, error and payment results: the title, what happened, and the way out. */
 .status {
   display: grid;
   justify-items: start;
-  gap: 1rem;
+  gap: 0.875rem;
   max-inline-size: 40rem;
-  padding-block: 2.5rem 1rem;
-}
-
-.status > h1 {
-  font-size: 2.25rem;
-}
-
-@media (min-width: 48em) {
-  .status > h1 {
-    font-size: 3rem;
-  }
+  padding-block: 2rem 1rem;
 }
 
 .lead {
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--text-md);
 }
 
 .muted {
-  color: var(--ink-muted);
-  font-size: 0.9375rem;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.625rem;
   margin-block-start: 0.5rem;
 }
 

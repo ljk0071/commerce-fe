@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import notice from "@/components/notice.module.css";
 import { PageHeading } from "@/components/PageHeading";
 import { ProductImage } from "@/components/ProductImage";
 import { OrderActions } from "@/features/orders/OrderActions";
@@ -10,8 +11,6 @@ import { getOrder } from "@/lib/api/orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { withSession } from "@/lib/session";
-import slip from "@/components/slip.module.css";
-import stamp from "@/components/stamp.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "주문 상세" };
@@ -37,11 +36,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           <PageHeading>주문 {order.orderNumber}</PageHeading>
           <p className={styles.status}>
             <span className="visually-hidden">주문 상태 </span>
-            <OrderStatusBadge status={order.status} large landed={paid === "1" && Boolean(order.payment)} />
+            <OrderStatusBadge status={order.status} large />
           </p>
         </div>
         {paid === "1" && order.payment ? (
-          <p className={`${slip.slip} ${slip.confirmed} ${styles.notice}`}>결제를 마쳤습니다. 결제 정보는 아래에서 볼 수 있습니다.</p>
+          <p className={notice.notice}>결제를 마쳤습니다. 결제 정보는 아래에서 볼 수 있습니다.</p>
         ) : null}
         <p className={styles.dates}>
           <span>
@@ -76,7 +75,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               </div>
               <div>
                 <dt>배송비</dt>
-                <dd>{order.shippingFee.amount === 0 ? <span className={`${stamp.stamp} ${stamp.inline} ${stamp.confirmed}`}>무료</span> : formatPrice(order.shippingFee)}</dd>
+                <dd>{order.shippingFee.amount === 0 ? "무료" : formatPrice(order.shippingFee)}</dd>
               </div>
               <div className={styles.grand}>
                 <dt>합계</dt>
@@ -93,7 +92,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             <ul role="list" className={styles.lines}>
               {order.lines.map((line) => (
                 <li key={line.productId} className={styles.line}>
-                  <ProductImage image={line.thumbnail} alt="" sizes="4.5rem" className={styles.thumb} />
+                  <div className={styles.frame}>
+                    <ProductImage image={line.thumbnail} alt="" sizes="4rem" className={styles.thumb} />
+                  </div>
                   <div>
                     <p className={styles.lineName}>{line.name}</p>
                     <p className={styles.lineMeta}>

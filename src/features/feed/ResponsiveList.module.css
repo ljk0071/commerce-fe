@@ -1,13 +1,13 @@
 .root {
   display: grid;
-  gap: 2.5rem;
+  gap: 2rem;
 }
 
 .skip:focus-visible {
   justify-self: start;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .pagination {
@@ -26,9 +26,9 @@
 
 .end {
   padding: 1rem;
-  border-block-start: var(--stroke) solid var(--ink);
-  color: var(--ink-muted);
-  font-weight: 600;
+  border-block-start: 1px solid var(--line);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
   text-align: center;
 }
 

@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 /**
- * The few drawn icons the shop needs, one 24-unit grid and one 2-unit stroke so they print like the same stamp.
+ * The few drawn icons the shop needs, one 24-unit grid and one 2-unit stroke so they read as one set.
  * Decorative by default; pass label to name one for assistive technology.
  */
 function Icon({ label, children, ...props }: SVGProps<SVGSVGElement> & { label?: string }) {

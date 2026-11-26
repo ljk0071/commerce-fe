@@ -7,6 +7,9 @@ AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](
 - API 계약: [contract/openapi.yaml](contract/openapi.yaml)
 - 구조와 상태 기계: [docs/architecture.md](docs/architecture.md)
 - E2E 테스트 목록: [docs/e2e-tests.md](docs/e2e-tests.md)
+- 디자인 체계: [DESIGN.md](DESIGN.md)
+
+본문 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1)를 npm 패키지에서 자체 호스팅한다. 상품 사진은 Unsplash 라이선스 사진이며 작가 목록은 앱의 `/credits` 화면에 있다.
 
 ## 준비
 

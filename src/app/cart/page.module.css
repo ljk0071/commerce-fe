@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .layout {
@@ -12,12 +12,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: var(--stroke) solid var(--ink);
+  border-block-start: 1px solid var(--line);
 }
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 23rem;
+    grid-template-columns: minmax(0, 1fr) 22rem;
     align-items: start;
     column-gap: 3rem;
   }

@@ -1,34 +1,62 @@
 .form {
   display: grid;
   gap: 0.75rem;
+  margin-block-start: 0.5rem;
 }
 
 .field {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .select {
   min-block-size: var(--control-size);
   min-inline-size: 7rem;
   padding: 0.25rem 0.75rem;
-  border: var(--stroke) solid var(--ink);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--paper);
-  font-weight: 700;
+  background: var(--surface);
 }
 
 .inCart {
+  display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 0.5rem;
-  font-size: 0.9375rem;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.inCart strong {
+  color: var(--fg);
+  font-weight: 700;
 }
 
 .cartLink {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  font-weight: 800;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* The bar on a phone. The button stays inside the form, so the chosen quantity is what gets submitted. */
+@media (max-width: 47.9375em) {
+  .submit {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    padding: 0.5rem var(--page-inline) max(0.5rem, env(safe-area-inset-bottom, 0px));
+    border-block-start: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  /* A toast and a focused control both clear the bar (WCAG 2.4.11). */
+  :global(html):has(.submit) {
+    --bottom-bar: 4rem;
+    scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
 }

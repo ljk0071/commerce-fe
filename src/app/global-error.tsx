@@ -2,7 +2,7 @@
 
 import "./globals.css";
 
-/** Replaces the root layout, so it loads the global styles itself: the kraft ground, the ink and the controls. */
+/** Replaces the root layout, so it loads the global styles itself: the white ground, the type and the controls. */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="ko">
@@ -15,13 +15,13 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
             type="button"
             onClick={() => retry()}
             style={{
-              minBlockSize: "var(--control-size)",
+              minBlockSize: "var(--control-large)",
               paddingInline: "1.25rem",
-              border: "var(--stroke) solid var(--ink)",
+              border: "1px solid var(--fg)",
               borderRadius: "var(--radius)",
-              background: "var(--ink)",
-              color: "var(--on-ink)",
-              fontWeight: 800,
+              background: "var(--fg)",
+              color: "var(--on-fg)",
+              fontWeight: 700,
             }}
           >
             다시 시도

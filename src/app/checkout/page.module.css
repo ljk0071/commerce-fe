@@ -1,14 +1,14 @@
 .page {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
-/* The bag's contents, printed straight on the kraft between two ink rules. */
+/* What is in the bag, between two hairlines. */
 .items {
   display: grid;
   gap: 0.75rem;
   padding-block: 1rem;
-  border-block: var(--stroke) solid var(--ink);
+  border-block: 1px solid var(--line);
 }
 
 .items > a {
@@ -16,7 +16,7 @@
   align-items: center;
   justify-self: start;
   min-block-size: var(--target-size);
-  font-weight: 700;
+  font-size: var(--text-base);
 }
 
 .items ul {
@@ -31,16 +31,16 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: var(--text-base);
 }
 
 .items li > :first-child {
   min-inline-size: 0;
+  color: var(--fg-muted);
 }
 
 .items li > :last-child {
   flex: none;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

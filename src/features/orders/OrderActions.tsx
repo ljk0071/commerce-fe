@@ -5,7 +5,7 @@ import { useActionState, useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon } from "@/components/icons";
-import slip from "@/components/slip.module.css";
+import notice from "@/components/notice.module.css";
 import { Spinner } from "@/components/Spinner";
 import type { OrderAction } from "@/lib/api/types";
 import { IDLE } from "@/lib/form-state";
@@ -39,7 +39,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
     <section aria-labelledby="order-actions-heading" className={styles.actions}>
       <h2 id="order-actions-heading">주문 처리</h2>
       {error ? (
-        <p role="alert" className={`${slip.slip} ${slip.error}`}>
+        <p role="alert" className={`${notice.notice} ${notice.error}`}>
           <AlertIcon />
           <span>{error.message}</span>
         </p>
@@ -58,7 +58,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
         <>
           <button
             type="button"
-            className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.block}`}
+            className={`${buttonStyles.button} ${buttonStyles.block}`}
             onClick={() => dialogRef.current?.showModal()}
           >
             주문 취소
@@ -76,7 +76,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
                 <button type="button" className={buttonStyles.button} onClick={() => dialogRef.current?.close()}>
                   돌아가기
                 </button>
-                <button type="submit" className={`${buttonStyles.button} ${buttonStyles.dangerSolid} ${styles.confirm}`}>
+                <button type="submit" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
                   {cancelling ? <Spinner label="취소하는 중" /> : null}
                   주문 취소하기
                 </button>

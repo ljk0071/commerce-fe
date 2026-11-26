@@ -17,13 +17,12 @@
 }
 
 .list dt {
-  color: var(--ink-muted);
-  font-weight: 600;
+  color: var(--fg-muted);
 }
 
 .list dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -32,5 +31,5 @@
   align-items: center;
   justify-self: start;
   min-block-size: var(--target-size);
-  font-weight: 700;
+  font-size: var(--text-base);
 }

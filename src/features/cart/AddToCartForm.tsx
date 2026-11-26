@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
-import slip from "@/components/slip.module.css";
+import notice from "@/components/notice.module.css";
 import { Spinner } from "@/components/Spinner";
-import stamp from "@/components/stamp.module.css";
 import { showToast } from "@/components/toast/toast-store";
 import { IDLE, type FormState } from "@/lib/form-state";
 import { addToCart } from "./actions";
@@ -58,25 +57,10 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
           ))}
         </select>
       </div>
-      <button
-        type="submit"
-        className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
-        aria-disabled={pending ? true : undefined}
-      >
-        {pending ? <Spinner label="담는 중" /> : null}
-        장바구니 담기
-      </button>
       {inCart > 0 ? (
-        <p className={`${slip.slip} ${slip.confirmed} ${styles.inCart}`}>
+        <p className={styles.inCart}>
           <span id={statusId}>
-            장바구니에{" "}
-            <span
-              key={inCart}
-              className={[stamp.stamp, stamp.inline, stamp.confirmed, state.status === "success" ? stamp.landed : ""].join(" ")}
-            >
-              {inCart}개
-            </span>{" "}
-            담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.
+            장바구니에 <strong>{inCart}개</strong> 담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.
           </span>{" "}
           <Link href="/cart" className={styles.cartLink}>
             장바구니 보기
@@ -84,11 +68,22 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         </p>
       ) : null}
       {failed ? (
-        <p id={errorId} role="alert" className={`${slip.slip} ${slip.error}`}>
+        <p id={errorId} role="alert" className={`${notice.notice} ${notice.error}`}>
           <AlertIcon />
           <span>{state.message}</span>
         </p>
       ) : null}
+      {/* On a phone this row leaves the flow and sits on the bottom edge of the screen, the way a shop app does. */}
+      <div className={styles.submit}>
+        <button
+          type="submit"
+          className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
+          aria-disabled={pending ? true : undefined}
+        >
+          {pending ? <Spinner label="담는 중" /> : null}
+          장바구니 담기
+        </button>
+      </div>
     </form>
   );
 }

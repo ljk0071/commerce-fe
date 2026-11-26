@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeading } from "@/components/PageHeading";
 import { Pagination } from "@/features/feed/Pagination";
+import { ListToolbar } from "@/features/products/ListToolbar";
 import { ProductFeed } from "@/features/products/ProductFeed";
-import { ProductFilters } from "@/features/products/ProductFilters";
 import { parseProductQuery, productListHref, productSearchParams } from "@/features/products/query";
 import { listCategories, listProducts } from "@/lib/api/catalog";
 import type { Category, ProductQuery } from "@/lib/api/types";
-import { formatCount } from "@/lib/format";
 import type { UiPage } from "@/lib/paging";
 import styles from "./page.module.css";
 
@@ -33,11 +32,8 @@ export default async function ProductListPage({ searchParams }: PageProps<"/">) 
 
   return (
     <div className={styles.page}>
-      <div className={styles.intro}>
-        <PageHeading>{headingFor(query, categories)}</PageHeading>
-        <p className={styles.count}>상품 {formatCount(products.totalElements)}개</p>
-      </div>
-      <ProductFilters filter={filter} categories={categories} />
+      <PageHeading>{headingFor(query, categories)}</PageHeading>
+      <ListToolbar filter={filter} total={products.totalElements} />
       <ProductFeed
         listKey={`products?${productSearchParams(filter, page)}`}
         endpoint={`/bff/products?${filterParams}`}

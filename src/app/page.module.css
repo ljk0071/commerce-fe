@@ -1,17 +1,4 @@
 .page {
   display: grid;
-  gap: 1.5rem;
-}
-
-.intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-}
-
-.count {
-  color: var(--ink-muted);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  gap: 1rem;
 }

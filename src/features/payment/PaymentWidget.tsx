@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { announce } from "@/components/announce";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
-import slip from "@/components/slip.module.css";
+import noticeStyles from "@/components/notice.module.css";
 import { Spinner } from "@/components/Spinner";
 import type { PaymentCheckout } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
@@ -141,7 +141,7 @@ export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout
         </div>
       ) : null}
       {phase === "failed" ? (
-        <div role="alert" className={`${slip.slip} ${slip.error}`}>
+        <div role="alert" className={`${noticeStyles.notice} ${noticeStyles.error}`}>
           <AlertIcon />
           <div className={styles.failed}>
             <p>결제 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 불러와 주세요.</p>
@@ -163,7 +163,7 @@ export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout
       {notice ? (
         <p
           role={notice.kind === "error" ? "alert" : undefined}
-          className={`${slip.slip} ${notice.kind === "error" ? slip.error : slip.quiet}`}
+          className={notice.kind === "error" ? `${noticeStyles.notice} ${noticeStyles.error}` : noticeStyles.notice}
         >
           {notice.kind === "error" ? <AlertIcon /> : null}
           <span>{notice.text}</span>

@@ -6,13 +6,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--text-xs);
 }
 
 .breadcrumbs li + li::before {
   content: "/" / "";
   margin-inline-end: 0.5rem;
-  color: var(--ink-muted);
+  color: var(--line-strong);
 }
 
 .breadcrumbs a {
@@ -20,8 +20,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  color: var(--ink-muted);
-  font-weight: 600;
+  color: var(--fg-muted);
   text-decoration: underline;
   text-decoration-color: transparent;
 }
@@ -46,12 +45,12 @@
 
 .breadcrumbs a:hover,
 .breadcrumbs a:focus-visible {
+  color: var(--fg);
   text-decoration-color: currentColor;
 }
 
 .breadcrumbs a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 800;
+  color: var(--fg);
 }
 
 @media (forced-colors: active) {

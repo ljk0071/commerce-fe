@@ -1,0 +1,38 @@
+/*
+ * A short message about state: an error, or something confirmed. A hairline frame with no fill; only an error
+ * takes the accent, and it always arrives with the alert mark beside it.
+ */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--text-base);
+}
+
+.notice > svg {
+  flex: none;
+  margin-block-start: 0.18em;
+  font-size: var(--text-lg);
+}
+
+.notice > :not(svg) {
+  min-inline-size: 0;
+}
+
+.error {
+  border-color: var(--accent);
+}
+
+.error > svg {
+  color: var(--accent);
+}
+
+.body {
+  display: grid;
+  gap: 0.5rem;
+}

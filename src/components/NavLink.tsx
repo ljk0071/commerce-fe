@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import styles from "./SiteHeader.module.css";
 
 function isCurrent(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/products");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
