@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-26T16:45:29.244Z",
-  "title": "Design System: 모아 상점",
+  "title": "Design System: OFFHOUR",
   "extensions": {
     "colorMeta": {
       "page": {
@@ -302,7 +302,7 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "모아 상점 in the header: 1rem below 48em, 1.125rem from 48em."
+        "purpose": "OFFHOUR in the header: 1rem below 48em, 1.125rem from 48em."
       },
       "body": {
         "displayName": "Body",
@@ -485,7 +485,7 @@
       "kind": "navigation",
       "refersTo": "site-header",
       "description": "Wordmark, search and the account links on one line, the category menu on the line below, one hairline closing the block. It hides on scroll down and returns on scroll up.",
-      "html": "<header class=\"ds-header\"><div class=\"ds-top\"><a class=\"ds-wordmark\" href=\"/\">모아 상점</a><search></search><nav aria-label=\"주 메뉴\"></nav></div><nav aria-label=\"카테고리\" class=\"ds-categories\"></nav></header>",
+      "html": "<header class=\"ds-header\"><div class=\"ds-top\"><a class=\"ds-wordmark\" href=\"/\">OFFHOUR</a><search></search><nav aria-label=\"주 메뉴\"></nav></div><nav aria-label=\"카테고리\" class=\"ds-categories\"></nav></header>",
       "css": ".ds-header { position: sticky; inset-block-start: 0; z-index: 10; border-block-end: 1px solid var(--line, #e5e5e5); background: var(--bg, #ffffff); } .ds-top { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: \"brand util\" \"search search\"; gap: 0.5rem 0.75rem; max-inline-size: var(--page-width, 80rem); margin-inline: auto; padding: 0.5rem var(--page-inline); } .ds-wordmark { font-size: var(--text-md, 1rem); font-weight: 700; letter-spacing: 0.02em; text-decoration: none; } @media (min-width: 48em) { .ds-top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: \"brand search util\"; column-gap: 2rem; } }"
     },
     {
