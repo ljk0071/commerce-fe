@@ -38,6 +38,6 @@
 }
 
 .sort[aria-current="page"] {
-  color: var(--fg);
+  color: var(--brand);
   font-weight: 700;
 }

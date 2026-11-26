@@ -18,6 +18,8 @@ colors:
   control-line-night: "#767676"
   sale-red: "#d6122a"
   sale-red-night: "#ff7a85"
+  brand-blue: "#2a3bff"
+  brand-blue-night: "#8294ff"
   scrim: "rgb(17 17 17 / 0.45)"
 typography:
   page-title:
@@ -53,7 +55,13 @@ typography:
     fontSize: "1.125rem"
     fontWeight: 700
     lineHeight: 1.35
-    letterSpacing: "0.04em"
+    letterSpacing: "-0.02em"
+  banner-headline:
+    fontFamily: "Pretendard Variable, Pretendard, system-ui, -apple-system, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   section-title:
     fontFamily: "Pretendard Variable, Pretendard, system-ui, -apple-system, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
     fontSize: "1rem"
@@ -172,6 +180,9 @@ components:
     backgroundColor: "{colors.page}"
     textColor: "{colors.ink}"
     height: "{spacing.header}"
+  wordmark:
+    textColor: "{colors.brand-blue}"
+    typography: "{typography.wordmark}"
   site-footer:
     backgroundColor: "{colors.page}"
     textColor: "{colors.muted}"
@@ -181,11 +192,14 @@ components:
     textColor: "{colors.muted}"
     typography: "{typography.body}"
   category-link-current:
-    textColor: "{colors.ink}"
+    textColor: "{colors.brand-blue}"
   pagination-current:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.brand-blue}"
     textColor: "{colors.paper}"
     rounded: "{rounded.soft}"
+  banner-eyebrow:
+    textColor: "{colors.brand-blue}"
+    typography: "{typography.meta}"
 ---
 
 # Design System: OFFHOUR
@@ -194,16 +208,17 @@ components:
 
 **Creative North Star: "The Korean Concept Store Page"**
 
-29CM와 W컨셉처럼 정보가 먼저 읽히는 국내 편집숍 화면이다. 바탕은 흰색(page)이고 글자는 거의 검정(ink)이다. 색은 상품 사진에서만 나오고, 체계가 쓰는 유일한 강조색은 할인율의 빨강(sale-red) 하나다. 상품 사진은 4:5 칸에 옅은 회색 바탕(photo-ground)으로 앉고, 테두리도 그림자도 둥근 모서리도 없다.
+29CM와 W컨셉처럼 정보가 먼저 읽히는 국내 편집숍 화면이다. 바탕은 흰색(page)이고 글자는 거의 검정(ink)이다. 색은 상품 사진에서 나오고, 체계가 쓰는 강조색은 둘뿐이다. 할인율의 빨강(sale-red)과 상점의 시그니처 블루(brand-blue)이고, 둘은 같은 요소에 붙지 않는다. 상품 사진은 4:5 칸에 옅은 회색 바탕(photo-ground)으로 앉고, 테두리도 그림자도 둥근 모서리도 없다.
 
 위계는 크기와 굵기, 그리고 1px 선으로만 만든다. 글자는 작고 단정하다. 브랜드 12px 굵게, 상품명 13px 두 줄 말줄임, 가격 14px 굵게, 본문 14px, 페이지 제목 18~22px 굵게이고 모두 rem이라 OS 글자 크기 설정을 따른다. 면을 가르는 것은 1px hairline이고, 화면에서 칠해진 판은 결정 버튼 하나뿐이다.
 
 라이트와 다크는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다. 배치, 내비게이션, 컨트롤은 웹 표준 그대로다.
 
 **Key Characteristics:**
-- 흰 바탕과 거의 검정 글자. 색은 상품 사진에서 나오고, 체계의 강조색은 할인율 빨강 하나다.
+- 흰 바탕과 거의 검정 글자. 색은 상품 사진에서 나오고, 체계의 강조색은 할인율 빨강과 시그니처 블루 둘이다.
+- 시그니처 블루는 워드마크, 고른 카테고리 탭, 고른 정렬, 현재 페이지 번호, 홈 배너의 눈썹 글자에만 쓴다. 한 화면에 다섯 군데를 넘기지 않는다.
 - 상품 사진 칸은 4:5, 옅은 회색 바탕, 테두리·그림자·둥근 모서리 없음.
-- 면을 가르는 것은 1px 선이고, 칠해진 판은 화면의 결정 버튼 하나뿐이다.
+- 면을 가르는 것은 1px 선이고, 칠해진 판은 화면의 결정 버튼(검정)과 현재 페이지 번호(블루)뿐이다.
 - 상품 카드는 사진 / 브랜드 / 상품명 / [할인율 + 판매가] / 정가 취소선 순서다. 배지는 없다.
 - PC 목록 4열(1280px), 모바일 2열. 열 간격 0.75rem, 행 간격 2rem.
 - 모바일 상품 상세는 화면 아래 고정 구매 바 하나로 끝난다.
@@ -211,14 +226,15 @@ components:
 
 ## Colors
 
-흰 종이에 검은 글자, 그리고 할인율 하나의 빨강이다. 모든 색은 라이트와 다크 쌍으로 `src/app/globals.css`의 `--*-light`, `--*-dark` 변수에 있고, 역할 변수가 `light-dark()`로 둘 중 하나를 고른다. `light-dark()`를 모르는 브라우저는 `prefers-color-scheme: dark`에서 같은 다크 값으로 덮어쓴다.
+흰 종이에 검은 글자, 그리고 할인율의 빨강과 상점의 블루다. 모든 색은 라이트와 다크 쌍으로 `src/app/globals.css`의 `--*-light`, `--*-dark` 변수에 있고, 역할 변수가 `light-dark()`로 둘 중 하나를 고른다. `light-dark()`를 모르는 브라우저는 `prefers-color-scheme: dark`에서 같은 다크 값으로 덮어쓴다.
 
 ### Primary
-- **Ink** (ink / ink-night, `--fg`): 본문, 제목, 링크, 결정 버튼의 면, 포커스 링, 토스트의 면, 현재 페이지 번호의 면. 바탕 대비 18.88:1(낮), 16.87:1(밤).
+- **Ink** (ink / ink-night, `--fg`): 본문, 제목, 링크, 결정 버튼의 면, 포커스 링, 토스트의 면. 바탕 대비 18.88:1(낮), 16.87:1(밤).
 - **Paper** (paper / paper-night, `--surface`, `--on-fg`): 요약 상자, 폼 시트, 쪽지, 입력칸의 면, 그리고 칠해진 판 위의 글자색. 낮에는 흰색이라 바탕과 같고 1px 선으로만 구분되며, 밤에는 바탕(#111)보다 한 단계 밝은 #1a1a1a다.
 
 ### Secondary
-- **Sale Red** (sale-red / sale-red-night, `--accent`): 할인율, 오류 문장과 잘못된 입력칸의 테두리, 오류 아이콘, 필수 별표. 이 체계에서 색을 쓰는 곳은 여기뿐이다. 흰 바탕 5.28:1(낮), 어두운 바탕 7.53:1(밤).
+- **Sale Red** (sale-red / sale-red-night, `--accent`): 할인율, 오류 문장과 잘못된 입력칸의 테두리, 오류 아이콘, 필수 별표. 흰 바탕 5.28:1(낮), 어두운 바탕 7.53:1(밤).
+- **Brand Blue** (brand-blue / brand-blue-night, `--brand`): 상점의 시그니처다. 헤더 워드마크, 고른 카테고리 탭의 글자와 2px 밑선, 고른 정렬 링크, 현재 페이지 번호의 면, 홈 배너의 눈썹 글자. 흰 바탕 6.63:1, 사진 칸 위 6.03:1(낮), 바탕 6.86:1, 요약 면 위 6.32:1(밤). 현재 페이지 번호는 이 면 위에 paper 글자를 얹고 낮 6.63:1, 밤 6.86:1이다. 2px 밑선은 비텍스트 표시라 3:1만 넘으면 되는데 둘 다 6:1을 넘는다.
 
 ### Neutral
 - **Page** (page / page-night, `--bg`): 페이지와 헤더, 푸터, 모바일 구매 바의 바탕. 브라우저 `theme-color`도 이 두 값이다.
@@ -229,7 +245,9 @@ components:
 - **Scrim** (scrim, `--scrim`): 취소 확인 대화상자 뒤를 덮는 45% 막.
 
 ### Named Rules
-**The One Accent Rule.** 체계가 칠하는 색은 할인율의 빨강 하나다. 같은 빨강이 오류 표시와 필수 별표에도 쓰이고, 그 밖의 모든 상태는 낱말과 회색조로 말한다. 새 강조색이나 그라디언트는 들이지 않는다.
+**The Two Accents Rule.** 체계가 칠하는 색은 할인율의 빨강과 상점의 블루 둘이다. 빨강은 할인율, 오류 표시, 필수 별표가 쓰고, 블루는 상점이 제 이름을 말하는 곳과 "지금 고른 것"을 말하는 곳이 쓴다. 그 밖의 모든 상태는 낱말과 회색조로 말한다. 세 번째 강조색이나 그라디언트는 들이지 않는다.
+
+**The Signature Blue Rule.** 블루를 쓰는 곳은 다섯 뿐이다. 워드마크, 고른 카테고리 탭, 고른 정렬 링크, 현재 페이지 번호, 홈 배너의 눈썹 글자. 한 화면에 다섯 군데를 넘기지 않는다. 결정 버튼(장바구니 담기, 주문하기, 결제하기)은 검정으로 남는다. 블루와 빨강은 같은 요소에 붙지 않는다(할인율 옆 가격, 배너 눈썹 옆 할인 문구 모두 금지). 블루를 글자로 쓰면 4.5:1, 선이나 면으로 쓰면 3:1을 라이트와 다크 둘 다에서 넘겨야 한다.
 
 **The Paired Token Rule.** 새 색은 `--name-light`와 `--name-dark` 쌍으로 정의하고 `light-dark()`로 묶는다. 두 테마에서 글자는 4.5:1, 컨트롤 경계는 3:1을 넘겨야 한다.
 
@@ -245,7 +263,8 @@ components:
 - **Page Title** (700, 1.375rem, 자간 −0.01em): 48em 이상 페이지 제목(h1). 48em 미만은 1.25rem. "전체 상품", "장바구니", "주문 2026…", "페이지를 찾을 수 없습니다".
 - **Product Title** (600, 1.25rem): 48em 이상 상품 상세 제목(h1). 48em 미만은 1.125rem.
 - **Amount** (700, 1.25rem, `tabular-nums`): 요약의 합계, 상품 상세의 판매가. 상세의 가격은 48em부터 1.375rem이다.
-- **Wordmark** (700, 1.125rem, 자간 0.04em): 헤더의 "모아 상점". 48em 미만은 1rem(자간 0.02em).
+- **Wordmark** (700, 1.125rem, 자간 −0.02em, brand-blue): 헤더의 "OFFHOUR". 영문 대문자 텍스트 워드마크이고 이미지 로고는 없다. 48em 미만은 1rem(자간 −0.01em). 접근 가능한 이름은 숨긴 "홈"이 붙은 "OFFHOUR 홈"이다.
+- **Banner Headline** (700, 1.75rem, 줄 높이 1.25, 자간 −0.02em): 홈 기획전 배너의 헤드라인이자 그 화면의 h1. 48em부터 2rem이다.
 - **Section Title** (700, 1rem): h2, h3, 폼 묶음 제목(legend). 취소 확인 대화상자 제목만 1.125rem이다.
 - **Control** (400, 1rem): 입력칸과 select의 글자. iOS Safari가 포커스 때 확대하지 않도록 `max(1rem, 1em)`으로 둔다. 결정 버튼의 글자도 1rem이다.
 - **Body** (400, 0.875rem, 줄 높이 1.55): 본문, 가격(700), 메뉴 링크, 카테고리 링크, 정렬 링크, 보조 버튼(600), 쪽지, 요약 항목.
@@ -294,7 +313,7 @@ components:
 하단 중앙, 검정 바탕 흰 글자다. 모바일 구매 바가 있으면 `--bottom-bar`만큼 위로 올라간다. 열려 있는 동안 `scroll-padding-block-end`가 늘어나 포커스가 토스트 아래로 가려지지 않는다(WCAG 2.4.11).
 
 ### Named Rules
-**The One Plate Rule.** 한 화면에서 칠해진 판은 결정 하나(장바구니 담기, 주문하기, 결제하기, 제출)와 현재 페이지 번호뿐이다. 나머지 버튼은 흰 바탕 1px 회색 테두리다.
+**The One Plate Rule.** 한 화면에서 칠해진 판은 결정 하나(장바구니 담기, 주문하기, 결제하기, 제출)와 현재 페이지 번호뿐이다. 결정은 검정 판이고 현재 페이지 번호는 블루 판이다. 나머지 버튼은 흰 바탕 1px 회색 테두리다.
 
 **The Backend Computes the Discount Rule.** 할인율은 백엔드가 준 `discountRate`를 그대로 찍는다. 프론트엔드는 다시 계산하지 않는다.
 

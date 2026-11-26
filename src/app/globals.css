@@ -27,6 +27,13 @@
   /* The one accent: the discount rate, and the mark on an error. Nothing else is colored. */
   --accent-light: #d6122a;
   --accent-dark: #ff7a85;
+  /*
+   * The shop's signature: an electric blue that marks the wordmark, the chosen tab, sort and page, and the
+   * editorial banner's label. 6.63:1 on white, 6.86:1 on the dark ground, so it reads as type as well as a mark.
+   * It never shares an element with the discount red, and no decision button is painted in it.
+   */
+  --brand-light: #2a3bff;
+  --brand-dark: #8294ff;
 
   --bg: light-dark(var(--bg-light), var(--bg-dark));
   --surface: light-dark(var(--surface-light), var(--surface-dark));
@@ -37,6 +44,7 @@
   --line: light-dark(var(--line-light), var(--line-dark));
   --line-strong: light-dark(var(--line-strong-light), var(--line-strong-dark));
   --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --brand: light-dark(var(--brand-light), var(--brand-dark));
   --focus: var(--fg);
 
   /* Pretendard is self-hosted from the npm package; layout.tsx imports its unicode-range slices. */
@@ -49,6 +57,8 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.375rem;
+  /* Only the home banner's headline, which carries the page the way a shop's front page does. */
+  --text-3xl: 1.75rem;
 
   --radius: 0.125rem;
   --page-inline: clamp(1rem, 0.5rem + 2.5vw, 2rem);
@@ -92,6 +102,7 @@
       --line: var(--line-dark);
       --line-strong: var(--line-strong-dark);
       --accent: var(--accent-dark);
+      --brand: var(--brand-dark);
     }
   }
 }
