@@ -39,7 +39,7 @@ Bugs: 1 warning
 
 ⚠ Data fetching inside an effect
   react-doctor/no-fetch-in-effect
-  src/features/feed/ResponsiveList.tsx:69
+  src/features/feed/ResponsiveList.tsx:71
 ```
 
 ```text

@@ -166,10 +166,21 @@
   font-weight: 800;
 }
 
+/* The money label comes first in the document so a phone reaches 결제하기 early; from 60em it stands on the right. */
 @media (min-width: 60em) {
   .layout {
     grid-template-columns: minmax(0, 1fr) 23rem;
     column-gap: 3rem;
     align-items: start;
+  }
+
+  .main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .side {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

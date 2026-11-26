@@ -1,5 +1,6 @@
 import Link from "next/link";
 import buttonStyles from "@/components/button.module.css";
+import stamp from "@/components/stamp.module.css";
 import type { Cart } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
 import styles from "./CartSummary.module.css";
@@ -17,7 +18,7 @@ export function CartSummary({ cart, checkoutHref }: { cart: Cart; checkoutHref?:
         </div>
         <div>
           <dt>배송비</dt>
-          <dd>{cart.shippingFee.amount === 0 ? "무료" : formatPrice(cart.shippingFee)}</dd>
+          <dd>{cart.shippingFee.amount === 0 ? <span className={`${stamp.stamp} ${stamp.inline} ${stamp.confirmed}`}>무료</span> : formatPrice(cart.shippingFee)}</dd>
         </div>
         <div className={styles.total}>
           <dt>합계</dt>

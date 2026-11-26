@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import buttonStyles from "@/components/button.module.css";
 import { PageHeading } from "@/components/PageHeading";
+import { OrderStatusBadge } from "@/features/orders/OrderStatusBadge";
 import { parseFailQuery, parseRetry } from "@/features/payment/toss-return";
 import { getOrder } from "@/lib/api/orders";
 import { formatDateTime } from "@/lib/format";
@@ -28,6 +29,10 @@ export default async function PaymentFailPage({ params, searchParams }: PageProp
   return (
     <div className={styles.status}>
       <PageHeading>{failure.title}</PageHeading>
+      <p>
+        <span className="visually-hidden">주문 상태 </span>
+        <OrderStatusBadge status={order.status} large />
+      </p>
       <p className={styles.lead}>{failure.message}</p>
       {failure.code && !failure.cancelled ? <p className={styles.muted}>오류 코드 {failure.code}</p> : null}
       {canPay && order.paymentDueAt ? (

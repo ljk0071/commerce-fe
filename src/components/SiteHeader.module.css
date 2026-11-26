@@ -38,13 +38,14 @@
   min-block-size: max(var(--target-size), 2.375rem);
   padding: 0.125rem 0.5rem;
   border: var(--stroke) solid var(--stamp);
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-stamp);
   color: var(--stamp);
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.03em;
   line-height: 1.1;
   text-decoration: none;
+  rotate: -2deg;
 }
 
 .brand::before {
@@ -52,7 +53,7 @@
   position: absolute;
   inset: 0.1875rem;
   border: 1px solid currentColor;
-  border-radius: 1px;
+  border-radius: var(--radius-stamp-inner);
   pointer-events: none;
 }
 

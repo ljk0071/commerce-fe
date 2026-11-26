@@ -11,6 +11,7 @@
 
 .page,
 .step {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -19,7 +20,6 @@
   padding: 0.25rem 0.875rem;
   border: var(--stroke) solid var(--ink);
   border-radius: var(--radius);
-  background: var(--paper);
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
@@ -28,14 +28,22 @@
 
 .page:hover,
 .step:hover {
-  background: var(--paper-sunken);
+  background: var(--kraft-deep);
   color: var(--ink);
 }
 
+/* The current page is stamped like the current category: label paper and a second rule inside the frame. */
 .page[aria-current="page"] {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--paper);
   font-weight: 800;
+}
+
+.page[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0.1875rem;
+  border: 1px solid currentColor;
+  pointer-events: none;
 }
 
 .gap {

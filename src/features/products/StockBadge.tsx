@@ -17,7 +17,10 @@ const TONE: Record<StockStatus, string | undefined> = {
 export function StockBadge({ status, inCard = false }: { status: StockStatus; inCard?: boolean }) {
   if (inCard && status === "IN_STOCK") return null;
   return (
-    <span className={[stamp.stamp, TONE[status], inCard ? stamp.onPicture : ""].join(" ")} data-status={status}>
+    <span
+      className={[stamp.stamp, TONE[status], inCard ? stamp.onPicture : "", inCard && status === "SOLD_OUT" ? stamp.large : ""].join(" ")}
+      data-status={status}
+    >
       {LABEL[status]}
     </span>
   );

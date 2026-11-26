@@ -9,11 +9,10 @@
   align-items: center;
   padding: 0.25rem 0.5rem 0.1875rem;
   border: var(--stroke) solid var(--ink-color);
-  border-radius: 0.1875rem;
-  background: color-mix(in oklab, var(--paper) 88%, transparent);
+  border-radius: var(--radius-stamp);
   color: var(--ink-color);
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -26,13 +25,27 @@
   position: absolute;
   inset: 0.125rem;
   border: 1px solid currentColor;
-  border-radius: 1px;
+  border-radius: var(--radius-stamp-inner);
   pointer-events: none;
 }
 
 .large {
   padding: 0.375rem 0.75rem 0.3125rem;
   font-size: 1.125rem;
+}
+
+/* A figure stamped inside a sentence, such as the quantity in the bag: one frame, set into the line. */
+.inline {
+  margin-inline: 0.125rem 0.1875rem;
+  padding: 0 0.3125rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  vertical-align: 0.05em;
+  rotate: -2deg;
+}
+
+.inline::before {
+  content: none;
 }
 
 .confirmed {

@@ -36,8 +36,9 @@
   list-style: none;
 }
 
-/* Category tags: cut rectangles outlined in ink; the current one is the ink plate. */
+/* Category tags: cut rectangles outlined in ink. */
 .chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-block-size: 2.25rem;
@@ -55,10 +56,19 @@
   color: var(--ink);
 }
 
+/* The current category is stamped: a second rule inside the frame, on label paper. The ink plate stays the decision's. */
 .chip[aria-current="page"] {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--paper);
+  color: var(--ink);
   font-weight: 800;
+}
+
+.chip[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0.1875rem;
+  border: 1px solid currentColor;
+  pointer-events: none;
 }
 
 .sorts {

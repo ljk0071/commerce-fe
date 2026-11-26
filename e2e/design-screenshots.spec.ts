@@ -207,10 +207,11 @@ for (const [device, use] of [
         await page.goto(shot.path());
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await shot.prepare?.(page);
-        // Lazy product images may still be decoding when the shot is taken.
+        // Lazy product images may still be decoding, and the heading face may still be swapping in, when the shot is taken.
         await page
           .waitForFunction(() => Array.from(document.images).every((image) => image.complete), null, { timeout: 5_000 })
           .catch(() => {});
+        await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: `docs/screenshots/${DIR}/${SET}-${shot.name}-${device}.png` });
       });
     }

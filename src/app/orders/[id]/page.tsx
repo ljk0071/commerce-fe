@@ -11,6 +11,7 @@ import { formatDateTime, formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { withSession } from "@/lib/session";
 import slip from "@/components/slip.module.css";
+import stamp from "@/components/stamp.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "주문 상세" };
@@ -65,6 +66,27 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       </header>
 
       <div className={styles.layout}>
+        <div className={styles.side}>
+          <section aria-labelledby="order-total-heading" className={styles.box}>
+            <h2 id="order-total-heading">결제 금액</h2>
+            <dl className={styles.totals}>
+              <div>
+                <dt>상품 금액</dt>
+                <dd>{formatPrice(order.subtotal)}</dd>
+              </div>
+              <div>
+                <dt>배송비</dt>
+                <dd>{order.shippingFee.amount === 0 ? <span className={`${stamp.stamp} ${stamp.inline} ${stamp.confirmed}`}>무료</span> : formatPrice(order.shippingFee)}</dd>
+              </div>
+              <div className={styles.grand}>
+                <dt>합계</dt>
+                <dd>{formatPrice(order.total)}</dd>
+              </div>
+            </dl>
+          </section>
+          {order.payment ? <PaymentDetails payment={order.payment} /> : null}
+          <OrderActions orderId={order.id} allowedActions={order.allowedActions} />
+        </div>
         <div className={styles.main}>
           <section aria-labelledby="order-lines-heading">
             <h2 id="order-lines-heading">주문 상품</h2>
@@ -99,27 +121,6 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           </section>
         </div>
 
-        <div className={styles.side}>
-          <section aria-labelledby="order-total-heading" className={styles.box}>
-            <h2 id="order-total-heading">결제 금액</h2>
-            <dl className={styles.totals}>
-              <div>
-                <dt>상품 금액</dt>
-                <dd>{formatPrice(order.subtotal)}</dd>
-              </div>
-              <div>
-                <dt>배송비</dt>
-                <dd>{order.shippingFee.amount === 0 ? "무료" : formatPrice(order.shippingFee)}</dd>
-              </div>
-              <div className={styles.grand}>
-                <dt>합계</dt>
-                <dd>{formatPrice(order.total)}</dd>
-              </div>
-            </dl>
-          </section>
-          {order.payment ? <PaymentDetails payment={order.payment} /> : null}
-          <OrderActions orderId={order.id} allowedActions={order.allowedActions} />
-        </div>
       </div>
     </div>
   );

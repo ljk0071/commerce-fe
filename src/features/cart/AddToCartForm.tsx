@@ -67,8 +67,17 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         장바구니 담기
       </button>
       {inCart > 0 ? (
-        <p className={[slip.slip, slip.confirmed, styles.inCart, state.status === "success" ? stamp.landed : ""].join(" ")}>
-          <span id={statusId}>장바구니에 {inCart}개 담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.</span>{" "}
+        <p className={`${slip.slip} ${slip.confirmed} ${styles.inCart}`}>
+          <span id={statusId}>
+            장바구니에{" "}
+            <span
+              key={inCart}
+              className={[stamp.stamp, stamp.inline, stamp.confirmed, state.status === "success" ? stamp.landed : ""].join(" ")}
+            >
+              {inCart}개
+            </span>{" "}
+            담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.
+          </span>{" "}
           <Link href="/cart" className={styles.cartLink}>
             장바구니 보기
           </Link>
