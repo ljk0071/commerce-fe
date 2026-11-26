@@ -3,11 +3,7 @@ import Link from "next/link";
 import { LiveRegion } from "@/components/LiveRegion";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/toast/Toaster";
-/**
- * Pretendard (SIL OFL 1.1) self-hosted from its npm package. The dynamic subset splits the variable face by
- * unicode-range, so a page downloads only the slices its text needs and no request leaves for a font CDN.
- */
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import { pretendard } from "./fonts";
 import "./globals.css";
 import styles from "./layout.module.css";
 
@@ -27,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={pretendard.variable}>
       <body>
         <a className="skip-link" href="#content">
           본문 바로가기

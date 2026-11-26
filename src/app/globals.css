@@ -40,7 +40,7 @@
   --focus: var(--fg);
 
   /* Pretendard is self-hosted from the npm package; layout.tsx imports its unicode-range slices. */
-  --font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-sans: var(--font-pretendard), system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   /* The whole scale: 12 for a brand, 13 for a product name, 14 for body and prices, 18 to 22 for page titles. */
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
