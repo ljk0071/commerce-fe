@@ -55,6 +55,15 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "order-detail", path: () => `/orders/${fixture.orderId}`, signedIn: true },
+  {
+    name: "cancel-dialog",
+    path: () => `/orders/${fixture.orderId}`,
+    signedIn: true,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "주문 취소", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
   { name: "orders", path: () => "/orders", signedIn: true },
   { name: "empty-orders", path: () => "/orders", signedIn: true, empty: true },
   { name: "no-results", path: () => "/?q=zzzz", signedIn: false },
