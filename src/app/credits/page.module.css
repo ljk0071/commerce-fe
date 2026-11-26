@@ -1,0 +1,34 @@
+.page {
+  display: grid;
+  gap: 1.5rem;
+  max-inline-size: 48rem;
+}
+
+.lead {
+  max-inline-size: 60ch;
+  color: var(--fg-muted);
+}
+
+.group {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.list a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  color: var(--fg);
+}

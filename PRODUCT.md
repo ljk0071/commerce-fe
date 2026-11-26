@@ -40,7 +40,7 @@ web
 
 ## Evidence on Hand
 
-- 상품, 카테고리, 사용자는 `mock-server/seed.ts`가 만든 가짜 데이터다. 상품 사진은 목 서버가 그리는 글자 SVG다. 실제 상품 사진, 고객 후기, 판매 실적은 없으니 만들어 넣지 않는다.
+- 상품, 카테고리, 사용자는 `mock-server/seed.ts`가 만든 가짜 데이터다. 상품 사진은 Unsplash 라이선스 사진이며 실제 판매 상품이 아니다. 출처는 `/credits`에 있다. 고객 후기와 판매 실적은 없으니 만들어 넣지 않는다.
 - 화면 캡처는 `docs/screenshots/`에 있다.
 
 ## Product Principles
