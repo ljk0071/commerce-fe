@@ -27,8 +27,9 @@
   grid-auto-columns: 100%;
 }
 
+/* Square on a phone, so the brand, the name and the price land above the fixed buying bar. 4:5 from 48em. */
 .frame {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   background: var(--sunken);
 }
 
@@ -107,6 +108,10 @@
     grid-auto-columns: auto;
     gap: 0.75rem;
     overflow: visible;
+  }
+
+  .frame {
+    aspect-ratio: 4 / 5;
   }
 
   .buy > h1 {

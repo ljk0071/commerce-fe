@@ -93,8 +93,8 @@ spacing:
   control: "2.75rem"
   control-large: "3rem"
   control-compact: "2.5rem"
-  header: "6rem"
-  header-desktop: "6.25rem"
+  header: "7.5rem"
+  header-desktop: "6.5rem"
   grid-column-gap: "0.75rem"
   grid-row-gap: "2rem"
 components:
@@ -262,10 +262,10 @@ components:
 - `--page-inline`: `clamp(1rem, 0.5rem + 2.5vw, 2rem)`. 헤더, 본문, 푸터, 모바일 구매 바가 같은 왼쪽 선에서 시작한다.
 - `--page-width`: 80rem. 본문, 헤더, 푸터의 최대 폭이다.
 - 상품 격자: 모바일 2열, 48em부터 3열, 64em부터 4열. 열 간격 0.75rem, 행 간격 2rem(64em부터 2.25rem).
-- 상품 상세: 48em부터 사진 55%, 구매 열 45%, 사이 3.5rem. 설명은 그 아래 전체 폭에서 60ch로 자른다.
+- 상품 상세: 사진 칸은 48em 미만에서 1:1, 48em부터 4:5다. 모바일에서 브랜드·상품명·가격이 고정 구매 바 위 첫 화면에 들어오게 하려는 것이다. 48em부터 사진 55%, 구매 열 45%, 사이 3.5rem이고 설명은 그 아래 전체 폭에서 60ch로 자른다.
 - 장바구니, 주문서, 주문 상세: 60em부터 본문과 22rem 요약으로 갈라지고 요약은 sticky다(`--header-size` + 1.5rem).
 - 터치 대상은 기본 24px, `pointer: coarse`에서 44px이다. 결정 버튼은 48px(`--control-large`), 입력칸과 보조 버튼은 44px(`--control-size`), 헤더 검색칸과 페이지 번호는 40px(`--control-compact`)이다.
-- `--header-size`는 6rem(48em부터 6.25rem)이고 `scroll-padding-block-start`와 sticky 요약의 기준이다.
+- `--header-size`는 7.5rem(48em부터 6.5rem)이고 `scroll-padding-block-start`와 sticky 요약의 기준이다. 모바일이 더 큰 것은 헤더가 세 줄로 쌓이기 때문이다.
 
 ## Components
 

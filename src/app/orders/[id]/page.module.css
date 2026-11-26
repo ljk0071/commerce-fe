@@ -90,11 +90,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The line list already closes on a hairline, so the address block adds the gap, not a second rule. */
 .addressBlock {
   display: grid;
   gap: 0.5rem;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--line);
 }
 
 .address {

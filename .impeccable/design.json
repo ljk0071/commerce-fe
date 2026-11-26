@@ -478,7 +478,7 @@
       "refersTo": "summary-box",
       "description": "What it comes to, inside a hairline, with the plate that takes it to the next step. Sticky from 60em.",
       "html": "<section class=\"ds-summary\"><h2>결제 예정 금액</h2><dl><div><dt>상품 금액</dt><dd>98,000원</dd></div></dl></section>",
-      "css": ".ds-summary { display: grid; align-content: start; gap: 0.875rem; padding: 1.125rem; border: 1px solid var(--line, #e5e5e5); border-radius: var(--radius, 0.125rem); background: var(--surface, #ffffff); } @media (min-width: 60em) { .ds-summary { position: sticky; inset-block-start: calc(var(--header-size, 6.25rem) + 1.5rem); } }"
+      "css": ".ds-summary { display: grid; align-content: start; gap: 0.875rem; padding: 1.125rem; border: 1px solid var(--line, #e5e5e5); border-radius: var(--radius, 0.125rem); background: var(--surface, #ffffff); } @media (min-width: 60em) { .ds-summary { position: sticky; inset-block-start: calc(var(--header-size, 6.5rem) + 1.5rem); } }"
     },
     {
       "name": "Site Header",

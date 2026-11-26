@@ -56,7 +56,8 @@
   --target-size: 24px;
   --control-size: 2.75rem;
   --control-large: 3rem;
-  --header-size: 6rem;
+  --control-compact: 2.5rem;
+  --header-size: 7.5rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   /* Only layers above the page lift: the confirm dialog. */
   --shadow-lift: 0 0.5rem 1.5rem -0.5rem rgb(0 0 0 / 0.3);
@@ -75,7 +76,7 @@
 
 @media (min-width: 48em) {
   :root {
-    --header-size: 6.25rem;
+    --header-size: 6.5rem;
   }
 }
 
