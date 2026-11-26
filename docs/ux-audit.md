@@ -48,12 +48,12 @@
 | 24 | WIG Forms: 저장하지 않은 입력이 있으면 떠나기 전에 경고 | 주문서 | `src/features/checkout/CheckoutForm.tsx` | P3 | 열림: App Router에는 이동을 막는 API가 없다. 어떤 이동(헤더 링크, 뒤로 가기)을 막을지, 경고 대신 임시 저장을 할지 정해야 한다 |
 | 25 | same-document-transitions: 목록과 상세 사이 공유 요소 전환 | 상품 목록, 상품 상세 | `src/features/products/ProductCard.tsx`, `src/app/products/[id]/page.tsx` | P3 | 열림: Next.js의 실험 플래그 `viewTransition`과 React `ViewTransition`이 필요하다. 모션 방향도 디자인 결정이다 |
 | 26 | content-first-noise-reduction: 넘치는 메뉴는 popover로 | 전체 (320px) | `src/components/SiteHeader.tsx` | P3 | 열림: 320px에서는 헤더가 아직 두 줄이다. 메뉴 버튼을 두면 내비게이션 설계가 바뀐다 |
-| 27 | impeccable craft floor: 유니코드 글자를 아이콘 대신 쓰지 않는다 | 장바구니, 로그인, 회원가입, 주문서 | `src/features/cart/CartLine.tsx`, `src/components/form/TextField.tsx` | P3 | 열림: 수량 −, + 와 오류 표시 !가 글자다. 아이콘 세트를 고르는 일은 디자인 결정이다 |
-| 28 | impeccable craft floor: 둥근 상자 한쪽에만 띠를 두지 않는다 | 상품 상세, 장바구니, 주문서, 주문 상세, 로그인, 회원가입, 상품 목록 모바일 | `form.module.css`, `AddToCartForm.module.css`, `CartLine.module.css`, `OrderActions.module.css`, `ResponsiveList.module.css` | P3 | 열림: 오류 상자가 모두 이 모양이다. 이번 작업은 기존 모습을 지키므로 바꾸지 않았다. 새로 만든 장바구니 상태 상자는 띠 없이 색만 깔았다 |
+| 27 | impeccable craft floor: 유니코드 글자를 아이콘 대신 쓰지 않는다 | 장바구니, 로그인, 회원가입, 주문서 | `src/features/cart/CartLine.tsx`, `src/components/form/TextField.tsx` | P3 | 고침(재설계): 수량 −, + 와 입력 오류 표시를 `src/components/icons.tsx`의 SVG 아이콘(24 격자, 선 굵기 2.25 하나)으로 바꿨다. 새 아이콘 패키지는 들이지 않았다 |
+| 28 | impeccable craft floor: 둥근 상자 한쪽에만 띠를 두지 않는다 | 상품 상세, 장바구니, 주문서, 주문 상세, 로그인, 회원가입, 상품 목록 모바일 | `form.module.css`, `AddToCartForm.module.css`, `CartLine.module.css`, `OrderActions.module.css`, `ResponsiveList.module.css` | P3 | 고침(재설계): 오류와 안내 상자를 모두 `src/components/slip.module.css`의 쪽지로 바꿨다. 네 변 모두 테두리를 두르고, 종류는 테두리 색과 앞에 그린 표시로 나눈다 |
 | 29 | WIG Performance: 50개가 넘는 목록은 가상화나 `content-visibility` | 상품 목록 모바일, 주문 내역 모바일 | `src/features/feed/ResponsiveList.tsx` | P3 | 열림: `content-visibility: auto`는 화면 밖 카드의 높이를 바꾸고, 뒤로 가기 때 스크롤 위치 복원이 그 높이에 기댄다. 실제 기기에서 재 보고 정해야 한다 |
 | 30 | improve-next-page-load-performance: 다음 페이지 미리 불러오기 | 상품 목록에서 상품 상세 | `src/features/products/ProductCard.tsx` | P3 | 열림: Speculation Rules는 App Router처럼 문서를 바꾸지 않는 이동에는 맞지 않는다고 가이드가 적는다. `Link` 미리 불러오기는 `loading.tsx`가 없는 상세 화면을 끝까지 가져오지 않는다. 카드마다 상세를 다 미리 가져오면 백엔드 부하가 늘어서 인프라 결정이 필요하다 |
 
-합계: 발견 30건, 고침 22건, 열림 8건.
+합계: 발견 30건, 고침 24건, 열림 6건. 27번과 28번은 상점 재설계(`docs/design-critique.md`의 "재설계 뒤 진단")에서 고쳤다.
 
 ## 문제가 아니었던 것
 
