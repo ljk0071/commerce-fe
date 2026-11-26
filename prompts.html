@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>123</b><span>단위 테스트</span></li>
-    <li><b>146</b><span>E2E 테스트 (Playwright)</span></li>
+    <li><b>124</b><span>단위 테스트</span></li>
+    <li><b>147</b><span>E2E 테스트 (Playwright)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -243,6 +243,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>8번 전면 재개편을 부탁해. 세부사항은 impeccable의 제안대로 해줘.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>직전 진단의 23번 "흔한 커머스 템플릿" 판정에서 출발했습니다. 옛 화면은 다듬지 않고 반례로만 썼고, 결정은 모두 impeccable의 새 세계 흐름에 맡겼습니다. 상점 화면은 일을 끝내는 화면이라 Operate로 분류했습니다. 그래서 배치, 내비게이션, 컨트롤은 웹 표준을 지키고, 세계는 글꼴, 색, 밀도, 서명 동작 하나로 들어옵니다.</li><li>한국 편집숍 쇼핑객의 세계에서 근거 후보 7개를 뽑았습니다. impeccable의 주사위가 6번 "편집숍 크라프트 쇼핑백과 고무 도장"을 배정했습니다. 카탈로그 도전자 6개 가운데 지하철 노선도는 경쟁 대안으로 남겼고, 나머지 5개에서는 규율 하나씩을 빌려 방향을 다졌습니다. 운영자에게 물을 수 없는 위임 실행이라 결정 페이지는 띄우지 않고 배정된 방향을 그대로 골랐습니다. 이미지 생성 도구가 없어서 코드로 바로 만들었습니다.</li><li>낮에는 갈색 크라프트 바탕에 흰 라벨을, 밤에는 검은 크라프트 바탕에 크라프트 라벨을 씁니다. 글자, 링크, 결정 판은 먹 한 색이고 도장은 군청 한 색입니다. 제목과 도장은 next/font로 자체 호스팅한 Black Han Sans입니다. 모서리는 직각이고 화면마다 먹 판은 하나입니다. 재고, 주문 상태, 담은 수량, 무료 배송은 3° 기운 도장으로 찍히고, 쇼핑객의 행동으로 생긴 도장은 180ms 동안 눌려 찍힙니다.</li><li>열려 있던 디자인 결정을 함께 정리했습니다. 한쪽 띠가 있던 오류 상자는 네 변 테두리와 그린 표시를 단 쪽지로 바꿨습니다. 로그인은 이메일 폼을 먼저 둡니다. 모바일 상품 상세는 담기 버튼이 첫 화면 안에 들어옵니다. 모든 화면이 같은 왼쪽 끝을 씁니다. 주문서는 합계 바로 아래에 결정 판을 둡니다. −, +, ! 글자는 그린 SVG 아이콘으로 바꿨습니다. 문구, 동작, 계약, 소셜 버튼과 토스 위젯의 모양은 바꾸지 않았습니다.</li><li>마무리 검토는 서로의 결과를 보지 않는 critique 두 서브에이전트(28/40)와 impeccable-finish-reviewer가 맡았습니다. 지적을 한 번에 고쳤고, verdict에서 남은 상품 상세 제목 위 픽셀 한 줄은 원인을 직접 쟀습니다. sticky 열에서 36번 중 22번 나오던 것이 sticky를 빼자 0번이 됐습니다. DESIGN.md와 사이드카는 impeccable-documenter가 새 세계로 덮어썼습니다. 전후 캡처 41쌍은 <code>docs/screenshots/redesign/</code>에 있습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>단위 123</li><li>E2E 146</li><li>axe 0 · 20화면</li><li>TLC 2,556,256 상태</li><li>react-doctor 기존 경고 1개만</li><li>impeccable 탐지기 0건</li></ul>
+    </article>
+    <article class="entry" id="p29">
+      <header><span class="no">#29</span><h3>레퍼런스 조사부터 다시: 국내 편집숍 정보형 화면과 실제 상품 사진</h3><time datetime="2026-11-27">2026-11-27</time></header>
+      <blockquote class="prompt"><p>와우...너무 별론데? commerce는 참고할만한 예쁜 사이트들이 많은데 레퍼런스 조사부터 좀 해볼까?</p><p>포폴용이니 b가 나은것 같아. 상품사진은 c가 나은듯</p><p>1. 했어. 2 a</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>패션 편집숍 14곳을 Playwright로 PC와 모바일에서 열어 홈, 상품 목록, 상품 상세를 캡처해 비교했습니다. 봇 차단으로 4곳은 들어가지 못했습니다. 공통점은 흰 바탕, 옅은 회색 사진 칸, 작은 글자, 사진과 브랜드와 상품명과 가격만 있는 카드였습니다. 이를 바탕으로 갤러리 미니멀, 국내 편집숍 정보형, 스트리트 에디토리얼 세 방향을 제안했고, 사용자가 국내 편집숍 정보형(29CM, W컨셉 계열)을 골랐습니다. 캡처는 저작권 때문에 저장소에 넣지 않았습니다.</li><li>레퍼런스가 예뻐 보이는 이유의 대부분은 사진이었고, 글자 SVG로는 한계가 있다고 짚었습니다. 사용자가 무료 라이선스 사진을 골랐습니다. 키 없이 쓸 수 있는 경로는 막혀 있거나 품질이 낮아서, 사용자가 발급한 Unsplash API 키로 상품 종류 30가지마다 사진 4장을 직접 보고 골랐습니다. 상품명의 색은 사진의 색을 따르게 했습니다. Unsplash API 가이드라인에 따라 CDN 주소를 그대로 쓰고, 브라우저가 폭별 크기를 Unsplash에서 직접 받도록 이미지 로더를 바꿨습니다. 작가 출처는 새 페이지 <code>/credits</code>에 모았습니다. 키는 사진을 고르는 데 한 번만 썼고 저장소에는 없습니다.</li><li>정보형 카드에 필요한 브랜드와 할인 정보가 계약에 없어서 사용자에게 계약 변경을 물었고, 승인받은 뒤 <code>ProductSummary</code>에 <code>brand</code>, <code>listPrice</code>, <code>discountRate</code>를 추가했습니다. "상태는 서버가 정한다"는 원칙에 따라 할인율은 백엔드가 계산하고 프론트엔드는 그대로 표시합니다. 계산식은 BACKEND_GUIDE에 산문으로 적었습니다.</li><li>화면은 서브에이전트가 다시 만들었습니다. 크라프트와 도장은 모두 걷어 냈고, 흰 바탕과 1px 선, 검정 결정 버튼, 강조색은 할인율 빨강 하나만 남겼습니다. Pretendard는 유니코드 범위별 조각으로 자체 호스팅합니다. 상품 목록은 PC 4열과 모바일 2열이고, 카테고리 메뉴와 검색은 헤더로 올렸습니다. 모바일 상품 상세에는 하단 고정 구매 바를 두었습니다.</li><li>전체 검사를 직접 다시 돌렸고 캡처도 직접 열어 봤습니다. 사진 칸 아래에 6px 회색 띠가 보여 원인을 찾았습니다. inline 이미지의 기준선 틈이었고, img를 block으로 바꿔 고쳤습니다. 새 캡처 41장은 <code>docs/screenshots/storefront-b/</code>에 있습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 124</li><li>E2E 147</li><li>axe 0</li><li>TLC 2,556,256 상태</li><li>react-doctor 기존 경고 1개만</li><li>계약 lint 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
