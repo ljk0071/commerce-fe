@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-24T09:33:57.509Z",
+  "generatedAt": "2026-11-26T09:31:54.629Z",
   "title": "Design System: 모아 상점",
   "extensions": {
     "colorMeta": {
@@ -102,19 +102,35 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "구역 제목."
+        "purpose": "구역 제목, 주문서 legend, 빈 상태 안내 문장."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "상품 상세 가격, 합계, 결제할 금액. 그 카드에서 가장 큰 글자."
+      },
+      "decision": {
+        "displayName": "Decision",
+        "purpose": "폭을 채우는 결정 버튼의 라벨."
       },
       "body": {
         "displayName": "Body",
         "purpose": "본문과 상품 설명."
       },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "메뉴, 칩, 정렬 링크, 날짜, 보조 문구."
+      },
       "price": {
         "displayName": "Price",
-        "purpose": "가격과 금액. 고정폭 숫자."
+        "purpose": "목록 카드와 줄의 가격. 고정폭 숫자."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "폼 라벨, 힌트, 배지."
+        "purpose": "폼 라벨, 힌트, 이동 경로, 주문 상태 배지."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "재고 배지."
       }
     },
     "shadows": [
@@ -145,6 +161,10 @@
       {
         "name": "desktop",
         "value": "48em"
+      },
+      {
+        "name": "summary-columns",
+        "value": "60em"
       }
     ]
   },
@@ -155,7 +175,15 @@
       "refersTo": "button-primary",
       "description": "한 화면의 주 행동.",
       "html": "<button class=\"ds-btn-primary\">장바구니 담기</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:600;cursor:pointer;transition:scale .1s ease-out}.ds-btn-primary:hover{background:#164a39;border-color:#164a39}.ds-btn-primary:active{scale:.97}.ds-btn-primary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-primary:hover{background:#164a39;border-color:#164a39}.ds-btn-primary:active{scale:.97}.ds-btn-primary:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Decision Button",
+      "kind": "button",
+      "refersTo": "button-decision",
+      "description": "폭을 채우는 결정 버튼. 장바구니 담기, 주문하기, 결제하기.",
+      "html": "<button class=\"ds-btn-decision\">장바구니 담기</button>",
+      "css": ".ds-btn-decision{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.25rem;padding:.5rem 1.25rem;border:1px solid #1d5c47;border-radius:.5rem;background:#1d5c47;color:#fff;font-size:1.125rem;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-decision:hover{background:#164a39;border-color:#164a39}.ds-btn-decision:active{scale:.97}.ds-btn-decision:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
@@ -171,7 +199,15 @@
       "refersTo": "button-danger",
       "description": "되돌릴 수 없는 행동. 확인 대화상자를 연다.",
       "html": "<button class=\"ds-btn-danger\">주문 취소</button>",
-      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#fff;color:#b3261e;font-weight:600;cursor:pointer}.ds-btn-danger:hover{background:#fceeee}.ds-btn-danger:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#fff;color:#b3261e;font-weight:700;cursor:pointer}.ds-btn-danger:hover{background:#fceeee}.ds-btn-danger:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Confirm Button",
+      "kind": "button",
+      "refersTo": "button-danger-solid",
+      "description": "확인 대화상자의 되돌릴 수 없는 확인. 경보 빨강 면.",
+      "html": "<button class=\"ds-btn-danger-solid\">주문 취소하기</button>",
+      "css": ".ds-btn-danger-solid{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:.5rem 1.25rem;border:1px solid #b3261e;border-radius:.5rem;background:#b3261e;color:#fff;font-weight:700;cursor:pointer;transition:scale .1s ease-out}.ds-btn-danger-solid:hover{background:color-mix(in oklab,#b3261e 85%,#1b1c1f);border-color:color-mix(in oklab,#b3261e 85%,#1b1c1f)}.ds-btn-danger-solid:active{scale:.97}.ds-btn-danger-solid:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
     },
     {
       "name": "Text Field",
@@ -187,7 +223,7 @@
       "refersTo": "chip",
       "description": "카테고리 필터. 현재 항목은 진한 면.",
       "html": "<nav class=\"ds-chips\"><a class=\"ds-chip\" aria-current=\"page\" href=\"#\">전체</a><a class=\"ds-chip\" href=\"#\">아우터</a><a class=\"ds-chip\" href=\"#\">신발</a></nav>",
-      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;min-height:2.25rem;padding:.25rem .875rem;border:1px solid #dcd9d1;border-radius:999px;background:#fff;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-chip:hover{border-color:#74777e}.ds-chip[aria-current=page]{background:#1b1c1f;border-color:#1b1c1f;color:#faf9f6;font-weight:700}.ds-chip:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;min-height:2.25rem;padding:.25rem .875rem;border:1px solid #74777e;border-radius:999px;background:#fff;color:#1b1c1f;text-decoration:none;font-size:.9375rem}.ds-chip:hover{background:#f1efea}.ds-chip[aria-current=page]{background:#1b1c1f;border-color:#1b1c1f;color:#faf9f6;font-weight:700}.ds-chip:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
     },
     {
       "name": "Site Navigation",
@@ -204,15 +240,32 @@
       "description": "목록의 신호 컴포넌트. 카드 전체가 링크.",
       "html": "<article class=\"ds-card\"><div class=\"ds-media\"></div><a class=\"ds-title\" href=\"#\">베이직 캔버스 에코백 카키</a><p class=\"ds-meta\"><span class=\"ds-price\">49,000원</span><span class=\"ds-badge\">품절 임박</span></p></article>",
       "css": ".ds-card{display:grid;gap:.5rem;width:12rem}.ds-media{aspect-ratio:4/5;border-radius:.75rem;background:#f1efea}.ds-title{color:#1b1c1f;text-decoration:none;font-weight:600;font-size:.9375rem}.ds-card:hover .ds-title{text-decoration:underline}.ds-title:focus-visible{outline:3px solid #0b57d0;outline-offset:4px;border-radius:.75rem}.ds-meta{display:flex;gap:.5rem;align-items:center;margin:0}.ds-price{font-weight:800;font-variant-numeric:tabular-nums}.ds-badge{padding:.125rem .5rem;border:1px solid currentColor;border-radius:999px;font-size:.8125rem;font-weight:700;color:#8a4b00}"
+    },
+    {
+      "name": "Receipt Totals",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "요약 카드의 금액 목록. 합계 금액이 카드에서 가장 큰 글자.",
+      "html": "<dl class=\"ds-totals\"><div><dt>상품 금액</dt><dd>98,000원</dd></div><div><dt>배송비</dt><dd>무료</dd></div><div class=\"ds-total\"><dt>합계</dt><dd>98,000원</dd></div></dl>",
+      "css": ".ds-totals{display:grid;gap:.5rem;margin:0;width:20rem;color:#1b1c1f}.ds-totals>div{display:flex;justify-content:space-between;gap:1rem}.ds-totals dd{margin:0;font-variant-numeric:tabular-nums}.ds-total{align-items:baseline;padding-top:.75rem;border-top:1px solid #dcd9d1;font-weight:700}.ds-total dd{font-size:1.5rem;font-weight:800}"
+    },
+    {
+      "name": "Empty State",
+      "kind": "card",
+      "refersTo": "empty-state",
+      "description": "빈 목록과 빈 장바구니. 무엇이 비었는지와 회복 행동 하나.",
+      "html": "<div class=\"ds-empty\"><p class=\"ds-empty-message\">장바구니가 비어 있습니다.</p><a class=\"ds-empty-action\" href=\"#\">상품 보러 가기</a></div>",
+      "css": ".ds-empty{display:grid;justify-items:center;gap:1.5rem;padding:3rem 1.5rem;border:1px solid #dcd9d1;border-radius:.75rem;background:#fff;text-align:center}.ds-empty-message{margin:0;font-size:1.25rem;font-weight:700;line-height:1.4;color:#1b1c1f}.ds-empty-action{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 1.25rem;border-radius:.5rem;background:#1d5c47;color:#fff;font-weight:700;text-decoration:none}.ds-empty-action:hover{background:#164a39}.ds-empty-action:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Edit Counter",
-    "overview": "편집숍의 계산대처럼, 고른 물건을 정갈하게 놓고 거래를 또렷하게 끝내는 화면이다. 미색 바탕(counter-paper) 위에 흰 카드와 상품 사진이 놓이고, 색은 상록 잉크 하나만 쓴다. 장식은 없고, 상품명과 가격과 다음 행동이 화면의 전부다.\n\n밀도는 중간이다. 목록은 사진 비율 4:5의 격자로 상품을 많이 보여 주고, 상세와 결제는 한 열로 좁혀 결정을 하나씩 받는다. 라이트와 다크 두 테마는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다.\n\n컴포넌트의 지향점은 \"선명하고 단호함\"이다. 지금 구현은 얇은 선과 평평한 면으로 절제되어 있다. 앞으로 손대는 컴포넌트는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다. 결정을 받는 버튼이 가장 먼저다.",
+    "overview": "편집숍의 계산대처럼, 고른 물건을 정갈하게 놓고 거래를 또렷하게 끝내는 화면이다. 미색 바탕(counter-paper) 위에 흰 카드와 상품 사진이 놓이고, 색은 상록 잉크 하나만 쓴다. 장식은 없고, 상품명과 가격과 다음 행동이 화면의 전부다.\n\n밀도는 중간이다. 목록은 사진 비율 4:5의 격자로 상품을 많이 보여 주고, 상세와 결제는 한 열로 좁혀 결정을 하나씩 받는다. 라이트와 다크 두 테마는 같은 역할 이름을 공유하고 `light-dark()`로 값만 바뀐다.\n\n컴포넌트의 지향점은 \"선명하고 단호함\"이다. 결정을 받는 버튼(장바구니 담기, 주문하기, 결제하기, 주문 취소 확인)은 컨트롤보다 높은 단색 면과 굵은 글자로 화면에서 가장 무겁다. 칩과 페이지 링크 같은 컨트롤은 흐린 실선이 아니라 진한 컨트롤 선으로 그린다. 영수증의 끝인 합계 금액은 그 카드에서 가장 큰 글자다.",
     "keyCharacteristics": [
       "강조색은 상록 잉크 하나다. 주 행동, 현재 위치, 링크에만 쓴다.",
       "깊이는 그림자가 아니라 바탕, 카드, 움푹한 면(sunken)의 세 단계 색으로 만든다.",
-      "가격은 굵기 800과 고정폭 숫자로 쓴다.",
+      "가격은 굵기 800과 고정폭 숫자로 쓴다. 합계와 결제할 금액은 1.5rem으로 그 카드에서 가장 크다.",
+      "결정 버튼은 컨트롤보다 높은 3.25rem에 1.125rem/700 라벨이다.",
       "터치 화면에서는 누를 수 있는 모든 것이 44px 이상이다.",
       "모든 색 조합은 라이트와 다크에서 WCAG 2.2 AA 대비를 넘는다."
     ],
@@ -233,6 +286,11 @@
         "section": "typography"
       },
       {
+        "name": "The Receipt Total Rule",
+        "body": "합계 금액은 그 카드에서 가장 큰 글자(Amount)다. 카드 제목이나 라벨이 금액보다 크거나 무거우면 안 된다.",
+        "section": "typography"
+      },
+      {
         "name": "The Never Shrink Input Rule",
         "body": "입력란 글자는 `max(1rem, 1em)`보다 작게 두지 않는다. iOS가 확대하지 않게 하려는 것이다.",
         "section": "typography"
@@ -245,10 +303,11 @@
     ],
     "dos": [
       "**Do** 한 화면의 주 행동 하나만 상록 잉크 면으로 칠한다.",
-      "**Do** 금액은 굵기 800과 `tabular-nums`로 쓴다.",
+      "**Do** 금액은 굵기 800과 `tabular-nums`로 쓴다. 합계 금액은 1.5rem으로 그 카드에서 가장 크게 쓴다.",
       "**Do** 새 색을 쓰기 전에 `light-dark()` 쌍으로 라이트와 다크 값을 함께 정하고, 두 테마에서 AA 대비를 확인한다.",
       "**Do** 누를 수 있는 요소는 `--target-size`(터치 44px)와 `--control-size`를 지킨다.",
-      "**Do** 버튼을 손볼 때는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다."
+      "**Do** 버튼을 손볼 때는 대비가 강한 면과 굵은 글자 쪽으로 옮긴다.",
+      "**Do** 되돌릴 수 없는 확인은 경보 빨강 면(Danger solid)으로 칠하고, 그 확인을 여는 버튼은 외곽선(Danger)으로 둔다."
     ],
     "donts": [
       "**Don't** 두 번째 브랜드 색이나 그라디언트를 들이지 않는다.",

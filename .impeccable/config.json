@@ -8,6 +8,24 @@
         "value": "sfmono-regular",
         "createdAt": "2026-11-24T09:34:11.958Z",
         "reason": "Claude: prompts.html is the portfolio log, not a shop surface; SFMono-Regular is only in the ui-monospace stack for <code> spans that show file paths and commands"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "1.1875rem",
+        "files": [
+          "src/features/auth/SocialLogin.module.css"
+        ],
+        "createdAt": "2026-11-26T09:32:12.850Z",
+        "reason": "Claude: 네이버 로그인 버튼의 글자 크기다. 제3자 버튼은 각 회사 가이드를 따르고(브리프, DESIGN.md Third-party Surfaces), 네이버 흰 글자 대비 3.09:1을 큰 글자 기준으로 통과시키는 값이다"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#03a94d",
+        "files": [
+          "src/features/auth/SocialLogin.module.css"
+        ],
+        "createdAt": "2026-11-26T09:32:12.864Z",
+        "reason": "Claude: 네이버 브랜드 녹색이다. 제3자 버튼은 이 체계의 색으로 다시 칠하지 않는다(브리프, DESIGN.md Third-party Surfaces)"
       }
     ]
   }
