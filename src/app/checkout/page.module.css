@@ -56,7 +56,21 @@
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 32rem) 22rem;
+    justify-content: start;
     align-items: start;
+    column-gap: 4rem;
+  }
+
+  .layout > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .side {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    inset-block-start: calc(var(--header-size) + 1.5rem);
   }
 }

@@ -69,12 +69,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
             {product.stockStatus === "LOW_STOCK" ? <span>{product.stockQuantity}개 남았습니다.</span> : null}
           </p>
           <p className={styles.description}>{product.description}</p>
+          <p className={styles.note}>한 번에 최대 {product.maxPerOrder}개까지 주문할 수 있습니다.</p>
           {orderable > 0 ? (
             <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} />
           ) : (
             <p className={styles.soldOut}>품절되어 지금은 담을 수 없습니다.</p>
           )}
-          <p className={styles.note}>한 번에 최대 {product.maxPerOrder}개까지 주문할 수 있습니다.</p>
         </div>
       </div>
     </div>
