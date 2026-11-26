@@ -38,12 +38,18 @@
 }
 
 .dialogButtons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
   gap: 0.5rem;
 }
 
 .confirm {
-  min-block-size: 3rem;
+  min-block-size: var(--control-large);
+}
+
+@media (min-width: 48em) {
+  .dialogButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }

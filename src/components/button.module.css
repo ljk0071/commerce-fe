@@ -48,6 +48,19 @@
   color: var(--danger);
 }
 
+.dangerSolid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.dangerSolid:hover {
+  border-color: color-mix(in oklab, var(--danger) 85%, var(--text));
+  background: color-mix(in oklab, var(--danger) 85%, var(--text));
+  color: var(--surface);
+}
+
 .block {
   inline-size: 100%;
 }
