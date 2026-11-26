@@ -1,0 +1,236 @@
+/*
+ * The shop's front page above the list: one editorial banner, then rows that scroll sideways. Both are built
+ * out of real catalog photos in the same square 4:5 frames the product cards use.
+ */
+
+/* The banner is one link, drawn the way a product card is: the headline block, then the photo grid. */
+.banner {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.bannerText {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+/* The one place the signature blue speaks on this page besides the wordmark and the chosen tab. */
+.eyebrow {
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.headline {
+  font-size: var(--text-3xl);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.blurb {
+  max-inline-size: 44ch;
+  color: var(--fg-muted);
+}
+
+/* The banner's one action, an ink link; the decision plates stay black and the blue stays a mark. */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  margin-block-start: 0.125rem;
+  color: var(--fg);
+  font-weight: 700;
+  text-underline-offset: 0.22em;
+}
+
+/* The link covers the banner, so the photos are part of the same target. */
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cta:focus-visible {
+  outline: none;
+}
+
+.banner:has(.cta:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* A fixed grid, never a carousel: one big photo and two beside it. */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.frame {
+  aspect-ratio: 4 / 5;
+  background: var(--sunken);
+}
+
+.lead {
+  grid-column: 1 / -1;
+}
+
+.photo {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 48em) {
+  .headline {
+    font-size: 2rem;
+  }
+
+  .photos {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .lead {
+    grid-column: 1;
+    grid-row: span 2;
+    /* The two photos beside it set the row heights, so the lead takes both rather than its own ratio. */
+    aspect-ratio: auto;
+  }
+}
+
+/* A curated row: its heading line, then the track. */
+.shelf {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.shelfHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block-end: 0.625rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.shelfTitle {
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+.shelfActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shelfLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+
+.shelfLink:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+/*
+ * The row is a native scroller. Snapping is proximity, not mandatory, so the last card can be read in full,
+ * and only the inline axis contains its overscroll, which leaves the page scrolling up and down as usual.
+ * The inline padding leaves room for a card's focus ring, and the negative margin keeps the first card on the
+ * page's left line.
+ */
+.track {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0 -0.375rem;
+  padding: 0.375rem;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 0.375rem;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    scroll-behavior: smooth;
+  }
+}
+
+.slot {
+  flex: 0 0 clamp(8.5rem, 42vw, 14rem);
+  scroll-snap-align: start;
+}
+
+/* The buttons are an extra on top of native scrolling, so a phone does without them. */
+.controls {
+  display: none;
+}
+
+@media (min-width: 48em) {
+  .controls {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .slot {
+    flex-basis: 13rem;
+  }
+}
+
+@media (min-width: 64em) {
+  .slot {
+    flex-basis: 14rem;
+  }
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: max(2.25rem, var(--target-size));
+  min-block-size: max(2.25rem, var(--target-size));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.control:hover:not(:disabled) {
+  background: var(--sunken);
+}
+
+.control:disabled {
+  border-color: var(--line);
+  color: var(--fg-muted);
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .control {
+    border-color: ButtonText;
+  }
+
+  .control:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

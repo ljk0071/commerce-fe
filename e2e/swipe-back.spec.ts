@@ -48,7 +48,7 @@ test.describe("iOS swipe back", () => {
 
   test("iphone: 상품 목록에서 상세로 들어간 뒤 오른쪽으로 밀면 목록으로 돌아온다", async ({ page }) => {
     await page.goto("/");
-    const names = page.getByRole("main").locator('ul[role="list"] article h2 a');
+    const names = page.locator('#all-products ul[role="list"] article h2 a');
     await expect(names.first()).toBeVisible();
     await names.first().click();
     await expect(page).toHaveURL(/\/products\/\d+$/);
@@ -61,11 +61,29 @@ test.describe("iOS swipe back", () => {
     await expect(page.locator("body > [aria-hidden]")).toBeHidden();
   });
 
+  test("iphone: 가로로 스크롤하는 큐레이션 줄에서는 제스처가 끼어들지 않는다", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
+    await expect(page).toHaveURL(/\/products\/\d+$/);
+    // Back to the front page through a link, so the tab holds a page behind this one for the gesture to find.
+    await page.getByRole("banner").getByRole("link", { name: "OFFHOUR 홈" }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const row = page.getByRole("region", { name: "새로 들어온 상품" }).locator('ul[role="list"]');
+    await row.scrollIntoViewIfNeeded();
+    const box = await row.boundingBox();
+
+    await swipeBack(page, { from: 20, to: 260, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("body > [aria-hidden]")).toBeHidden();
+  });
+
   test("iphone: 제스처가 켜진 화면에서도 하단 구매 바의 왼쪽 끝 탭이 눌린다", async ({ page, context, request }) => {
     const user = await createUser(request);
     await signIn(context, user);
     await page.goto("/");
-    await page.getByRole("main").locator('ul[role="list"] article h2 a').first().click();
+    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
     await expect(page).toHaveURL(/\/products\/\d+$/);
 
     // The gesture takes every touch that lands this close to the left edge, which is where the bar's button

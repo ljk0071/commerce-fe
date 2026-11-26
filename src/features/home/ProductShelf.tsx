@@ -1,0 +1,40 @@
+import { ProductCard } from "@/features/products/ProductCard";
+import type { HomeShelf } from "./curation";
+import { ShelfControls } from "./ShelfControls";
+import styles from "./home.module.css";
+
+/** The widths a shelf card takes: a little under half a phone, 14rem on a desktop. */
+const SHELF_SIZES = "(min-width: 64em) 14rem, (min-width: 48em) 13rem, 42vw";
+
+/**
+ * One curated row. The row itself is a native scroller with scroll snap, so touch, the scroll wheel and the
+ * Tab key all move it without script; the previous and next buttons are an extra on wider screens.
+ */
+export function ProductShelf({ shelf }: { shelf: HomeShelf }) {
+  const headingId = `shelf-${shelf.id}`;
+  const trackId = `shelf-track-${shelf.id}`;
+  return (
+    <section aria-labelledby={headingId} className={styles.shelf}>
+      <div className={styles.shelfHead}>
+        <h2 id={headingId} className={styles.shelfTitle}>
+          {shelf.title}
+        </h2>
+        <div className={styles.shelfActions}>
+          {shelf.link ? (
+            <a href={shelf.link.href} className={styles.shelfLink}>
+              {shelf.link.label}
+            </a>
+          ) : null}
+          <ShelfControls trackId={trackId} title={shelf.title} />
+        </div>
+      </div>
+      <ul role="list" id={trackId} className={styles.track}>
+        {shelf.products.map((product) => (
+          <li key={product.id} className={styles.slot}>
+            <ProductCard product={product} priority={false} sizes={SHELF_SIZES} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

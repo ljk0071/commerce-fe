@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DESKTOP, MOBILE, listedProductIds } from "./support";
 
-const cards = (page: Page) => page.getByRole("main").locator('ul[role="list"] article');
+/** The cards of the full product list. The home's curated rows hold cards of their own. */
+const cards = (page: Page) => page.locator('#all-products ul[role="list"] article');
 
 async function firstPageCount(page: Page) {
   await expect(cards(page).first()).toBeVisible();
@@ -126,6 +127,6 @@ test.describe("mobile product list", () => {
     await expect(cards(page)).toHaveCount(perPage * 3);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollY - 40);
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThan(40);
-    await expect(page.locator(`main a[href="${href}"]`)).toBeInViewport();
+    await expect(page.locator(`#all-products a[href="${href}"]`)).toBeInViewport();
   });
 });

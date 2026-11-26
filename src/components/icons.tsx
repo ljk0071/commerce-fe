@@ -39,6 +39,15 @@ export function PlusIcon(props: { className?: string }) {
   );
 }
 
+/** A single chevron, pointing at the start or the end of the inline axis. */
+export function ChevronIcon({ towards, ...props }: { towards: "start" | "end"; className?: string }) {
+  return (
+    <Icon {...props}>
+      <path d={towards === "start" ? "M15 4 7 12l8 8" : "M9 4l8 8-8 8"} />
+    </Icon>
+  );
+}
+
 /** A warning mark: an exclamation inside a circle, for error messages. */
 export function AlertIcon(props: { className?: string; label?: string }) {
   return (

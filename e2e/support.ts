@@ -118,10 +118,9 @@ export async function orderCount(request: APIRequestContext, user: TestUser): Pr
   return ((await response.json()) as { page: { totalElements: number } }).page.totalElements;
 }
 
-/** Product ids currently rendered in the list, in order. */
+/** Product ids currently rendered in the full product list, in order. The home's curated rows are not it. */
 export async function listedProductIds(page: Page): Promise<number[]> {
   return page
-    .getByRole("main")
-    .locator('ul[role="list"] article h2 a')
+    .locator('#all-products ul[role="list"] article h2 a')
     .evaluateAll((links) => links.map((link) => Number(new URL((link as HTMLAnchorElement).href).pathname.split("/").pop())));
 }

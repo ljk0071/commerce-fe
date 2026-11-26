@@ -5,8 +5,18 @@ import type { ProductSummary } from "@/lib/api/types";
 import { Price } from "./Price";
 import styles from "./ProductCard.module.css";
 
+/** Four across at 1280px, three from 48em, two on a phone. */
+const GRID_SIZES = "(min-width: 64em) 19rem, (min-width: 48em) 31vw, 46vw";
+
+interface ProductCardProps {
+  product: ProductSummary;
+  priority: boolean;
+  /** The widths the card takes in its own layout. The default is the product grid's. */
+  sizes?: string;
+}
+
 /** A photo in a 4:5 frame, then the brand, the name and the price. No border, no shadow, no badges. */
-export function ProductCard({ product, priority }: { product: ProductSummary; priority: boolean }) {
+export function ProductCard({ product, priority, sizes = GRID_SIZES }: ProductCardProps) {
   const soldOut = product.stockStatus === "SOLD_OUT";
   return (
     <article className={styles.card}>
@@ -14,7 +24,7 @@ export function ProductCard({ product, priority }: { product: ProductSummary; pr
         <ProductImage
           image={product.thumbnail}
           alt=""
-          sizes="(min-width: 64em) 19rem, (min-width: 48em) 31vw, 46vw"
+          sizes={sizes}
           priority={priority}
           className={soldOut ? `${styles.media} ${styles.faded}` : styles.media}
         />

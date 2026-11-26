@@ -204,7 +204,7 @@ test.describe("keyboard", () => {
       header.getByRole("button", { name: "검색" }),
       header.getByRole("link", { name: "장바구니" }),
       header.getByRole("link", { name: "전체", exact: true }),
-      page.getByRole("main").getByRole("link").first(),
+      page.getByRole("main").getByRole("link", { name: "최신순" }),
     ];
 
     for (const target of targets) {

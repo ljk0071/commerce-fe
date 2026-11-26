@@ -177,7 +177,7 @@ const SHOTS: Shot[] = [
     // error.tsx has no backend switch to flip, so the shot breaks the list on the client: a saved feed with a
     // missing item makes the restored list throw while rendering, and the segment's error boundary takes over.
     prepare: async (page) => {
-      await page.getByRole("main").locator('ul[role="list"] article h2 a').first().click();
+      await page.locator('#all-products ul[role="list"] article h2 a').first().click();
       await expect(page).toHaveURL(/\/products\/\d+$/);
       await page.evaluate(() => {
         const key = "feed:products?";
