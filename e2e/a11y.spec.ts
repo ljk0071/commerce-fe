@@ -183,22 +183,39 @@ test.describe("keyboard", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 
+  test("a11y: tabbing from the top reaches the wordmark and then the search field", async ({ page }) => {
+    await page.goto("/");
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "본문 바로가기" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("banner").getByRole("link", { name: "모아 상점" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("searchbox", { name: "상품 검색" })).toBeFocused();
+  });
+
   test("a11y: keyboard focus is visible on links, buttons and inputs", async ({ page }) => {
     await page.goto("/");
-    const focusables = ["본문 바로가기", "모아 상점", "상품", "장바구니"];
-    for (const label of focusables) {
-      await page.keyboard.press("Tab");
-      const outline = await page.evaluate(() => {
-        const style = getComputedStyle(document.activeElement!);
-        return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), text: document.activeElement!.textContent };
+    const header = page.getByRole("banner");
+    const targets = [
+      page.getByRole("link", { name: "본문 바로가기" }),
+      header.getByRole("link", { name: "모아 상점" }),
+      page.getByRole("searchbox", { name: "상품 검색" }),
+      header.getByRole("button", { name: "검색" }),
+      header.getByRole("link", { name: "장바구니" }),
+      header.getByRole("link", { name: "전체", exact: true }),
+      page.getByRole("main").getByRole("link").first(),
+    ];
+
+    for (const target of targets) {
+      await target.focus();
+      await expect(target).toBeFocused();
+      const outline = await target.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
       });
-      expect(outline.text).toContain(label);
       expect(outline.style).not.toBe("none");
       expect(outline.width).toBeGreaterThanOrEqual(2);
     }
-    await page.getByLabel("상품 검색").focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe("none");
   });
 });

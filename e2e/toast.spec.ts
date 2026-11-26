@@ -30,12 +30,19 @@ for (const [device, use] of [
 
       await expect(toast(page)).toContainText("장바구니에 2개를 담았습니다.");
       await expect(add).toBeFocused();
-      const addBottom = await add.evaluate((button) => button.getBoundingClientRect().bottom);
-      const toastTop = await toast(page).evaluate(async (element) => {
-        await Promise.all(element.getAnimations().map((animation) => animation.finished));
-        return element.getBoundingClientRect().top;
+      const addBox = await add.evaluate((button) => {
+        const { top, bottom } = button.getBoundingClientRect();
+        return { top, bottom };
       });
-      expect(addBottom).toBeLessThanOrEqual(toastTop);
+      const toastBox = await toast(page).evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+        const { top, bottom } = element.getBoundingClientRect();
+        return { top, bottom };
+      });
+      // The toast never covers the control that opened it (WCAG 2.4.11). On a phone the buying bar is pinned to the
+      // bottom edge and the toast sits above it; on a desktop the button is in the flow and the toast sits below it.
+      const clear = addBox.bottom <= toastBox.top || toastBox.bottom <= addBox.top;
+      expect(clear, `add ${JSON.stringify(addBox)} overlaps toast ${JSON.stringify(toastBox)}`).toBe(true);
       const status = page.getByRole("main").getByText("장바구니에 2개 담겨 있습니다.");
       await expect(status).toBeVisible();
 

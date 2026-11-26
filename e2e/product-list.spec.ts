@@ -34,7 +34,7 @@ test.describe("desktop product list", () => {
   test("desktop: an unknown category and a page past the end show an empty list", async ({ page }) => {
     await page.goto("/?category=no-such-category");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("없는 카테고리");
-    await expect(page.getByText("상품 0개")).toBeVisible();
+    await expect(page.getByText("총 0개")).toBeVisible();
     await expect(page.getByText("조건에 맞는 상품이 없습니다.")).toBeVisible();
 
     await page.goto("/?page=999");
@@ -73,7 +73,7 @@ test.describe("mobile product list", () => {
 
   test("mobile: end-of-list message appears after the last page", async ({ page }) => {
     await page.goto("/");
-    const total = Number((await page.getByText(/^상품 [\d,]+개$/).textContent())?.replace(/\D/g, ""));
+    const total = Number((await page.getByText(/^총 [\d,]+개$/).textContent())?.replace(/\D/g, ""));
     const end = page.getByText("마지막 상품입니다.", { exact: false });
 
     await expect(async () => {
