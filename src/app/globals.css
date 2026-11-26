@@ -161,7 +161,9 @@ p {
   margin-block: 0;
 }
 
+/* Block, so a product photo leaves no baseline gap under it in its tile. */
 img {
+  display: block;
   max-inline-size: 100%;
   block-size: auto;
 }
