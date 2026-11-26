@@ -41,7 +41,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  margin-block-start: 0.125rem;
+  margin-block-start: 0.5rem;
   color: var(--fg);
   font-weight: 700;
   text-underline-offset: 0.22em;
