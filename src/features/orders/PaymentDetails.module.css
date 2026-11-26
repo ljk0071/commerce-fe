@@ -1,10 +1,6 @@
 .payment {
   display: grid;
   gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
 .list {
@@ -21,12 +17,14 @@
 }
 
 .list dt {
-  color: var(--text-muted);
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
 .list dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .receipt {
@@ -34,4 +32,5 @@
   align-items: center;
   justify-self: start;
   min-block-size: var(--target-size);
+  font-weight: 700;
 }

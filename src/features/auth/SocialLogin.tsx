@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { oauthLabel, OAUTH_PROVIDERS, type OAuthProvider } from "./oauth";
 import styles from "./SocialLogin.module.css";
 
-/** Links that start Google, Apple or Naver login, then a divider before the email form. Plain links: each one leaves the app. */
+/** A divider after the email form, then links that start Google, Apple or Naver login. Plain links: each one leaves the app. */
 export function SocialLogin({ intent, next }: { intent: "login" | "signup"; next: string }) {
   const query = new URLSearchParams({ next });
   return (
     <>
+      <p className={styles.divider}>또는</p>
       <ul role="list" className={styles.providers}>
         {OAUTH_PROVIDERS.map((provider) => (
           <li key={provider}>
@@ -17,7 +18,6 @@ export function SocialLogin({ intent, next }: { intent: "login" | "signup"; next
           </li>
         ))}
       </ul>
-      <p className={styles.divider}>또는</p>
     </>
   );
 }

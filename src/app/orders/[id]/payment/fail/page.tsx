@@ -28,7 +28,7 @@ export default async function PaymentFailPage({ params, searchParams }: PageProp
   return (
     <div className={styles.status}>
       <PageHeading>{failure.title}</PageHeading>
-      <p>{failure.message}</p>
+      <p className={styles.lead}>{failure.message}</p>
       {failure.code && !failure.cancelled ? <p className={styles.muted}>오류 코드 {failure.code}</p> : null}
       {canPay && order.paymentDueAt ? (
         <p>

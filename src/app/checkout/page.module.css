@@ -3,24 +3,12 @@
   gap: 1.5rem;
 }
 
-.layout {
-  display: grid;
-  gap: 2rem;
-}
-
-.side {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-}
-
+/* The bag's contents, printed straight on the kraft between two ink rules. */
 .items {
   display: grid;
   gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding-block: 1rem;
+  border-block: var(--stroke) solid var(--ink);
 }
 
 .items > a {
@@ -28,6 +16,7 @@
   align-items: center;
   justify-self: start;
   min-block-size: var(--target-size);
+  font-weight: 700;
 }
 
 .items ul {
@@ -43,6 +32,7 @@
   justify-content: space-between;
   gap: 1rem;
   font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .items li > :first-child {
@@ -51,26 +41,6 @@
 
 .items li > :last-child {
   flex: none;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 60em) {
-  .layout {
-    grid-template-columns: minmax(0, 32rem) 22rem;
-    justify-content: start;
-    align-items: start;
-    column-gap: 4rem;
-  }
-
-  .layout > :last-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .side {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    inset-block-start: calc(var(--header-size) + 1.5rem);
-  }
 }

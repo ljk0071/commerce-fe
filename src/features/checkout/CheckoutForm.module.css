@@ -1,0 +1,39 @@
+/*
+ * One form, read in buying order: what is in the bag, where it goes, then the amount with the order plate
+ * right under it. From 60em the amount and the plate stand beside the address and stay in view.
+ */
+.layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.items,
+.address,
+.decide {
+  min-inline-size: 0;
+}
+
+.decide {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+@media (min-width: 60em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    align-items: start;
+    column-gap: 3rem;
+  }
+
+  .layout > :not(.decide) {
+    grid-column: 1;
+  }
+
+  .decide {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    inset-block-start: calc(var(--header-size) + 1.5rem);
+  }
+}

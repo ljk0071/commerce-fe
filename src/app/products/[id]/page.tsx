@@ -11,6 +11,7 @@ import { getProduct } from "@/lib/api/catalog";
 import { formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { getSessionToken } from "@/lib/session";
+import slip from "@/components/slip.module.css";
 import styles from "./page.module.css";
 
 async function findProduct(params: PageProps<"/products/[id]">["params"]) {
@@ -63,18 +64,22 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
         </div>
         <div className={styles.info}>
           <PageHeading>{product.name}</PageHeading>
-          <p className={styles.price}>{formatPrice(product.price)}</p>
-          <p className={styles.stock}>
-            <StockBadge status={product.stockStatus} />
-            {product.stockStatus === "LOW_STOCK" ? <span>{product.stockQuantity}개 남았습니다.</span> : null}
-          </p>
+          <div className={styles.priceRow}>
+            <p className={styles.price}>{formatPrice(product.price)}</p>
+            <p className={styles.stock}>
+              <StockBadge status={product.stockStatus} />
+              {product.stockStatus === "LOW_STOCK" ? <span>{product.stockQuantity}개 남았습니다.</span> : null}
+            </p>
+          </div>
+          <div className={styles.purchase}>
+            <p className={styles.note}>한 번에 최대 {product.maxPerOrder}개까지 주문할 수 있습니다.</p>
+            {orderable > 0 ? (
+              <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} />
+            ) : (
+              <p className={`${slip.slip} ${slip.error}`}>품절되어 지금은 담을 수 없습니다.</p>
+            )}
+          </div>
           <p className={styles.description}>{product.description}</p>
-          <p className={styles.note}>한 번에 최대 {product.maxPerOrder}개까지 주문할 수 있습니다.</p>
-          {orderable > 0 ? (
-            <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} />
-          ) : (
-            <p className={styles.soldOut}>품절되어 지금은 담을 수 없습니다.</p>
-          )}
         </div>
       </div>
     </div>

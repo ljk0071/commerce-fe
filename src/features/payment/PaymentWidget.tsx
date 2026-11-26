@@ -4,6 +4,8 @@ import { loadTossPayments, type TossPaymentsWidgets } from "@tosspayments/tosspa
 import { useEffect, useRef, useState } from "react";
 import { announce } from "@/components/announce";
 import buttonStyles from "@/components/button.module.css";
+import { AlertIcon } from "@/components/icons";
+import slip from "@/components/slip.module.css";
 import { Spinner } from "@/components/Spinner";
 import type { PaymentCheckout } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
@@ -139,25 +141,32 @@ export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout
         </div>
       ) : null}
       {phase === "failed" ? (
-        <div role="alert" className={styles.error}>
-          <p>결제 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 불러와 주세요.</p>
-          <button
-            type="button"
-            className={buttonStyles.button}
-            onClick={() => {
-              setPhase("loading");
-              setAttempt((count) => count + 1);
-            }}
-          >
-            다시 불러오기
-          </button>
+        <div role="alert" className={`${slip.slip} ${slip.error}`}>
+          <AlertIcon />
+          <div className={styles.failed}>
+            <p>결제 화면을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 불러와 주세요.</p>
+            <button
+              type="button"
+              className={buttonStyles.button}
+              onClick={() => {
+                setPhase("loading");
+                setAttempt((count) => count + 1);
+              }}
+            >
+              다시 불러오기
+            </button>
+          </div>
         </div>
       ) : null}
       <div id={METHODS_ID} className={styles.slot} />
       <div id={AGREEMENT_ID} className={styles.slot} />
       {notice ? (
-        <p role={notice.kind === "error" ? "alert" : undefined} className={notice.kind === "error" ? styles.error : styles.info}>
-          {notice.text}
+        <p
+          role={notice.kind === "error" ? "alert" : undefined}
+          className={`${slip.slip} ${notice.kind === "error" ? slip.error : slip.quiet}`}
+        >
+          {notice.kind === "error" ? <AlertIcon /> : null}
+          <span>{notice.text}</span>
         </p>
       ) : null}
       <button

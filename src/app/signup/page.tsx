@@ -17,8 +17,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
     <div className={styles.page}>
       <PageHeading>회원가입</PageHeading>
       {error ? <FormAlert>{OAUTH_ERROR_MESSAGES[error]}</FormAlert> : null}
-      <SocialLogin intent="signup" next={next} />
       <SignupForm next={next} />
+      <SocialLogin intent="signup" next={next} />
     </div>
   );
 }

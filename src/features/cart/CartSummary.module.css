@@ -1,11 +1,12 @@
+/* The label on the bag: what it all comes to, and the plate that takes it to checkout. */
 .summary {
   display: grid;
   align-content: start;
   gap: 1rem;
   padding: 1.25rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--paper-edge);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--paper);
 }
 
 .rows {
@@ -20,16 +21,27 @@
   gap: 1rem;
 }
 
+.rows dt {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
 .rows dd {
   margin: 0;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .total {
   align-items: baseline;
+  margin-block-start: 0.25rem;
   padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--line);
-  font-weight: 700;
+  border-block-start: var(--stroke) solid var(--ink);
+}
+
+.rows .total dt {
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .total dd {
@@ -38,6 +50,7 @@
 }
 
 .hint {
-  color: var(--text-muted);
-  font-size: 0.9375rem;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }

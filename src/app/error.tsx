@@ -9,7 +9,9 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
   return (
     <div className={styles.status}>
       <PageHeading>페이지를 불러오지 못했습니다</PageHeading>
-      <p role="alert">서버와 연결하는 중에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.</p>
+      <p role="alert" className={styles.lead}>
+        서버와 연결하는 중에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.
+      </p>
       <div className={styles.actions}>
         <button type="button" className={`${buttonStyles.button} ${buttonStyles.primary}`} onClick={() => retry()}>
           다시 시도

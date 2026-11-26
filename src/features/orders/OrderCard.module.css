@@ -1,15 +1,21 @@
+/* One order, one slip of paper: what was bought, when, its stamp and its amount. */
 .card {
   position: relative;
   display: grid;
+  grid-template-areas:
+    "title"
+    "meta"
+    "footer";
   gap: 0.5rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--paper-edge);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--paper);
 }
 
 .card:has(.link:hover) {
-  border-color: var(--control-line);
+  outline: var(--stroke) solid var(--ink);
+  outline-offset: -2px;
 }
 
 .card:has(.link:focus-visible) {
@@ -18,11 +24,15 @@
 }
 
 .title {
+  grid-area: title;
+  font-family: var(--font-sans);
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .link {
-  color: var(--text);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -38,22 +48,38 @@
 }
 
 .meta {
+  grid-area: meta;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .footer {
+  grid-area: footer;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.5rem 1.25rem;
 }
 
 .total {
+  font-size: 1.125rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 40rem) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title footer"
+      "meta footer";
+    column-gap: 2rem;
+    padding-block: 1.125rem;
+  }
 }

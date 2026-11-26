@@ -12,7 +12,7 @@
 .breadcrumbs li + li::before {
   content: "/" / "";
   margin-inline-end: 0.5rem;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 
 .breadcrumbs a {
@@ -20,7 +20,8 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  color: var(--text-muted);
+  color: var(--ink-muted);
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: transparent;
 }
@@ -49,8 +50,8 @@
 }
 
 .breadcrumbs a[aria-current="page"] {
-  color: var(--text);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
 }
 
 @media (forced-colors: active) {

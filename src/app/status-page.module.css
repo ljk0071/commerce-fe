@@ -1,13 +1,29 @@
+/* Not-found, error and payment results: a large stamped heading, what happened, and the way out. */
 .status {
   display: grid;
   justify-items: start;
   gap: 1rem;
   max-inline-size: 40rem;
-  padding-block: 2rem;
+  padding-block: 2.5rem 1rem;
+}
+
+.status > h1 {
+  font-size: 2.25rem;
+}
+
+@media (min-width: 48em) {
+  .status > h1 {
+    font-size: 3rem;
+  }
+}
+
+.lead {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .muted {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.9375rem;
 }
 
@@ -15,6 +31,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  margin-block-start: 0.5rem;
 }
 
 .loading {

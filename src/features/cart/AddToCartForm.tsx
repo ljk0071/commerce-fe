@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
+import { AlertIcon } from "@/components/icons";
+import slip from "@/components/slip.module.css";
 import { Spinner } from "@/components/Spinner";
+import stamp from "@/components/stamp.module.css";
 import { showToast } from "@/components/toast/toast-store";
 import { IDLE, type FormState } from "@/lib/form-state";
 import { addToCart } from "./actions";
@@ -64,7 +67,7 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         장바구니 담기
       </button>
       {inCart > 0 ? (
-        <p className={styles.inCart}>
+        <p className={[slip.slip, slip.confirmed, styles.inCart, state.status === "success" ? stamp.landed : ""].join(" ")}>
           <span id={statusId}>장바구니에 {inCart}개 담겨 있습니다. 다시 담으면 선택한 수량으로 바뀝니다.</span>{" "}
           <Link href="/cart" className={styles.cartLink}>
             장바구니 보기
@@ -72,8 +75,9 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         </p>
       ) : null}
       {failed ? (
-        <p id={errorId} role="alert" className={styles.error}>
-          {state.message}
+        <p id={errorId} role="alert" className={`${slip.slip} ${slip.error}`}>
+          <AlertIcon />
+          <span>{state.message}</span>
         </p>
       ) : null}
     </form>

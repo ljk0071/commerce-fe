@@ -2,9 +2,8 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
-  border-block-end: 1px solid var(--line);
-  background: color-mix(in oklab, var(--bg) 92%, transparent);
-  backdrop-filter: blur(8px);
+  border-block-end: var(--stroke) solid var(--ink);
+  background: var(--kraft);
 }
 
 /* Out of the way while the reader scrolls down, back on the first scroll up. Keyboard focus keeps it in view. */
@@ -16,7 +15,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .header {
-    transition: translate 0.2s ease-out;
+    transition: translate 0.2s var(--ease-out);
   }
 }
 
@@ -28,22 +27,38 @@
   max-inline-size: 76rem;
   min-block-size: var(--header-size);
   margin-inline: auto;
-  padding: 0.25rem var(--page-inline);
+  padding: 0.375rem var(--page-inline);
 }
 
+/* The shop's rubber stamp: a double frame in stamp ink around the name. */
 .brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--target-size);
-  color: var(--text);
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  min-block-size: max(var(--target-size), 2.375rem);
+  padding: 0.125rem 0.5rem;
+  border: var(--stroke) solid var(--stamp);
+  border-radius: 0.1875rem;
+  color: var(--stamp);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
   text-decoration: none;
 }
 
+.brand::before {
+  content: "";
+  position: absolute;
+  inset: 0.1875rem;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
 .brand:hover {
-  color: var(--accent);
+  background: var(--stamp-soft);
+  color: var(--stamp);
 }
 
 .nav {
@@ -65,26 +80,50 @@
   align-items: center;
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
-  padding: 0.375rem 0.5rem;
+  padding: 0.375rem;
   border: 0;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: none;
-  color: var(--text);
+  color: var(--ink);
   font-size: 0.9375rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .navLink:hover,
 .navButton:hover {
-  background: var(--surface-sunken);
-  color: var(--text);
+  background: var(--kraft-deep);
+  color: var(--ink);
 }
 
 .navLink[aria-current="page"] {
-  color: var(--accent);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.45em;
+}
+
+/* One line from 360px: the stamp and the menu tighten on phones and open up from 48em. */
+@media (min-width: 48em) {
+  .row {
+    column-gap: 0.75rem;
+  }
+
+  .brand {
+    padding-inline: 0.75rem;
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+  }
+
+  .navLink,
+  .navButton {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .brand::before {
+    border-color: CanvasText;
+  }
 }

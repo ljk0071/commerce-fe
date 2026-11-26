@@ -3,13 +3,16 @@
   inline-size: 100%;
   max-inline-size: 76rem;
   margin-inline: auto;
-  padding: 1.5rem var(--page-inline) 4rem;
+  padding: 1.5rem var(--page-inline) 4.5rem;
 }
 
+/* The bottom fold of the bag: a ruled band that closes every page. */
 .footer {
-  border-block-start: 1px solid var(--line);
-  padding: 1.5rem var(--page-inline) max(1.5rem, env(safe-area-inset-bottom, 0px));
-  color: var(--text-muted);
+  border-block-start: var(--stroke) solid var(--ink);
+  background: var(--kraft-deep);
+  padding: 1.25rem var(--page-inline) max(1.25rem, env(safe-area-inset-bottom, 0px));
+  color: var(--ink);
   font-size: 0.875rem;
+  font-weight: 600;
   text-align: center;
 }

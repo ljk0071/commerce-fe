@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type InputHTMLAttributes } from "react";
+import { AlertIcon } from "@/components/icons";
 import styles from "./form.module.css";
 
 interface TextFieldProps
@@ -81,9 +82,7 @@ export function TextField({ name, label, hint, errorText, serverError, revealabl
         field
       )}
       <p id={errorId} className={styles.error}>
-        <span role="img" aria-label="오류">
-          !
-        </span>{" "}
+        <AlertIcon label="오류" />
         {errorText}
       </p>
       {serverError ? (

@@ -5,53 +5,57 @@
 
 .header {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
 }
 
 .status {
-  font-size: 1.125rem;
+  display: inline-flex;
 }
 
 .notice {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--success);
-  border-radius: var(--radius-small);
-  background: var(--surface-sunken);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .dates {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .due {
   flex-basis: 100%;
-  color: var(--text);
+  color: var(--ink);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .layout {
   display: grid;
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
-.main,
-.side {
+.main {
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
 .lines {
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--line);
+  border-block-start: var(--stroke) solid var(--ink);
 }
 
 .line {
@@ -60,7 +64,7 @@
   align-items: center;
   gap: 1rem;
   padding-block: 0.875rem;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 35%, transparent);
 }
 
 .thumb {
@@ -68,17 +72,19 @@
   block-size: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: var(--radius-small);
-  background: var(--surface-sunken);
+  border-radius: var(--radius);
+  background: var(--paper-sunken);
 }
 
 .lineName {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lineMeta {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .lineTotal {
@@ -86,17 +92,39 @@
   font-variant-numeric: tabular-nums;
 }
 
-.box {
+.addressBlock {
   display: grid;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  gap: 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: var(--stroke) solid var(--ink);
 }
 
 .address {
   font-style: normal;
+  font-weight: 600;
+}
+
+/* One label for everything about the money: totals, the payment and what can still be done. */
+.side {
+  display: grid;
+  align-content: start;
+  padding: 0 1.25rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.side > * {
+  padding-block: 1.25rem;
+}
+
+.side > * + * {
+  border-block-start: var(--stroke) solid var(--ink);
+}
+
+.box {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .totals {
@@ -111,16 +139,26 @@
   gap: 1rem;
 }
 
+.totals dt {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
 .totals dd {
   margin: 0;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .grand {
   align-items: baseline;
   padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--line);
-  font-weight: 700;
+  border-block-start: var(--stroke) solid var(--ink);
+}
+
+.totals .grand dt {
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .grand dd {
@@ -130,6 +168,8 @@
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    column-gap: 3rem;
+    align-items: start;
   }
 }

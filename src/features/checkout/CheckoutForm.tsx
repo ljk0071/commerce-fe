@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import formStyles from "@/components/form/form.module.css";
 import { FormAlert } from "@/components/form/FormAlert";
 import { SubmitButton } from "@/components/form/SubmitButton";
@@ -10,8 +10,16 @@ import { useServerForm } from "@/components/form/useServerForm";
 import type { FormState } from "@/lib/form-state";
 import { uuidV4 } from "@/lib/uuid";
 import { placeOrder } from "./actions";
+import styles from "./CheckoutForm.module.css";
 
-export function CheckoutForm() {
+interface CheckoutFormProps {
+  /** What is being bought, read first. */
+  items: ReactNode;
+  /** The totals. The submit button sits right under them, so the amount is the last thing read before ordering. */
+  summary: ReactNode;
+}
+
+export function CheckoutForm({ items, summary }: CheckoutFormProps) {
   const idempotencyKey = useRef<string | null>(null);
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(async (previous: FormState, formData: FormData) => {
     idempotencyKey.current ??= uuidV4();
@@ -20,7 +28,7 @@ export function CheckoutForm() {
   });
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={formStyles.form}>
+    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={styles.layout}>
       {failed ? (
         <FormAlert ref={alertRef}>
           <p>{failed.message}</p>
@@ -31,83 +39,87 @@ export function CheckoutForm() {
           ) : null}
         </FormAlert>
       ) : null}
-      <fieldset className={formStyles.fieldset}>
-        <legend className={formStyles.legend}>배송지</legend>
-        <p className={formStyles.requiredNote}>* 표시는 필수 항목입니다.</p>
-        <TextField
-          name="recipient"
-          label="받는 분"
-          autoComplete="shipping name"
-          required
-          maxLength={30}
-          enterKeyHint="next"
-          defaultValue={values.recipient}
-          errorText="받는 분 이름을 입력해 주세요."
-          serverError={fieldErrors.recipient}
-        />
-        <TextField
-          name="phone"
-          label="휴대폰 번호"
-          type="tel"
-          inputMode="tel"
-          autoComplete="shipping tel"
-          required
-          pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}"
-          hint="예: 010-1234-5678"
-          enterKeyHint="next"
-          defaultValue={values.phone}
-          errorText="010-1234-5678 형식으로 입력해 주세요."
-          serverError={fieldErrors.phone}
-        />
-        <TextField
-          name="postalCode"
-          label="우편번호"
-          inputMode="numeric"
-          autoComplete="shipping postal-code"
-          required
-          pattern="[0-9]{5}"
-          maxLength={5}
-          hint="숫자 5자리"
-          enterKeyHint="next"
-          defaultValue={values.postalCode}
-          errorText="우편번호 숫자 5자리를 입력해 주세요."
-          serverError={fieldErrors.postalCode}
-        />
-        <TextField
-          name="address1"
-          label="주소"
-          autoComplete="shipping address-line1"
-          required
-          maxLength={100}
-          hint="도로명 주소"
-          enterKeyHint="next"
-          defaultValue={values.address1}
-          errorText="주소를 입력해 주세요."
-          serverError={fieldErrors.address1}
-        />
-        <TextField
-          name="address2"
-          label="상세 주소"
-          autoComplete="shipping address-line2"
-          maxLength={100}
-          hint="동, 호수 등 (선택)"
-          enterKeyHint="next"
-          defaultValue={values.address2}
-          errorText="100자 이하로 입력해 주세요."
-          serverError={fieldErrors.address2}
-        />
-        <TextField
-          name="memo"
-          label="배송 메모"
-          maxLength={100}
-          hint="예: 문 앞에 놓아 주세요 (선택)"
-          enterKeyHint="done"
-          defaultValue={values.memo}
-          errorText="100자 이하로 입력해 주세요."
-          serverError={fieldErrors.memo}
-        />
-      </fieldset>
-      <div className={formStyles.submitRow}>
+      <div className={styles.items}>{items}</div>
+      <div className={`${formStyles.sheet} ${styles.address}`}>
+        <fieldset className={formStyles.fieldset}>
+          <legend className={formStyles.legend}>배송지</legend>
+          <p className={formStyles.requiredNote}>* 표시는 필수 항목입니다.</p>
+          <TextField
+            name="recipient"
+            label="받는 분"
+            autoComplete="shipping name"
+            required
+            maxLength={30}
+            enterKeyHint="next"
+            defaultValue={values.recipient}
+            errorText="받는 분 이름을 입력해 주세요."
+            serverError={fieldErrors.recipient}
+          />
+          <TextField
+            name="phone"
+            label="휴대폰 번호"
+            type="tel"
+            inputMode="tel"
+            autoComplete="shipping tel"
+            required
+            pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}"
+            hint="예: 010-1234-5678"
+            enterKeyHint="next"
+            defaultValue={values.phone}
+            errorText="010-1234-5678 형식으로 입력해 주세요."
+            serverError={fieldErrors.phone}
+          />
+          <TextField
+            name="postalCode"
+            label="우편번호"
+            inputMode="numeric"
+            autoComplete="shipping postal-code"
+            required
+            pattern="[0-9]{5}"
+            maxLength={5}
+            hint="숫자 5자리"
+            enterKeyHint="next"
+            defaultValue={values.postalCode}
+            errorText="우편번호 숫자 5자리를 입력해 주세요."
+            serverError={fieldErrors.postalCode}
+          />
+          <TextField
+            name="address1"
+            label="주소"
+            autoComplete="shipping address-line1"
+            required
+            maxLength={100}
+            hint="도로명 주소"
+            enterKeyHint="next"
+            defaultValue={values.address1}
+            errorText="주소를 입력해 주세요."
+            serverError={fieldErrors.address1}
+          />
+          <TextField
+            name="address2"
+            label="상세 주소"
+            autoComplete="shipping address-line2"
+            maxLength={100}
+            hint="동, 호수 등 (선택)"
+            enterKeyHint="next"
+            defaultValue={values.address2}
+            errorText="100자 이하로 입력해 주세요."
+            serverError={fieldErrors.address2}
+          />
+          <TextField
+            name="memo"
+            label="배송 메모"
+            maxLength={100}
+            hint="예: 문 앞에 놓아 주세요 (선택)"
+            enterKeyHint="done"
+            defaultValue={values.memo}
+            errorText="100자 이하로 입력해 주세요."
+            serverError={fieldErrors.memo}
+          />
+        </fieldset>
+      </div>
+      <div className={styles.decide}>
+        {summary}
         <SubmitButton pending={pending} label="주문하고 결제 단계로" pendingLabel="주문하는 중" />
       </div>
     </form>

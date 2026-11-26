@@ -10,6 +10,7 @@ import { getOrder } from "@/lib/api/orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { withSession } from "@/lib/session";
+import slip from "@/components/slip.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "주문 상세" };
@@ -31,12 +32,16 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         ]}
       />
       <header className={styles.header}>
-        <PageHeading>주문 {order.orderNumber}</PageHeading>
-        <p className={styles.status}>
-          <span className="visually-hidden">주문 상태 </span>
-          <OrderStatusBadge status={order.status} />
-        </p>
-        {paid === "1" && order.payment ? <p className={styles.notice}>결제를 마쳤습니다. 결제 정보는 아래에서 볼 수 있습니다.</p> : null}
+        <div className={styles.title}>
+          <PageHeading>주문 {order.orderNumber}</PageHeading>
+          <p className={styles.status}>
+            <span className="visually-hidden">주문 상태 </span>
+            <OrderStatusBadge status={order.status} large landed={paid === "1" && Boolean(order.payment)} />
+          </p>
+        </div>
+        {paid === "1" && order.payment ? (
+          <p className={`${slip.slip} ${slip.confirmed} ${styles.notice}`}>결제를 마쳤습니다. 결제 정보는 아래에서 볼 수 있습니다.</p>
+        ) : null}
         <p className={styles.dates}>
           <span>
             주문 <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time>
@@ -79,7 +84,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             </ul>
           </section>
 
-          <section aria-labelledby="order-address-heading" className={styles.box}>
+          <section aria-labelledby="order-address-heading" className={styles.addressBlock}>
             <h2 id="order-address-heading">배송지</h2>
             <address className={styles.address}>
               {address.recipient} · {address.phone}

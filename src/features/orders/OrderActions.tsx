@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useActionState, useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
+import { AlertIcon } from "@/components/icons";
+import slip from "@/components/slip.module.css";
 import { Spinner } from "@/components/Spinner";
 import type { OrderAction } from "@/lib/api/types";
 import { IDLE } from "@/lib/form-state";
@@ -37,8 +39,9 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
     <section aria-labelledby="order-actions-heading" className={styles.actions}>
       <h2 id="order-actions-heading">주문 처리</h2>
       {error ? (
-        <p role="alert" className={styles.error}>
-          {error.message}
+        <p role="alert" className={`${slip.slip} ${slip.error}`}>
+          <AlertIcon />
+          <span>{error.message}</span>
         </p>
       ) : null}
 

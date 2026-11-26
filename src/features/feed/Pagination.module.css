@@ -14,37 +14,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: max(2.5rem, var(--target-size));
-  min-inline-size: max(2.5rem, var(--target-size));
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-small);
-  background: var(--surface);
-  color: var(--text);
+  min-block-size: max(2.75rem, var(--target-size));
+  min-inline-size: max(2.75rem, var(--target-size));
+  padding: 0.25rem 0.875rem;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
 
 .page:hover,
 .step:hover {
-  background: var(--surface-sunken);
-  color: var(--text);
+  background: var(--paper-sunken);
+  color: var(--ink);
 }
 
 .page[aria-current="page"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 800;
 }
 
 .gap {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   padding-inline: 0.25rem;
 }
 
 @media (forced-colors: active) {
   .page[aria-current="page"] {
-    border-width: 3px;
+    border-width: 4px;
   }
 }

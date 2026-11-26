@@ -25,8 +25,8 @@ export default async function CheckoutPage() {
   return (
     <div className={styles.page}>
       <PageHeading>주문서</PageHeading>
-      <div className={styles.layout}>
-        <div className={styles.side}>
+      <CheckoutForm
+        items={
           <section aria-labelledby="checkout-items-heading" className={styles.items}>
             <h2 id="checkout-items-heading">주문 상품 {cart.itemCount}개</h2>
             <ul role="list">
@@ -41,10 +41,9 @@ export default async function CheckoutPage() {
             </ul>
             <Link href="/cart">장바구니에서 바꾸기</Link>
           </section>
-          <CartSummary cart={cart} />
-        </div>
-        <CheckoutForm />
-      </div>
+        }
+        summary={<CartSummary cart={cart} />}
+      />
     </div>
   );
 }

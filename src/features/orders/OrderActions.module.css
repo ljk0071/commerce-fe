@@ -1,30 +1,20 @@
 .actions {
   display: grid;
   gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.error {
-  padding: 0.75rem 1rem;
-  border-inline-start: 0.25rem solid var(--danger);
-  border-radius: var(--radius-small);
-  background: var(--danger-soft);
 }
 
 .dialog {
   max-inline-size: min(26rem, calc(100% - 2rem));
   padding: 0;
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--ink);
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: var(--scrim);
 }
 
 .dialogBody {
@@ -34,12 +24,13 @@
 }
 
 .dialogBody h3 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .dialogButtons {
   display: grid;
   gap: 0.5rem;
+  margin-block-start: 0.5rem;
 }
 
 .confirm {

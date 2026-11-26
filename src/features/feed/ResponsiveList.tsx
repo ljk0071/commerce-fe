@@ -3,6 +3,8 @@
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
+import { AlertIcon } from "@/components/icons";
+import slip from "@/components/slip.module.css";
 import { Spinner } from "@/components/Spinner";
 import { formatCount } from "@/lib/format";
 import { feedReducer, startFeed, type FeedPage, type FeedStatus } from "./feedReducer";
@@ -127,8 +129,9 @@ export function ResponsiveList<T extends Identified>({
       <div className={styles.feedControls}>
         {status === "idle" ? <div ref={sentinelRef} className={styles.sentinel} /> : null}
         {status === "error" ? (
-          <p role="alert" className={styles.error}>
-            {noun}을 더 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
+          <p role="alert" className={`${slip.slip} ${slip.error}`}>
+            <AlertIcon />
+            <span>{noun}을 더 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</span>
           </p>
         ) : null}
         {status === "exhausted" ? (

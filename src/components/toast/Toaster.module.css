@@ -17,13 +17,14 @@
   gap: 0.5rem 1rem;
   max-inline-size: min(28rem, calc(100% - 2 * var(--page-inline)));
   padding: 0.75rem 0.75rem 0.75rem 1rem;
-  border: 1px solid var(--control-line);
+  border: var(--stroke) solid var(--ink);
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+  background: var(--paper);
+  color: var(--ink);
+  /* The one lifted layer: a label held above the bag. */
+  box-shadow: var(--shadow-lift);
   transition:
-    opacity 0.2s ease-out,
+    opacity 0.2s var(--ease-out),
     display 0.2s,
     overlay 0.2s;
   transition-behavior: allow-discrete;
@@ -42,36 +43,37 @@
 
 .message {
   flex: 1 1 12rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .action {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .close {
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-small);
-  background: var(--surface);
-  color: var(--text);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .close:hover {
-  background: var(--surface-sunken);
+  background: var(--paper-sunken);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     transition:
-      opacity 0.2s ease-out,
-      translate 0.2s ease-out,
+      opacity 0.2s var(--ease-out),
+      translate 0.2s var(--ease-out),
       display 0.2s,
       overlay 0.2s;
     transition-behavior: allow-discrete;

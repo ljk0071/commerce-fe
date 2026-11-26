@@ -11,7 +11,7 @@ import { loginAction } from "./actions";
 export function LoginForm({ next }: { next: string }) {
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(loginAction);
   return (
-    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={formStyles.form}>
+    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={`${formStyles.form} ${formStyles.sheet}`}>
       <input type="hidden" name="next" value={next} />
       {failed ? <FormAlert ref={alertRef}>{failed.message}</FormAlert> : null}
       <TextField

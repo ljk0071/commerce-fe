@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
+import { AlertIcon, MinusIcon, PlusIcon } from "@/components/icons";
 import { ProductImage } from "@/components/ProductImage";
+import slip from "@/components/slip.module.css";
 import type { CartItem } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
 import { IDLE, type FormState } from "@/lib/form-state";
@@ -68,7 +70,7 @@ export function CartLine({ item }: { item: CartItem }) {
                 if (atMin) event.preventDefault();
               }}
             >
-              <span aria-hidden="true">−</span>
+              <MinusIcon />
             </button>
             <span className={styles.quantity}>
               <span className="visually-hidden">수량 </span>
@@ -87,7 +89,7 @@ export function CartLine({ item }: { item: CartItem }) {
                 if (atMax) event.preventDefault();
               }}
             >
-              <span aria-hidden="true">+</span>
+              <PlusIcon />
             </button>
           </form>
           <form action={removeAction}>
@@ -103,8 +105,9 @@ export function CartLine({ item }: { item: CartItem }) {
           </p>
         ) : null}
         {error?.status === "error" ? (
-          <p role="alert" className={styles.error}>
-            {error.message}
+          <p role="alert" className={`${slip.slip} ${slip.error}`}>
+            <AlertIcon />
+            <span>{error.message}</span>
           </p>
         ) : null}
       </div>

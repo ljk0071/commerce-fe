@@ -11,7 +11,7 @@ import { signupAction } from "./actions";
 export function SignupForm({ next }: { next: string }) {
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(signupAction);
   return (
-    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={formStyles.form}>
+    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={`${formStyles.form} ${formStyles.sheet}`}>
       <input type="hidden" name="next" value={next} />
       {failed ? <FormAlert ref={alertRef}>{failed.message}</FormAlert> : null}
       <p className={formStyles.requiredNote}>* 표시는 필수 항목입니다.</p>

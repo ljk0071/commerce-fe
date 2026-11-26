@@ -1,6 +1,6 @@
 .spinner {
-  --spinner-color: var(--accent);
-  --track-color: var(--line);
+  --spinner-color: currentColor;
+  --track-color: color-mix(in oklab, currentColor 25%, transparent);
   appearance: none;
   display: inline-block;
   inline-size: 1.5rem;

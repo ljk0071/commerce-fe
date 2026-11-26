@@ -1,6 +1,8 @@
 .filters {
   display: grid;
   gap: 1rem;
+  padding-block-end: 1.5rem;
+  border-block-end: var(--stroke) solid var(--ink);
 }
 
 .search {
@@ -14,13 +16,13 @@
   min-inline-size: 0;
   min-block-size: var(--control-size);
   padding: 0.5rem 0.875rem;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-small);
-  background: var(--surface);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 
 .searchInput::placeholder {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   opacity: 1;
 }
 
@@ -34,29 +36,29 @@
   list-style: none;
 }
 
+/* Category tags: cut rectangles outlined in ink; the current one is the ink plate. */
 .chip {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.25rem;
   padding: 0.25rem 0.875rem;
-  border: 1px solid var(--control-line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  text-decoration: none;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius);
+  color: var(--ink);
   font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .chip:hover {
-  background: var(--surface-sunken);
-  color: var(--text);
+  background: var(--kraft-deep);
+  color: var(--ink);
 }
 
 .chip[aria-current="page"] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 700;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 800;
 }
 
 .sorts {
@@ -69,21 +71,22 @@
   justify-content: center;
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.9375rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .sort:hover {
-  color: var(--text);
+  color: var(--ink);
 }
 
 .sort[aria-current="page"] {
-  color: var(--text);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
 }
 
 @media (pointer: coarse) {
@@ -94,6 +97,6 @@
 
 @media (forced-colors: active) {
   .chip[aria-current="page"] {
-    border-width: 3px;
+    border-width: 4px;
   }
 }

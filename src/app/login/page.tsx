@@ -17,9 +17,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className={styles.page}>
       <PageHeading>로그인</PageHeading>
       {error ? <FormAlert>{OAUTH_ERROR_MESSAGES[error]}</FormAlert> : null}
-      <SocialLogin intent="login" next={next} />
       <p className={styles.lead}>데모 계정: demo@example.com / demo1234!</p>
       <LoginForm next={next} />
+      <SocialLogin intent="login" next={next} />
     </div>
   );
 }

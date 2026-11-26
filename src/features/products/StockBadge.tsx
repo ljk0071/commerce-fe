@@ -1,5 +1,5 @@
 import type { StockStatus } from "@/lib/api/types";
-import styles from "./StockBadge.module.css";
+import stamp from "@/components/stamp.module.css";
 
 const LABEL: Record<StockStatus, string> = {
   IN_STOCK: "재고 있음",
@@ -7,11 +7,17 @@ const LABEL: Record<StockStatus, string> = {
   SOLD_OUT: "품절",
 };
 
-/** Stock as text, never color alone. In a card only the statuses worth a glance are shown. */
+const TONE: Record<StockStatus, string | undefined> = {
+  IN_STOCK: stamp.confirmed,
+  LOW_STOCK: stamp.waiting,
+  SOLD_OUT: stamp.stopped,
+};
+
+/** Stock as a stamped word, never color alone. In a card only the statuses worth a glance are shown, on the picture. */
 export function StockBadge({ status, inCard = false }: { status: StockStatus; inCard?: boolean }) {
   if (inCard && status === "IN_STOCK") return null;
   return (
-    <span className={styles.badge} data-status={status}>
+    <span className={[stamp.stamp, TONE[status], inCard ? stamp.onPicture : ""].join(" ")} data-status={status}>
       {LABEL[status]}
     </span>
   );

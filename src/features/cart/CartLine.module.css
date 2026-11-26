@@ -3,7 +3,7 @@
   grid-template-columns: 5.5rem minmax(0, 1fr);
   gap: 0.75rem 1rem;
   padding-block: 1.25rem;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 35%, transparent);
   container-type: inline-size;
 }
 
@@ -16,8 +16,8 @@
   block-size: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: var(--radius-small);
-  background: var(--surface-sunken);
+  border-radius: var(--radius);
+  background: var(--paper-sunken);
 }
 
 .body {
@@ -28,19 +28,29 @@
 }
 
 .name {
+  font-family: var(--font-sans);
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .name a {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
-  color: var(--text);
+  color: var(--ink);
+  text-decoration-color: color-mix(in oklab, var(--ink) 45%, transparent);
+}
+
+.name a:hover {
+  text-decoration-color: currentColor;
 }
 
 .unit {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .controls {
@@ -53,34 +63,39 @@
 .stepper {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-small);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 
 .step {
   display: inline-grid;
   place-items: center;
   min-inline-size: var(--control-size);
-  min-block-size: var(--control-size);
+  min-block-size: calc(var(--control-size) - 2 * var(--stroke));
   border: 0;
   background: none;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   cursor: pointer;
 }
 
 .step:hover {
-  background: var(--surface-sunken);
+  background: var(--paper-sunken);
 }
 
 .step[aria-disabled="true"] {
-  color: var(--text-muted);
+  color: color-mix(in oklab, var(--ink) 40%, var(--paper));
   cursor: not-allowed;
 }
 
 .quantity {
   min-inline-size: 2.5rem;
+  align-self: stretch;
+  display: inline-grid;
+  place-items: center;
+  border-inline: 1px solid var(--rule);
   text-align: center;
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -90,15 +105,9 @@
 }
 
 .limit {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 0.875rem;
-}
-
-.error {
-  padding: 0.5rem 0.75rem;
-  border-inline-start: 0.25rem solid var(--danger);
-  border-radius: var(--radius-small);
-  background: var(--danger-soft);
+  font-weight: 600;
 }
 
 .total {
@@ -110,6 +119,10 @@
 @container (min-width: 36rem) {
   .line {
     grid-template-columns: 6rem minmax(0, 1fr) auto;
+  }
+
+  .image {
+    inline-size: 6rem;
   }
 
   .total {

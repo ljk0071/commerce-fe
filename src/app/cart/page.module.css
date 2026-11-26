@@ -12,12 +12,18 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--line);
+  border-block-start: var(--stroke) solid var(--ink);
 }
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 23rem;
     align-items: start;
+    column-gap: 3rem;
+  }
+
+  .layout > :last-child {
+    position: sticky;
+    inset-block-start: calc(var(--header-size) + 1.5rem);
   }
 }

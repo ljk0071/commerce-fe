@@ -1,3 +1,4 @@
+/* A letter tile cut square and laid on the bag, its name and price printed below. */
 .card {
   position: relative;
   display: grid;
@@ -13,16 +14,27 @@
   aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: var(--radius);
-  background: var(--surface-sunken);
+  background: var(--paper-sunken);
+}
+
+.card:has(.link:hover) .media {
+  outline: var(--stroke) solid var(--ink);
+  outline-offset: -2px;
+}
+
+.card:has([data-status="SOLD_OUT"]) .media {
+  opacity: 0.6;
 }
 
 .title {
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.45;
 }
 
 .link {
-  color: var(--text);
+  color: var(--ink);
   text-decoration: none;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -50,6 +62,7 @@
 
 .card:has(.link:hover) .link {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .meta {
@@ -62,6 +75,13 @@
 .price {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* Stock is stamped on the picture's lower corner. The tile is 4:5, so its bottom edge sits at 125% of the card width. */
+.meta > [data-status] {
+  position: absolute;
+  inset-block-start: calc(125cqi - 2.5rem);
+  inset-inline-start: 0.5rem;
 }
 
 @container (min-width: 14rem) {
