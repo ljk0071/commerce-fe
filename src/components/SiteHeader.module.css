@@ -32,6 +32,9 @@
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
   color: var(--text);
   font-size: 1.125rem;
   font-weight: 800;

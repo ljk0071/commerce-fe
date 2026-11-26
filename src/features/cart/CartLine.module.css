@@ -32,6 +32,9 @@
 }
 
 .name a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
   color: var(--text);
 }
 

@@ -16,12 +16,31 @@
 }
 
 .breadcrumbs a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
   color: var(--text-muted);
   text-decoration: underline;
   text-decoration-color: transparent;
+}
+
+/* A one-word crumb such as "홈" keeps its place in the line and still gets a full-width target. */
+.breadcrumbs a::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: min(0px, (100% - var(--target-size)) / 2);
+}
+
+@media (pointer: coarse) {
+  .breadcrumbs ol {
+    column-gap: 0.75rem;
+  }
+
+  .breadcrumbs li + li::before {
+    margin-inline-end: 0.75rem;
+  }
 }
 
 .breadcrumbs a:hover,
