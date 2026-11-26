@@ -138,7 +138,7 @@ export function ResponsiveList<T extends Identified>({
         ) : (
           <button
             type="button"
-            className={`${buttonStyles.button} ${buttonStyles.block}`}
+            className={`${buttonStyles.button} ${buttonStyles.block} ${status === "error" ? buttonStyles.primary : ""}`}
             aria-disabled={status === "loading" ? true : undefined}
             onFocus={() => (moreButtonFocused.current = true)}
             onBlur={() => (moreButtonFocused.current = false)}
