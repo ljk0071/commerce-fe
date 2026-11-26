@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { LiveRegion } from "@/components/LiveRegion";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
 import { pretendard } from "./fonts";
 import "./globals.css";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <LiveRegion />
         <Toaster />
+        <SwipeBack />
       </body>
     </html>
   );
