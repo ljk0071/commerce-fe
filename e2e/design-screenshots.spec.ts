@@ -70,6 +70,14 @@ interface Shot {
   needsMock?: boolean;
 }
 
+/** Waits for the images and the heading face, which may still be decoding or swapping when the shot is taken. */
+async function settle(page: Page) {
+  await page
+    .waitForFunction(() => Array.from(document.images).every((image) => image.complete), null, { timeout: 5_000 })
+    .catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+}
+
 /** Waits until the toast's entrance has finished, so the shot shows it at rest. */
 async function settledToast(page: Page, text: string) {
   const toast = page.getByRole("region", { name: "알림" }).locator("[popover]");
@@ -207,13 +215,26 @@ for (const [device, use] of [
         await page.goto(shot.path());
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await shot.prepare?.(page);
-        // Lazy product images may still be decoding, and the heading face may still be swapping in, when the shot is taken.
-        await page
-          .waitForFunction(() => Array.from(document.images).every((image) => image.complete), null, { timeout: 5_000 })
-          .catch(() => {});
-        await page.evaluate(() => document.fonts.ready);
+        await settle(page);
         await page.screenshot({ path: `docs/screenshots/${DIR}/${SET}-${shot.name}-${device}.png` });
       });
     }
+  });
+}
+
+// The front page in the two pairings the loop above does not cover, so the home banner is on record on both
+// layouts in both themes.
+for (const [device, use] of [
+  ["mobile-light", { ...MOBILE, colorScheme: "light" }],
+  ["desktop-dark", { ...DESKTOP, colorScheme: "dark" }],
+] as const) {
+  test.describe(device, () => {
+    test.use(use);
+    test(`design shot: product-list on ${device}`, async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await settle(page);
+      await page.screenshot({ path: `docs/screenshots/${DIR}/${SET}-product-list-${device}.png` });
+    });
   });
 }

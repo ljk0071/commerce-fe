@@ -31,7 +31,8 @@
 }
 
 .blurb {
-  max-inline-size: 44ch;
+  /* rem, not ch: a ch is the width of a "0", which is about half a Hangul syllable. */
+  max-inline-size: 36rem;
   color: var(--fg-muted);
 }
 
@@ -74,8 +75,10 @@
   background: var(--sunken);
 }
 
+/* The lead is square on a phone, the way the product page's photo is, so the banner leaves room for the rows. */
 .lead {
   grid-column: 1 / -1;
+  aspect-ratio: 1 / 1;
 }
 
 .photo {
@@ -89,15 +92,24 @@
     font-size: 2rem;
   }
 
+  /*
+   * A wide editorial band rather than three tall frames: the grid's own height sets every photo, and each
+   * photo covers its cell. Without it a 4:5 lead at two thirds of a 1280px page would be a 1000px wall.
+   */
   .photos {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    block-size: clamp(22rem, 42vw, 32rem);
+  }
+
+  .frame,
+  .lead {
+    aspect-ratio: auto;
   }
 
   .lead {
     grid-column: 1;
     grid-row: span 2;
-    /* The two photos beside it set the row heights, so the lead takes both rather than its own ratio. */
-    aspect-ratio: auto;
   }
 }
 

@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 173개다. 스크린숏 27개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개)는 환경 변수가 있을 때만 돌고, 나머지 146개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 227개다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 나머지 157개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -18,6 +18,26 @@
 - `mobile: end-of-list message appears after the last page`
 - `mobile: a failed page load shows an alert and 다시 시도 recovers`
 - `mobile: back from a product detail restores loaded items and scroll position`
+
+## 홈 첫 화면: 기획전 배너와 큐레이션 줄
+
+`e2e/home.spec.ts`
+
+- `home: the front page leads with the banner and the curated rows`
+- `home: 지금 할인 중 holds only discounted products`
+- `home: the banner opens the category it names`
+- `home: 전체 상품 보기 jumps to the full list`
+- `home: a filtered list shows the list alone`
+- `home: moving focus along a curated row scrolls it sideways`
+- `home: the row's next and previous buttons scroll it and disable at the ends`
+
+## iOS 뒤로가기 제스처
+
+`e2e/swipe-back.spec.ts`
+
+- `iphone: 상품 목록에서 상세로 들어간 뒤 오른쪽으로 밀면 목록으로 돌아온다`
+- `iphone: 가로로 스크롤하는 큐레이션 줄에서는 제스처가 끼어들지 않는다`
+- `iphone: 제스처가 켜진 화면에서도 하단 구매 바의 왼쪽 끝 탭이 눌린다`
 
 ## 로그인과 회원가입
 
@@ -146,3 +166,7 @@ axe 검사 제목은 `a11y: <화면> has no axe violations at <크기> in <색 �
 ## UX 감사 전후 스크린숏 (UX_SHOTS=before 또는 UX_SHOTS=after일 때만 실행)
 
 `e2e/ux-screenshots.spec.ts`. `docs/screenshots/ux/<화면>-<mobile|desktop>-<before|after>.png`에 저장한다. 제목은 `ux shot: <화면> on <mobile|desktop>` 형식이고 화면은 `product-list`, `product-detail`, `product-detail-added`, `cart`, `checkout`, `orders`, `order-detail`, `login`, `signup`, `not-found`이다.
+
+## 디자인 전후 스크린숏 (DESIGN_SHOTS=before 또는 DESIGN_SHOTS=after일 때만 실행)
+
+`e2e/design-screenshots.spec.ts`. `docs/screenshots/<DESIGN_SHOTS_DIR>/<before|after>-<화면>-<device>.png`에 저장한다. 제목은 `design shot: <화면> on <device>` 형식이다. device는 `mobile-dark`와 `desktop-light`이고, 홈(`product-list`)만 `mobile-light`와 `desktop-dark`에서도 찍어 배너를 두 배치 두 테마에서 모두 남긴다.
