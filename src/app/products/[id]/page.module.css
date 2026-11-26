@@ -98,9 +98,11 @@
     aspect-ratio: 4 / 5;
   }
 
+  /*
+   * Not sticky: in a sticky column Chromium rasters the stamp-face heading with a stray row of pixels above the
+   * glyphs (22 of 36 loads under load, 0 of 36 without sticky). The purchase block is in the first screen anyway.
+   */
   .info {
-    position: sticky;
-    inset-block-start: calc(var(--header-size) + 1.5rem);
     gap: 1.25rem;
   }
 }
