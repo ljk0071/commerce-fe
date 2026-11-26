@@ -26,9 +26,14 @@
 }
 
 .total {
+  align-items: baseline;
   padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--line);
-  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.total dd {
+  font-size: 1.5rem;
   font-weight: 800;
 }
 

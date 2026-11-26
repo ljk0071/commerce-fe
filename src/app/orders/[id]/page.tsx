@@ -42,7 +42,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             주문 <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time>
           </span>
           {order.paymentDueAt ? (
-            <span>
+            <span className={styles.due}>
               <time dateTime={order.paymentDueAt}>{formatDateTime(order.paymentDueAt)}</time>까지 결제해 주세요.
             </span>
           ) : null}

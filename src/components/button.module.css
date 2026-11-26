@@ -65,7 +65,7 @@
   inline-size: 100%;
 }
 
-/* The page's one decision: taller than a control, with the label as large as a price. */
+/* The page's one decision: taller than a control, with a larger label. */
 .primary.block {
   min-block-size: var(--control-large);
   font-size: 1.125rem;
