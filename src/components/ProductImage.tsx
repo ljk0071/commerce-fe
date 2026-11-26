@@ -1,4 +1,6 @@
-import NextImage from "next/image";
+"use client";
+
+import NextImage, { type ImageLoader } from "next/image";
 import type { Image } from "@/lib/api/types";
 
 interface ProductImageProps {
@@ -11,7 +13,22 @@ interface ProductImageProps {
   className?: string;
 }
 
+/**
+ * Unsplash's guidelines ask apps to hotlink its CDN, which resizes on its own (imgix parameters).
+ * So the browser asks Unsplash for each srcset width, cropped to the image's aspect ratio, instead of the Next optimizer.
+ */
+function unsplashLoader(image: Image): ImageLoader {
+  return ({ src, width, quality }) => {
+    const url = new URL(src);
+    url.searchParams.set("w", String(width));
+    url.searchParams.set("h", String(Math.round((width * image.height) / image.width)));
+    url.searchParams.set("q", String(quality ?? 75));
+    return url.href;
+  };
+}
+
 export function ProductImage({ image, alt = image.alt, sizes, priority = false, className }: ProductImageProps) {
+  const url = new URL(image.url);
   return (
     <NextImage
       src={image.url}
@@ -19,7 +36,8 @@ export function ProductImage({ image, alt = image.alt, sizes, priority = false, 
       width={image.width}
       height={image.height}
       sizes={sizes}
-      unoptimized={new URL(image.url).pathname.endsWith(".svg")}
+      loader={url.hostname === "images.unsplash.com" ? unsplashLoader(image) : undefined}
+      unoptimized={url.pathname.endsWith(".svg")}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       className={className}

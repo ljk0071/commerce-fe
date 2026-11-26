@@ -1,6 +1,7 @@
 // Deterministic seed data for the mock server: categories, 120 products, the demo user and their past orders.
 import { createHash } from 'node:crypto';
 import type { components } from '../src/lib/api/schema.ts';
+import photos from '../src/content/unsplash-photos.json' with { type: 'json' };
 
 type Schemas = components['schemas'];
 type Category = Schemas['Category'];
@@ -8,8 +9,11 @@ type Image = Schemas['Image'];
 
 export type Product = {
   id: number;
+  brand: string;
   name: string;
   price: number;
+  /** 정가. Only set when the product is on sale; price is then the sale price. */
+  listPrice: number | null;
   category: Category;
   description: string;
   images: [Image, ...Image[]];
@@ -39,8 +43,8 @@ export type Order = {
 export type Db = { categories: Category[]; products: Product[]; users: User[]; orders: Order[] };
 
 export const PAYMENT_WINDOW_MS = 30 * 60_000;
-export const IMAGE_WIDTH = 600;
-export const IMAGE_HEIGHT = 750;
+export const IMAGE_WIDTH = 720;
+export const IMAGE_HEIGHT = 900;
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -54,7 +58,13 @@ const CATALOG = [
   { slug: 'accessory', name: '액세서리', items: ['머플러', '비니', '볼캡', '벨트', '장갑'], materials: ['울', '캐시미어', '코튼', '가죽', '니트'], prices: [9_900, 12_900, 15_900, 19_900, 25_000] },
 ] as const;
 const STYLES = ['베이직', '오버핏', '슬림', '클래식', '데일리', '프리미엄', '소프트', '릴렉스'] as const;
-const COLORS = ['네이비', '블랙', '아이보리', '그레이', '베이지', '카키', '차콜', '브라운'] as const;
+/** Made-up labels. None of them is a real brand. */
+const BRANDS = ['모노아틀리에', '노스폴드', '하늘스튜디오', '그레이레인', '오브젝트온도', '플레인데일리', '칸나웍스', '숲오브젝트'] as const;
+const DISCOUNT_RATES = [10, 15, 20, 25, 30, 40] as const;
+
+/** Unsplash photos picked for each item, four per item, with the color the photo shows. */
+type Photo = { id: string; color: string; url: string };
+const PHOTOS: Record<string, Photo[]> = photos;
 
 const LIMITED_ID = 120;
 const STOCK_OVERRIDES: Record<number, number> = { 4: 9, 9: 0, 12: 10, 18: 3, 33: 1, 47: 5, 52: 0, 61: 2, 76: 7, 90: 4, 97: 0, [LIMITED_ID]: 1 };
@@ -76,36 +86,48 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function productImages(publicUrl: string, id: number, name: string, count: number): [Image, ...Image[]] {
-  const image = (n: number): Image => ({ url: `${publicUrl}/images/products/${id}/${n}.svg`, alt: `${name} 사진 ${n}`, width: IMAGE_WIDTH, height: IMAGE_HEIGHT });
-  return [image(1), ...Array.from({ length: count - 1 }, (_, i) => image(i + 2))];
+/** Hotlinks the Unsplash CDN, as the Unsplash API guidelines ask, cropped to the 4:5 frame the storefront uses. */
+function productImage(photo: Photo, name: string): Image {
+  return { url: `${photo.url}&fit=crop&w=${IMAGE_WIDTH}&h=${IMAGE_HEIGHT}&auto=format&q=75`, alt: `${name} 사진`, width: IMAGE_WIDTH, height: IMAGE_HEIGHT };
 }
 
-export function seed(publicUrl: string): Db {
+/** The sale price rounds the 정가 down to 100 won, like a shop would. */
+function salePrice(listPrice: number, rate: number): number {
+  return Math.floor((listPrice * (100 - rate)) / 100 / 100) * 100;
+}
+
+export function seed(): Db {
   const random = mulberry32(20_261_124);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
   const categories: Category[] = CATALOG.map((c, i) => ({ id: i + 1, slug: c.slug, name: c.name }));
 
   const products: Product[] = [];
   const names = new Set<string>();
+  const used = new Map<string, number>();
   for (let id = 1; id < LIMITED_ID; id++) {
     const index = (id - 1) % CATALOG.length;
     const kind = CATALOG[index]!;
     const item = kind.items[Math.floor((id - 1) / CATALOG.length) % kind.items.length]!;
-    const draw = () => ({ style: pick(STYLES), material: pick(kind.materials), item, color: pick(COLORS) });
-    const nameOf = (d: ReturnType<typeof draw>) => `${d.style} ${d.material} ${d.item} ${d.color}`;
-    let d = draw();
-    while (names.has(nameOf(d))) d = draw();
-    const name = nameOf(d);
+    const nth = used.get(item) ?? 0;
+    used.set(item, nth + 1);
+    const photo = PHOTOS[item]![nth]!;
+    const material = pick(kind.materials);
+    const nameOf = (style: string) => `${style} ${item} ${photo.color}`;
+    let name = nameOf(pick(STYLES));
+    while (names.has(name)) name = nameOf(pick(STYLES));
     names.add(name);
-    const intro = `${d.material} 소재로 만든 ${d.item}입니다.`;
+    const intro = `${material} 소재로 만든 ${item}입니다.`;
+    const price = pick(kind.prices);
+    const rate = random() < 0.35 ? pick(DISCOUNT_RATES) : null;
     products.push({
       id,
+      brand: pick(BRANDS),
       name,
-      price: pick(kind.prices),
+      price: rate ? salePrice(price, rate) : price,
+      listPrice: rate ? price : null,
       category: categories[index]!,
-      description: random() < 0.5 ? intro : `${intro} ${d.color} 색상이라 어디에나 잘 어울립니다.`,
-      images: productImages(publicUrl, id, name, 1 + Math.floor(random() * 3)),
+      description: random() < 0.5 ? intro : `${intro} ${photo.color} 색상이라 어디에나 잘 어울립니다.`,
+      images: [productImage(photo, name)],
       stockQuantity: STOCK_OVERRIDES[id] ?? 50 + Math.floor(random() * 151),
       maxPerOrder: random() < 0.5 ? 5 : 10,
       createdAt: plus(CATALOG_START, Math.floor(random() * 60) * DAY),
@@ -114,11 +136,13 @@ export function seed(publicUrl: string): Db {
   const limitedName = '한정판 캐시미어 코트 블랙';
   products.push({
     id: LIMITED_ID,
+    brand: BRANDS[0],
     name: limitedName,
     price: 189_000,
+    listPrice: null,
     category: categories[0]!,
     description: '한정 수량으로 만든 캐시미어 코트입니다. 다시 생산하지 않습니다.',
-    images: productImages(publicUrl, LIMITED_ID, limitedName, 3),
+    images: [productImage(PHOTOS['코트']!.find((p) => p.color === '블랙')!, limitedName)],
     stockQuantity: STOCK_OVERRIDES[LIMITED_ID]!,
     maxPerOrder: 5,
     createdAt: new Date('2026-11-20T10:00:00+09:00'),

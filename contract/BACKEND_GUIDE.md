@@ -36,6 +36,9 @@
 | 빈 값 | `paymentDueAt`, `paidAt`, `cancelledAt`, `payment`는 값이 없으면 `null`로 보낸다. `payment.receiptUrl`도 토스가 주지 않으면 `null`이다 |
 | id | `Long`. 경로의 id가 1보다 작거나 숫자가 아니면 400 `VALIDATION_FAILED` |
 | `stockStatus` | `stockQuantity`가 10 이상이면 `IN_STOCK`, 1에서 9면 `LOW_STOCK`, 0이면 `SOLD_OUT` |
+| `brand` | 모든 상품에 있는 브랜드 이름 문자열이다. 목록과 상세에서 상품명 위에 따로 표시한다 |
+| 할인 | `price`는 지금 파는 가격이다. 할인 중이면 정가를 `listPrice`로, 할인율을 `discountRate`로 함께 보낸다. 할인하지 않으면 두 필드를 모두 빼고 보낸다(`null`이 아니다). `discountRate`는 백엔드가 `floor((listPrice - price) * 100 / listPrice)`로 계산한 1에서 99 사이 정수이고, 프론트엔드는 이 값을 다시 계산하지 않고 그대로 표시한다. `PRICE_ASC`와 `PRICE_DESC` 정렬과 장바구니, 주문 금액은 모두 `price` 기준이다 |
+| 상품 이미지 | 목 서버는 Unsplash 사진을 쓰고, Unsplash API 가이드라인에 따라 `images.unsplash.com` 주소를 그대로 준다. 주소에는 `fit=crop&w=720&h=900` 같은 imgix 파라미터가 붙고 `width` 720, `height` 900(4:5)이다. 프론트엔드는 이 호스트의 이미지를 Next 이미지 최적화 없이 Unsplash CDN에서 폭별로 받는다. 같은 사진을 쓰려면 `src/content/unsplash-photos.json`의 `url`에 같은 파라미터를 붙여 쓴다. 다른 호스트의 이미지는 프론트엔드 `IMAGE_ORIGINS`에 그 origin을 넣어야 한다 |
 
 ## 페이지
 

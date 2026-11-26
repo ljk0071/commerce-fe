@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
 import { BINDING, createOAuth } from './oauth.ts';
-import { hashPassword, IMAGE_HEIGHT, IMAGE_WIDTH, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
+import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
 import { check, type FieldError, type Rule, type Shape } from './validate.ts';
 
@@ -13,14 +13,13 @@ type Money = Schemas['Money'];
 type OrderStatus = Schemas['OrderStatus'];
 type Action = Schemas['Order']['allowedActions'][number];
 
-export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; publicUrl?: string; toss?: TossGateway };
+export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway };
 
 const TOKEN_TTL_SECONDS = 86_400;
 const FREE_SHIPPING_FROM = 50_000;
 const SHIPPING_FEE = 3_000;
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const IMAGE_PATH = /^\/images\/products\/(\d+)\/(\d+)\.svg$/;
 
 const ALLOWED_ACTIONS: Record<OrderStatus, Action[]> = {
   PENDING_PAYMENT: ['PAY', 'CANCEL'],
@@ -172,8 +171,10 @@ const toUser = (u: User): Schemas['User'] => ({ id: u.id, email: u.email, name: 
 
 const toSummary = (p: Product): Schemas['ProductSummary'] => ({
   id: p.id,
+  brand: p.brand,
   name: p.name,
   price: won(p.price),
+  ...(p.listPrice !== null && { listPrice: won(p.listPrice), discountRate: Math.floor(((p.listPrice - p.price) * 100) / p.listPrice) }),
   thumbnail: p.images[0],
   stockStatus: stockStatus(p.stockQuantity),
   category: p.category,
@@ -221,17 +222,6 @@ const toOrderSummary = (o: Order): Schemas['OrderSummary'] => ({
   lineCount: o.lines.length,
 });
 
-function productSvg(p: Product, n: number): string {
-  const hue = (p.id * 37 + n * 101) % 360;
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${IMAGE_WIDTH}" height="${IMAGE_HEIGHT}" viewBox="0 0 ${IMAGE_WIDTH} ${IMAGE_HEIGHT}">`,
-    `<rect width="${IMAGE_WIDTH}" height="${IMAGE_HEIGHT}" fill="hsl(${hue}, 40%, 86%)"/>`,
-    `<circle cx="300" cy="340" r="190" fill="hsl(${hue}, 45%, 72%)"/>`,
-    `<text x="300" y="410" text-anchor="middle" font-family="sans-serif" font-size="200" font-weight="700" fill="hsl(${hue}, 50%, 28%)">${[...p.name][0]}</text>`,
-    '</svg>',
-  ].join('');
-}
-
 function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}) {
   res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body), ...headers }).end(body);
 }
@@ -244,9 +234,9 @@ async function readBody(req: IncomingMessage): Promise<string> {
 }
 
 export function createApp(options: AppOptions = {}) {
-  const { now = () => new Date(), latencyMs = 0, failRate = 0, publicUrl = 'http://localhost:8080' } = options;
+  const { now = () => new Date(), latencyMs = 0, failRate = 0 } = options;
   const toss = options.toss ?? createFakeToss(now);
-  const db = seed(publicUrl);
+  const db = seed();
   const products = new Map(db.products.map((p) => [p.id, p]));
   const sessions = new Map<string, { user: User; expiresAt: number }>();
   const carts = new Map<number, Map<number, number>>();
@@ -508,13 +498,6 @@ export function createApp(options: AppOptions = {}) {
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
-      const image = req.method === 'GET' ? IMAGE_PATH.exec(url.pathname) : null;
-      if (image) {
-        const product = products.get(Number(image[1]));
-        const n = Number(image[2]);
-        if (!product || n < 1 || n > product.images.length) throw notFound('이미지를 찾을 수 없습니다.');
-        return send(res, 200, 'image/svg+xml', productSvg(product, n), { 'cache-control': 'public, max-age=86400' });
-      }
       const body = await readBody(req);
       if (!url.pathname.startsWith('/api/v1/')) {
         const page = oauth.browser(req.method, url, req.headers, body, now());

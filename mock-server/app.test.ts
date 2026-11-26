@@ -42,7 +42,7 @@ async function start(options: AppOptions = {}) {
 
 const ADDRESS = { recipient: '홍길동', phone: '010-1234-5678', postalCode: '06236', address1: '서울특별시 강남구 테헤란로 1' };
 const MINUTE = 60_000;
-const catalog = seed('http://unused').products;
+const catalog = seed().products;
 const limited = catalog.find((p) => p.name.startsWith('한정판'))!;
 const plentiful = catalog.filter((p) => p.stockQuantity >= 50 && p.id !== limited.id);
 const cheap = plentiful.find((p) => p.price === 9_900)!;
@@ -120,19 +120,29 @@ describe('catalog', () => {
     expect(unknown.body).toEqual({ content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } });
   });
 
-  it('returns product detail with absolute image urls and serves each image as svg', async () => {
-    const { origin, call } = await start({ publicUrl: 'http://img.test' });
+  it('returns product detail with a 4:5 Unsplash image hotlinked from its CDN', async () => {
+    const { call } = await start();
     const { status, body } = await call('GET', '/api/v1/products/1');
     expect(status).toBe(200);
-    expect(body.images[0]).toEqual({ url: 'http://img.test/images/products/1/1.svg', alt: `${body.name} 사진 1`, width: 600, height: 750 });
+    expect(body.images).toHaveLength(1);
+    expect(body.images[0]).toMatchObject({ alt: `${body.name} 사진`, width: 720, height: 900 });
+    const url = new URL(body.images[0].url);
+    expect(url.hostname).toBe('images.unsplash.com');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ fit: 'crop', w: '720', h: '900' });
     expect(body.thumbnail).toEqual(body.images[0]);
-    const image = await fetch(origin + new URL(body.images[0].url).pathname);
-    expect(image.status).toBe(200);
-    expect(image.headers.get('content-type')).toBe('image/svg+xml');
-    expect(image.headers.get('cache-control')).toBe('public, max-age=86400');
-    expect(await image.text()).toContain('viewBox="0 0 600 750"');
-    expect((await fetch(`${origin}/images/products/1/${body.images.length + 1}.svg`)).status).toBe(404);
     expect((await call('GET', '/api/v1/products/999')).body.code).toBe('NOT_FOUND');
+  });
+
+  it('gives every product a brand, and a backend-computed discountRate only next to a higher listPrice', async () => {
+    const details = await Promise.all(catalog.map(async (p) => (await start()).product(p.id)));
+    const onSale = details.filter((d) => d.listPrice);
+    expect(details.every((d) => d.brand.length > 0)).toBe(true);
+    expect(onSale.length).toBeGreaterThan(10);
+    for (const d of details) expect('discountRate' in d).toBe('listPrice' in d);
+    for (const d of onSale) {
+      expect(d.listPrice.amount).toBeGreaterThan(d.price.amount);
+      expect(d.discountRate).toBe(Math.floor(((d.listPrice.amount - d.price.amount) * 100) / d.listPrice.amount));
+    }
   });
 
   it('derives stockStatus from stockQuantity and seeds the stock e2e needs', async () => {
@@ -255,7 +265,7 @@ describe('cart', () => {
 describe('orders', () => {
   it('creates an order from the cart, reserves stock and clears the cart', async () => {
     const time = clock('2026-11-24T23:30:00+09:00');
-    const { call, login, putItem, product, order } = await start({ now: time.now, publicUrl: 'http://img.test' });
+    const { call, login, putItem, product, order } = await start({ now: time.now });
     const token = await login();
     const before = (await product(cheap.id)).stockQuantity;
     await putItem(token, cheap.id, 3);
@@ -277,7 +287,7 @@ describe('orders', () => {
       shippingAddress: { ...ADDRESS, memo: '문 앞에 놓아 주세요' },
     });
     expect(created.body.lines).toEqual([
-      { productId: cheap.id, name: cheap.name, thumbnail: { ...cheap.images[0], url: `http://img.test/images/products/${cheap.id}/1.svg` }, unitPrice: { amount: 9_900, currency: 'KRW' }, quantity: 3, lineTotal: { amount: 29_700, currency: 'KRW' } },
+      { productId: cheap.id, name: cheap.name, thumbnail: cheap.images[0], unitPrice: { amount: 9_900, currency: 'KRW' }, quantity: 3, lineTotal: { amount: 29_700, currency: 'KRW' } },
     ]);
     expect((await product(cheap.id)).stockQuantity).toBe(before - 3);
     expect((await call('GET', '/api/v1/cart', { token })).body.items).toEqual([]);

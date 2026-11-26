@@ -412,8 +412,18 @@ export interface components {
         ProductSummary: {
             /** Format: int64 */
             id: number;
+            /**
+             * @description 브랜드 이름. 상품명 위에 따로 표시한다
+             * @example 모노아틀리에
+             */
+            brand: string;
             name: string;
+            /** @description 지금 파는 가격. 할인 중이면 할인가다 */
             price: components["schemas"]["Money"];
+            /** @description 정가. 할인 중일 때만 있고 price보다 크다 */
+            listPrice?: components["schemas"]["Money"];
+            /** @description 정가 대비 할인율(%). listPrice가 있을 때만 있다. 백엔드가 floor((listPrice - price) * 100 / listPrice)로 계산하고 프론트엔드는 다시 계산하지 않는다 */
+            discountRate?: number;
             thumbnail: components["schemas"]["Image"];
             stockStatus: components["schemas"]["StockStatus"];
             category: components["schemas"]["Category"];

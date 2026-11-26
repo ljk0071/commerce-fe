@@ -11,9 +11,7 @@ const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8080";
 const tunnelHostname = process.env.TUNNEL_HOSTNAME;
 const tunnelName = process.env.TUNNEL_NAME ?? "commerce-fe-dev";
 const withMock = process.env.MOCK !== "0";
-const tunnelEnv = tunnelHostname
-  ? { TUNNEL_HOSTNAME: tunnelHostname, ...(withMock && { MOCK_PUBLIC_URL: `https://${tunnelHostname}` }) }
-  : {};
+const tunnelEnv = tunnelHostname ? { TUNNEL_HOSTNAME: tunnelHostname } : {};
 const env = { ...process.env, ...tunnelEnv, API_BASE_URL: apiBaseUrl };
 
 function portInUse(port: number) {

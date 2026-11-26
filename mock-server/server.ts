@@ -1,5 +1,5 @@
 // Entry point: `node mock-server/server.ts` serves the mock API.
-// Env: PORT, MOCK_LATENCY_MS, MOCK_FAIL_RATE, MOCK_PUBLIC_URL, MOCK_QUIET, and for Toss Payments:
+// Env: PORT, MOCK_LATENCY_MS, MOCK_FAIL_RATE, MOCK_QUIET, and for Toss Payments:
 //   MOCK_TOSS=sandbox (default) calls the Toss test API; MOCK_TOSS=fake answers without network (Playwright uses it).
 //   MOCK_TOSS_CLIENT_KEY and MOCK_TOSS_SECRET_KEY replace the public docs test keys with your own test keys.
 import { createServer } from 'node:http';
@@ -16,7 +16,6 @@ if (tossMode !== 'sandbox' && tossMode !== 'fake') {
 const app = createApp({
   latencyMs: Number(env.MOCK_LATENCY_MS ?? 0),
   failRate: Number(env.MOCK_FAIL_RATE ?? 0),
-  publicUrl: env.MOCK_PUBLIC_URL ?? `http://localhost:${port}`,
   toss:
     tossMode === 'fake'
       ? createFakeToss()

@@ -55,7 +55,6 @@ npm run dev:all
 | `PORT` | `8080` | 목 서버 포트 |
 | `MOCK_LATENCY_MS` | `0` | `/api/v1` 요청마다 기다리는 시간. 로딩 상태를 볼 때 쓴다 |
 | `MOCK_FAIL_RATE` | `0` | 0에서 1 사이 비율로 `/api/v1` 요청에 500 INTERNAL_ERROR를 준다. 오류 상태를 볼 때 쓴다 |
-| `MOCK_PUBLIC_URL` | `http://localhost:<PORT>` | 상품 이미지 URL의 앞부분 |
 | `MOCK_QUIET` | 없음 | `1`이면 요청 로그를 찍지 않는다 |
 | `MOCK_TOSS` | `sandbox` | `sandbox`는 실제 토스페이먼츠 테스트 API로 결제를 승인하고 환불한다. `fake`는 네트워크 없이 아무 `paymentKey`나 승인하고 `fail_`로 시작하는 키는 거절한다(Playwright가 쓴다) |
 | `MOCK_TOSS_CLIENT_KEY`, `MOCK_TOSS_SECRET_KEY` | 토스 문서용 공개 테스트 키 | 내 토스 테스트 키(`test_gck_...`, `test_gsk_...`)로 바꾼다 |
@@ -77,7 +76,7 @@ MOCK_LATENCY_MS=800 MOCK_FAIL_RATE=0.2 npm run mock
 API_BASE_URL=http://localhost:9090 npm run dev
 ```
 
-상품 이미지가 백엔드와 다른 호스트에 있으면 `IMAGE_ORIGINS`에 쉼표로 구분한 origin을 넣고 다시 빌드한다. 기본값은 `API_BASE_URL`의 origin이다.
+상품 이미지가 백엔드와 다른 호스트에 있으면 `IMAGE_ORIGINS`에 쉼표로 구분한 origin을 넣고 다시 빌드한다. 기본값은 `API_BASE_URL`의 origin이다. `images.unsplash.com` 이미지는 Next 이미지 최적화를 거치지 않고 Unsplash CDN에서 폭별로 받으므로 여기에 넣지 않아도 된다.
 
 ```bash
 IMAGE_ORIGINS=https://cdn.example.com API_BASE_URL=https://api.example.com npm run build

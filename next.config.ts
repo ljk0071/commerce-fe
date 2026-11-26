@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
 const apiBaseUrl = new URL(process.env.API_BASE_URL ?? "http://localhost:8080");
-// Set by `npm run dev:all`: the mock serves image URLs on the public host, and Next proxies /images to the mock.
-const mockPublicUrl = process.env.MOCK_PUBLIC_URL ? new URL(process.env.MOCK_PUBLIC_URL) : undefined;
 const tunnelHostname = process.env.TUNNEL_HOSTNAME;
 
-const imageOrigins = (process.env.IMAGE_ORIGINS ?? [apiBaseUrl.origin, mockPublicUrl?.origin].filter(Boolean).join(","))
+// Unsplash images skip the Next optimizer: ProductImage asks the Unsplash CDN for each width instead.
+const imageOrigins = (process.env.IMAGE_ORIGINS ?? apiBaseUrl.origin)
   .split(",")
   .map((origin) => new URL(origin.trim()));
 
@@ -31,7 +30,6 @@ const nextConfig: NextConfig = {
       // and passes X-Forwarded-Proto through, so the backend builds redirect_uri here. See contract/BACKEND_GUIDE.md.
       { source: "/oauth2/:path*", destination: `${apiBaseUrl.origin}/oauth2/:path*` },
       { source: "/login/oauth2/:path*", destination: `${apiBaseUrl.origin}/login/oauth2/:path*` },
-      ...(mockPublicUrl ? [{ source: "/images/:path*", destination: `${apiBaseUrl.origin}/images/:path*` }] : []),
     ];
   },
   images: {
