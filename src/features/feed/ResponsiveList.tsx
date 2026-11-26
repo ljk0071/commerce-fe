@@ -5,7 +5,7 @@ import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { Spinner } from "@/components/Spinner";
 import { formatCount } from "@/lib/format";
-import { feedReducer, startFeed, type FeedPage } from "./feedReducer";
+import { feedReducer, startFeed, type FeedPage, type FeedStatus } from "./feedReducer";
 import { forgetTraversal, readSnapshot, saveSnapshot } from "./feedSnapshot";
 import styles from "./ResponsiveList.module.css";
 
@@ -138,14 +138,14 @@ export function ResponsiveList<T extends Identified>({
         ) : (
           <button
             type="button"
-            className={`${buttonStyles.button} ${buttonStyles.block} ${status === "error" ? buttonStyles.primary : ""}`}
+            className={MORE_BUTTON[status].className}
             aria-disabled={status === "loading" ? true : undefined}
             onFocus={() => (moreButtonFocused.current = true)}
             onBlur={() => (moreButtonFocused.current = false)}
             onClick={() => dispatch({ type: status === "error" ? "RETRY" : "LOAD_MORE" })}
           >
             {status === "loading" ? <Spinner /> : null}
-            {status === "loading" ? "불러오는 중…" : status === "error" ? "다시 시도" : "더 보기"}
+            {MORE_BUTTON[status].label}
           </button>
         )}
       </div>
@@ -153,3 +153,12 @@ export function ResponsiveList<T extends Identified>({
     </div>
   );
 }
+
+const moreButton = `${buttonStyles.button} ${buttonStyles.block}`;
+
+/** The "더 보기" button in each state that shows it. After a failed load it is the page's one recovery action. */
+const MORE_BUTTON = {
+  idle: { className: moreButton, label: "더 보기" },
+  loading: { className: moreButton, label: "불러오는 중…" },
+  error: { className: `${moreButton} ${buttonStyles.primary}`, label: "다시 시도" },
+} satisfies Record<Exclude<FeedStatus, "exhausted">, { className: string; label: string }>;
