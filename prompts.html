@@ -190,6 +190,48 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>토스 공식 문서(결제위젯 SDK v2, 승인·취소 API, 에러 코드, 멱등키)를 먼저 읽고, 계약을 <code>startPaymentCheckout</code>과 <code>confirmPayment</code>로 바꿨습니다. 금액은 서버가 정하고, 시크릿 키와 승인·환불 호출은 백엔드에만 둡니다.</li><li>결제 수단 라디오 버튼과 가짜 결제 Server Action을 지우고 결제 화면, 승인 Route Handler, 실패 화면을 만들었습니다. 결제 버튼은 위젯이 다 그려지고 필수 약관에 동의해야 켜집니다. 결제창을 닫으면 오류가 아니라 취소로 안내합니다.</li><li>승인의 <code>Idempotency-Key</code>는 토스가 준 <code>paymentKey</code>에서 만든 UUID v5입니다. 결제 완료 주소를 새로 고쳐도 같은 키가 나가서 두 번 결제되지 않습니다.</li><li>목 서버는 기본으로 실제 토스 테스트 API를 부르고, Playwright에서는 네트워크 없는 가짜 토스로 바뀝니다. E2E는 토스 SDK 스크립트를 작은 가짜로 바꿔 성공, 취소, 거절, 금액 변조, 새로 고침을 시험합니다.</li><li>headless 브라우저로 실제 토스 테스트 결제창(퀵계좌이체)을 끝까지 통과해 주문이 결제 완료가 되는 것을 확인했고, 그 주문을 취소해 토스 환불까지 봤습니다. 다크 모드 스크린숏을 찍다가 토스 약관 iframe이 화면에 들어와야 그려진다는 것도 알게 되어 스크린숏 방식을 고쳤습니다.</li><li>TLA+ 주문 모델에 승인 금액과 토스 결제 상태를 넣고 불변식 두 개(주문 금액으로만 승인, 결제 중에만 돈을 보유하고 취소하면 환불)를 더했습니다. 금액 검사나 환불을 빼면 TLC가 위반을 찾는 것도 확인했습니다.</li><li>백엔드 가이드에 토스 절을 산문으로 썼습니다. 키 관리, 승인 전 검사 순서, 토스 멱등키, 응답을 못 받은 승인의 정리, 거절 코드 전달, 환불, 영수증, 가상계좌 미지원을 다룹니다. 주문서형 시크릿 키로는 주문번호 조회 API를 쓸 수 없다는 문서 내용도 반영했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>실제 토스 테스트 결제 승인·환불</li><li>단위 123</li><li>E2E 146</li><li>axe 0 · 20화면</li><li>TLC 2,556,256 상태</li><li>react-doctor 기존 경고 1개만</li></ul>
     </article>
+    <article class="entry" id="p20">
+      <header><span class="no">#20</span><h3>계약 문서로 백엔드 만드는 법</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>나는 그냥 fetch 형식보고 페이지마다 be구현할려했는데, backend_guide, openapi.yml을 내가 어떻게 써야 더 효과적으로 be를 구축할 수 있지? @contract/BACKEND_GUIDE.md</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>fetch 코드는 계약에서 생성한 타입이라 성공 응답 모양만 보이고, e2e가 검사하는 오류 코드, 동시성, 멱등 재전송, 만료 규칙은 가이드에만 있다고 설명했습니다.</li><li><code>openapi-generator</code>의 <code>kotlin-spring</code>(<code>interfaceOnly</code>)로 인터페이스를 만들어 계약과 어긋나면 컴파일이 실패하게 하고, 페이지가 아니라 도메인 의존 순서(오류·인증, 카탈로그, 장바구니, 주문, 결제, 소셜 로그인)로 만들며 단계마다 실제 백엔드로 e2e를 돌리라고 권했습니다.</li><li>가이드 끝의 TLA+ 속성 표를 Testcontainers 동시성 테스트 목록으로 쓰고, 애매한 규칙은 목 서버 코드를 참조 구현으로 보라고 했습니다.</li><li>읽는 중에 가이드의 348행에서 문서가 통째로 한 번 더 들어간 것을 발견해 알렸습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>가이드·계약 전체 읽음</li></ul>
+    </article>
+    <article class="entry" id="p21">
+      <header><span class="no">#21</span><h3>백엔드 가이드 중복 복구, submodule과 모노레포</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>고쳐줘. 그리고 git submodule로 공유는 어떻게 하는거야? 이 폴더 위에 bun monorepo 만들고 그 폴더에서 fe/be둘다 두고 공유하는 방식이랑 좀 다른건가?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>원인을 찾았습니다. 토스 절을 넣을 때 JavaScript <code>String.replace</code>의 대체 문자열에 정규식 <code>{6,64}$`</code>가 들어갔고, <code>$`</code>가 "일치 앞의 문자열 전체"로 바뀌어 문서 앞부분 20,643자가 그 자리에 들어갔습니다.</li><li>끼어든 부분이 문서 앞부분과 정확히 같은지 확인한 뒤 <code>$`</code> 두 글자로 되돌렸습니다. 문서는 785행에서 478행이 되고, 복구한 정규식은 <code>openapi.yaml</code>의 <code>tossOrderId</code> 패턴과 같습니다.</li><li>submodule은 두 저장소가 계약 저장소의 특정 커밋을 가리키는 방식이고, 모노레포는 한 저장소의 한 폴더를 같이 읽는 방식이라고 비교했습니다. Gradle 백엔드에는 bun 워크스페이스가 필요 없다는 점도 설명했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>중복 블록 = 문서 앞부분 일치 확인</li><li>제목 중복 0</li></ul>
+    </article>
+    <article class="entry" id="p22">
+      <header><span class="no">#22</span><h3>계약에서 Kotlin 코드 생성</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>저 yml으로 kotlin code 생성은 어떻게 해?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>Maven Central에서 생성기와 Gradle 플러그인의 최신 버전(7.27.0)을 확인하고, <code>kotlin-spring</code> 생성기를 <code>interfaceOnly</code>로 쓰는 Gradle 설정을 정리했습니다. 생성 코드는 빌드 폴더에 두고 커밋하지 않습니다.</li><li>계약을 읽고 이 저장소에서만 생기는 문제를 짚었습니다. 소셜 로그인 경로 세 개는 Spring Security 필터가 처리하므로 컨트롤러를 만들면 안 되고, 생성된 <code>ProductPage</code>는 가이드의 <code>Page&lt;T&gt;</code> 반환과 맞지 않으며, 인터페이스에 붙는 <code>@Validated</code>는 가이드의 400 처리 경로를 바꿀 수 있습니다.</li><li>생성기 jar를 받아 실제로 돌려 보려 했지만 권한이 거부되어 실행하지 못했다고 밝혔습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>최신 버전 Maven 확인</li><li>생성 실행 안 함</li></ul>
+    </article>
+    <article class="entry" id="p23">
+      <header><span class="no">#23</span><h3>검증을 어느 층에 둘까</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>나는 저 controller단 bean validation말고 그냥 domain단 companion object validation만 두는게 통일성 부분에서 좋은거 같은데 어떻게 생각해?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>도메인 검증만 두는 방식은 권하지 않았습니다. 쿼리, 헤더, 경로 값, 깨진 JSON은 도메인 객체가 생기기 전에 실패하므로 컨트롤러 쪽 400이 어차피 남고, 계약의 <code>errors[].field</code>(<code>shippingAddress.phone</code>)와 여러 오류 한 번에 주기를 도메인 팩토리가 직접 만들어야 한다고 설명했습니다.</li><li>계약에 있는 제약 43개를 손으로 도메인에 옮기면 계약과 코드가 따로 바뀔 수 있다는 점을 들어, 통일의 기준은 계약이고 생성된 애너테이션이 그 계약에서 나온다고 정리했습니다.</li><li>형식은 생성된 bean validation, 재고와 상태처럼 데이터가 필요한 규칙은 도메인에 두라고 권했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>계약 제약 수 확인</li></ul>
+    </article>
+    <article class="entry" id="p24">
+      <header><span class="no">#24</span><h3>요청 검증과 도메인 검증을 함께 둘 때</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>흠 근데 그렇다고 request에서만 검증을하고 domain class에서는 안할수도 없는 노릇이잖아.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>맞다고 답하고, 두 층이 같은 규칙을 확인하더라도 하는 일이 다르다고 정리했습니다. 요청 검증은 사용자에게 보여 줄 오류를 필드 경로와 함께 모으고, 도메인 검증은 어느 경로로 객체를 만들든 깨지지 않는 불변식을 지킵니다.</li><li>도메인이 검증하는 순간 규칙은 계약과 Kotlin 두 곳에 있게 되므로, 실제 문제는 중복이 아니라 둘이 어긋나는 것이라고 짚었습니다. 같은 입력 표를 생성된 DTO 검증과 도메인 팩토리에 함께 넣어 판정이 같은지 보는 테스트를 권했습니다.</li><li>요청 본문의 bean validation을 끄고 DTO를 도메인으로 바꾸는 한 곳에서 값 객체 실패를 필드 경로와 함께 모으는 방식도 가능하다고 비교했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>설계 답변</li></ul>
+    </article>
+    <article class="entry" id="p25">
+      <header><span class="no">#25</span><h3>테스트 대신 계약에서 상수 생성</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>흠 결국 어긋남을 테스트로 막자는거지? 좀 더 좋은 대안은 없을까?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>어긋남을 찾는 대신 생기지 않게 하는 방법을 권했습니다. 계약의 <code>pattern</code>, 길이, 최솟값·최댓값을 Gradle 작업으로 Kotlin 상수 객체로 만들고, 도메인 값 객체가 그 상수를 읽게 합니다. 생성된 bean validation과 도메인이 같은 계약 값을 읽으므로 둘이 달라질 수 없습니다.</li><li>지금 계약에서 이 방식으로 나오는 상수 38개를 js-yaml로 미리 뽑아 확인했습니다.</li><li>코드에서 계약을 만드는 방향(springdoc)과, DTO 필드 타입을 도메인 값 객체로 바꾸는 방향은 이 저장소가 계약 우선이고 오류를 모아서 줘야 해서 맞지 않는다고 비교했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>상수 38개 추출 확인</li><li>Gradle 작업 실행 안 함</li></ul>
+    </article>
+    <article class="entry" id="p26">
+      <header><span class="no">#26</span><h3>직접 짠 Gradle 작업 없이 상수 만들기</h3><time datetime="2026-11-25">2026-11-25</time></header>
+      <blockquote class="prompt"><p>저 gradle 스크립트말고 다른 방법은 없나?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>이미 쓰는 OpenAPI Generator에 사용자 템플릿 하나를 더해 모델마다 제약 상수 객체를 같이 만드는 방법을 권했습니다. YAML을 직접 읽는 코드가 없어지고, 생성기가 이미 해석한 <code>pattern</code>과 길이 값을 그대로 씁니다.</li><li>실행 중에 계약 파일을 읽는 방법도 비교했습니다. 빌드 단계는 없지만 스키마와 필드 이름을 문자열로 찾으므로 오타가 컴파일이 아니라 기동할 때 드러납니다.</li><li>템플릿 변수 이름, 0인 최솟값 처리, Kotlin 문자열의 <code>$</code> 이스케이프는 생성기를 한 번 돌려 봐야 확정된다고 밝혔습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>설계 답변</li><li>생성 실행 안 함</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
