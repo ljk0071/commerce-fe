@@ -92,6 +92,7 @@
 - `cart: the free-shipping hint uses Cart.freeShippingThreshold`
 - `cart: the + button stops at maxQuantity when stock is below maxPerOrder`
 - `cart: stock taken after the cart loaded shows OUT_OF_STOCK and the new limit`
+- `cart: ticked lines are removed together by 선택 삭제`
 - `checkout: ordering more than the remaining stock shows the OUT_OF_STOCK message`
 
 ## 토스페이먼츠 결제

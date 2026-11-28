@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeading } from "@/components/PageHeading";
-import { CartLine } from "@/features/cart/CartLine";
+import { CartLines } from "@/features/cart/CartLines";
 import { CartSummary } from "@/features/cart/CartSummary";
 import { getCart } from "@/lib/api/cart";
 import { withSession } from "@/lib/session";
@@ -18,13 +18,7 @@ export default async function CartPage() {
         <EmptyState action={{ href: "/", label: "상품 보러 가기" }}>장바구니가 비어 있습니다.</EmptyState>
       ) : (
         <div className={styles.layout}>
-          <ul role="list" className={styles.lines}>
-            {cart.items.map((item) => (
-              <li key={item.productId}>
-                <CartLine item={item} />
-              </li>
-            ))}
-          </ul>
+          <CartLines items={cart.items} listClassName={styles.lines} />
           <CartSummary cart={cart} checkoutHref="/checkout" />
         </div>
       )}

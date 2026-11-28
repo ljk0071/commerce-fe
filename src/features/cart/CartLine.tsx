@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/format";
 import { IDLE, type FormState } from "@/lib/form-state";
 import { removeFromCart, updateCartQuantity } from "./actions";
 import styles from "./CartLine.module.css";
+import selectStyles from "./CartLines.module.css";
 
 function announced(action: (previous: FormState, formData: FormData) => Promise<FormState>) {
   return async (previous: FormState, formData: FormData) => {
@@ -37,7 +38,14 @@ function limitNote({ quantity, maxQuantity }: CartItem): string | null {
   return null;
 }
 
-export function CartLine({ item }: { item: CartItem }) {
+type Selection = {
+  /** The "선택 삭제" form this line's tick box belongs to, so the ticked ids are that form's productId fields. */
+  selectFormId: string;
+  selected: boolean;
+  onSelect: (selected: boolean) => void;
+};
+
+export function CartLine({ item, selectFormId, selected, onSelect }: { item: CartItem } & Selection) {
   const [quantityState, quantityAction, quantityPending] = useActionState(changeQuantity, IDLE);
   const [removeState, removeAction, removePending] = useActionState(removeAndRefocus, IDLE);
   const error = [quantityState, removeState].find((state) => state.status === "error");
@@ -50,6 +58,17 @@ export function CartLine({ item }: { item: CartItem }) {
 
   return (
     <article className={styles.line} aria-busy={busy || undefined}>
+      <span className={`${selectStyles.box} ${styles.select}`}>
+        <input
+          type="checkbox"
+          name="productId"
+          value={item.productId}
+          form={selectFormId}
+          checked={selected}
+          onChange={(event) => onSelect(event.target.checked)}
+          aria-label={`${item.name} 선택`}
+        />
+      </span>
       <div className={styles.frame}>
         <ProductImage image={item.thumbnail} alt="" sizes="5.5rem" className={styles.image} />
       </div>

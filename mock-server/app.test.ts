@@ -232,6 +232,24 @@ describe('cart', () => {
     });
   });
 
+  it('removes several lines at once, ignores ids not in the cart, and removes nothing on a bad id', async () => {
+    const { call, login, putItem } = await start();
+    const token = await login();
+    const [a, b, c] = [plentiful[0]!, plentiful[1]!, plentiful[2]!];
+    for (const p of [a, b, c]) await putItem(token, p.id, 1);
+
+    const bad = await call('DELETE', `/api/v1/cart/items?productId=${a.id}&productId=0`, { token });
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ field: 'productId' }] });
+    expect((await call('DELETE', '/api/v1/cart/items', { token })).status).toBe(400);
+    expect((await call('GET', '/api/v1/cart', { token })).body.itemCount).toBe(3);
+
+    const removed = await call('DELETE', `/api/v1/cart/items?productId=${a.id}&productId=${c.id}&productId=${c.id}&productId=999999`, { token });
+    expect(removed.status).toBe(200);
+    expect(removed.body.items.map((i: { productId: number }) => i.productId)).toEqual([b.id]);
+    expect((await call('DELETE', `/api/v1/cart/items?productId=${a.id}`, { token })).body).toEqual(removed.body);
+  });
+
   it('caps maxQuantity at the current stock and drops it when another order takes the stock', async () => {
     const { login, signup, putItem, order } = await start();
     const demo = await login();

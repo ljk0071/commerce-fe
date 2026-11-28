@@ -17,6 +17,16 @@ export function setCartItem(token: string, productId: number, quantity: number):
   );
 }
 
+/** Removes every listed line in one transaction; ids not in the cart are ignored. Sent as ?productId=1&productId=2. */
+export function removeCartItems(token: string, productIds: number[]): Promise<Cart> {
+  return call(
+    api.DELETE("/api/v1/cart/items", {
+      headers: bearer(token),
+      params: { query: { productId: productIds } },
+    }),
+  );
+}
+
 export function removeCartItem(token: string, productId: number): Promise<Cart> {
   return call(
     api.DELETE("/api/v1/cart/items/{productId}", {

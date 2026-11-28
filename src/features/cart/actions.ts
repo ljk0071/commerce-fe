@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { removeCartItem, setCartItem } from "@/lib/api/cart";
+import { removeCartItem, removeCartItems, setCartItem } from "@/lib/api/cart";
 import { ApiError } from "@/lib/api/errors";
 import { failure, invalid, type FormState } from "@/lib/form-state";
 import { parseId } from "@/lib/ids";
@@ -69,4 +69,17 @@ export async function removeFromCart(_previous: FormState, formData: FormData): 
   if (productId === null) return invalid("상품을 다시 선택해 주세요.");
   const failed = await changeCart("/cart", (token) => removeCartItem(token, productId));
   return failed ?? { status: "success", message: "상품을 장바구니에서 삭제했습니다." };
+}
+
+/** The contract's cap on one removeCartItems call. A cart this long is not one a person ticks by hand. */
+const MAX_REMOVE = 100;
+
+/** "선택 삭제": the ticked lines' checkboxes belong to this form, so it works before hydration too. */
+export async function removeSelectedFromCart(_previous: FormState, formData: FormData): Promise<FormState> {
+  const ids = formData.getAll("productId").map(parseId);
+  const productIds = [...new Set(ids.filter((id) => id !== null))];
+  if (productIds.length === 0 || productIds.length !== ids.length) return invalid("삭제할 상품을 골라 주세요.");
+  if (productIds.length > MAX_REMOVE) return invalid(`한 번에 ${MAX_REMOVE}개까지 삭제할 수 있습니다.`);
+  const failed = await changeCart("/cart", (token) => removeCartItems(token, productIds));
+  return failed ?? { status: "success", message: `상품 ${productIds.length}개를 장바구니에서 삭제했습니다.` };
 }

@@ -381,6 +381,15 @@ export function createApp(options: AppOptions = {}) {
       return ok(toCart(cartOf(me).set(productId, quantity)));
     },
 
+    'DELETE /cart/items': (r) => {
+      const ids = r.query.getAll('productId').map((raw) => (/^\d+$/.test(raw) ? Number(raw) : 0));
+      if (ids.length === 0 || ids.length > 100) throw invalid([{ field: 'productId', message: '지울 상품을 1개에서 100개까지 골라 주세요.' }]);
+      if (ids.some((id) => !Number.isSafeInteger(id) || id < 1)) throw invalid([{ field: 'productId', message: '상품 번호가 올바르지 않습니다.' }]);
+      const cart = cartOf(r.user());
+      for (const id of ids) cart.delete(id);
+      return ok(toCart(cart));
+    },
+
     'DELETE /cart/items/:productId': (r) => {
       const cart = cartOf(r.user());
       cart.delete(pathId(r, 'productId'));

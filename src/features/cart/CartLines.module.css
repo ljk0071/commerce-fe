@@ -1,0 +1,97 @@
+.group {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+/* "전체 선택" and the count on the left, "선택 삭제" on the right. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.count {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The same secondary button as a line's "삭제". */
+.action {
+  padding-inline: 0.875rem;
+}
+
+.action[aria-disabled="true"] {
+  color: var(--fg-muted);
+  cursor: not-allowed;
+}
+
+.action[aria-disabled="true"]:hover {
+  background: var(--surface);
+}
+
+/*
+ * A line's tick box. Its hit area is the target size (44px on touch) while the drawn box stays 18px, pulled back
+ * on both sides so the box sits on the page's left edge and the photo keeps the usual gap from the box.
+ */
+.box {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  margin-inline: calc((1.125rem - var(--target-size)) / 2);
+  cursor: pointer;
+}
+
+/* A square 1px box like the other controls, not the browser's rounded one; ticked, it fills with ink. */
+.box input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.box:hover input {
+  border-color: var(--fg);
+}
+
+.box input::after {
+  content: "";
+  inline-size: 0.3125rem;
+  block-size: 0.625rem;
+  border: solid var(--on-fg);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -0.0625rem;
+  opacity: 0;
+}
+
+.box input:checked {
+  border-color: var(--fg);
+  background: var(--fg);
+}
+
+.box input:checked::after {
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .box input {
+    appearance: auto;
+  }
+}

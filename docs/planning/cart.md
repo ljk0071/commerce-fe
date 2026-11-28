@@ -2,7 +2,7 @@
 id: cart
 title: 장바구니
 status: ready
-api: [getCart, setCartItem, removeCartItem]
+api: [getCart, setCartItem, removeCartItem, removeCartItems]
 spec: spec/tla/Checkout.tla
 properties: [CartClearedAfterOrder]
 ---
@@ -97,6 +97,17 @@ properties: [CartClearedAfterOrder]
 - When `maxQuantity`가 0이다
 - Then "품절된 상품입니다. 삭제한 뒤 주문해 주세요"가 보인다
 - 검증: e2e: CT-10 수량이 maxQuantity에 닿으면 + 버튼이 멈추고 상한 문구가 보인다
+
+### CT-11 선택 삭제
+
+- Given 장바구니에 상품이 3개 있다
+- When 사용자가 두 항목의 체크박스를 고르고 "선택 삭제"를 누른다
+- Then `removeCartItems`를 한 번 `?productId=…&productId=…`로 부르고, 응답의 `Cart`로 다시 그린다. 고른 두 항목이 함께 빠지고 하나만 남는다. 일부만 지워지는 일은 없다
+- Then "상품 N개를 장바구니에서 삭제했습니다"를 읽고, 고른 표시는 비워지고, 포커스는 본문으로 간다
+- Then 아무것도 고르지 않으면 "선택 삭제"는 `aria-disabled="true"`이고 눌러도 요청을 보내지 않는다
+- Then "전체 선택"은 모든 항목을 고르고, 모두 고른 상태에서는 "전체 해제"로 바뀐다. 옆에 "N개 중 M개 선택"이 보인다
+- Then 체크박스는 지울 항목을 고르는 데만 쓴다. "주문하기"는 여전히 장바구니 전체를 주문하므로 처음에는 아무것도 고르지 않은 상태다
+- 검증: e2e: cart: ticked lines are removed together by 선택 삭제
 
 ## 화면 상태
 

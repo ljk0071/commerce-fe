@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>164</b><span>단위 테스트</span></li>
-    <li><b>197</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>165</b><span>단위 테스트</span></li>
+    <li><b>198</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -457,6 +457,18 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>[Image #1] 사진 오른쪽의 수량 네모박스가, 사진 하단에 정렬되게 해줘.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>장바구니 한 줄의 오른쪽 칸(<code>CartLine.module.css</code>의 <code>.body</code>)이 내용을 위로만 모으고 있어서 수량 상자가 사진 중간쯤에서 끝났습니다. 이 칸의 행을 <code>auto auto 1fr</code>로 나눠 남는 높이를 수량·삭제 줄이 받게 하고, 그 줄을 아래 끝(<code>align-self: end</code>)에 붙였습니다.</li><li>상품명이 길어 오른쪽 칸이 사진보다 높아지면 남는 높이가 없으니 지금처럼 위에서부터 쌓입니다. 한도 안내나 오류 문구가 붙으면 수량 줄 아래에 이어집니다.</li><li>Playwright로 400px와 1280px 화면에서 사진 아래 끝과 수량 상자 아래 끝의 y좌표를 재어 둘 다 같은 값인지 확인했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>400px·1280px 하단 좌표 일치</li></ul>
+    </article>
+    <article class="entry" id="p64">
+      <header><span class="no">#64</span><h3>submodule 브랜치를 main에 합치기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>응</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>chore/contract-submodule</code>을 <code>main</code>에 fast-forward로 합치고 브랜치를 지웠습니다(main 쪽에만 있는 커밋 0개, 브랜치 쪽 1개). 작업 트리에 다른 작업의 커밋 전 변경(#63)이 있어서, <code>git fetch . chore/contract-submodule:main</code>으로 참조만 옮긴 뒤 같은 커밋이 된 main으로 전환했습니다. 그 변경은 건드리지 않았습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>fast-forward</li><li>submodule dba411b</li></ul>
+    </article>
+    <article class="entry" id="p65">
+      <header><span class="no">#65</span><h3>장바구니 선택 삭제</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>장바구니 삭제에 체크박스 넣어서 bulk delete되게 해줘. main에서 바로 작업해.</p><p>흠 라운드 효과는 없애는게 나을거 같아. 그리고 전체 선택에는 체크박스 안보이게하고 이 버튼처럼 보이게 해.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>계약에 <code>removeCartItems</code>(<code>DELETE /cart/items?productId=…&amp;productId=…</code>)를 더했습니다. 단건 삭제를 여러 번 부르면 요청 사이에 화면이 중간 상태로 그려지고 일부만 실패할 수 있어서, 한 트랜잭션에서 모두 지우거나 하나도 지우지 않게 했습니다. 백엔드 가이드에 받는 법과 잠금 규칙을 적고, 계약 저장소에 커밋해 프론트엔드의 submodule 포인터를 올렸습니다.</li><li>각 줄에 체크박스를 두고, 위 줄에 "전체 선택" 버튼, "N개 중 M개 선택", "선택 삭제"를 놓았습니다. 체크박스는 <code>form</code> 속성으로 "선택 삭제" 폼에 속해서, 고른 id가 그 폼의 <code>productId</code> 값으로 함께 제출됩니다. 주문하기는 여전히 장바구니 전체를 주문하므로 처음에는 아무것도 고르지 않습니다.</li><li>요청에 따라 체크박스의 둥근 기본 모양을 지우고 다른 컨트롤처럼 각진 1px 상자로 그렸습니다. "전체 선택"은 상자 대신 "삭제"와 같은 보조 버튼으로 바꾸고, 모두 고르면 "전체 해제"가 되게 했습니다. 터치 영역은 44px로 두되 상자가 페이지 왼쪽 선과 사진 간격을 지키도록 여백을 당겼습니다.</li><li>목 서버에 같은 연산을 넣고 단위 테스트를 더했습니다. e2e는 고른 두 줄만 빠지는지, 아무것도 고르지 않으면 요청이 없는지, 전체 선택과 해제를 확인합니다. 커밋 전으로 남아 있던 이전 작업(#63)은 그 내용만 따로 먼저 커밋했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>e2e 장바구니·주문·axe 117</li><li>WebKit 선택 삭제 통과</li><li>390·1280 라이트·다크 넘침 없음</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

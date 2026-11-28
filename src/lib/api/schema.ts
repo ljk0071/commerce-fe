@@ -201,6 +201,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 장바구니 항목 여러 개 삭제
+         * @description 장바구니 화면에서 고른 항목을 한 번에 지운다. `?productId=1&productId=2`처럼 같은 이름을 되풀이한다.
+         *     한 트랜잭션에서 모두 지우거나 하나도 지우지 않는다. 장바구니에 없는 id와 겹친 id는 무시하고 200이다(멱등).
+         */
+        delete: operations["removeCartItems"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cart/items/{productId}": {
         parameters: {
             query?: never;
@@ -984,6 +1005,31 @@ export interface operations {
                     "application/json": components["schemas"]["CartResponse"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    removeCartItems: {
+        parameters: {
+            query: {
+                /** @description 지울 상품 id. 1개 이상 100개 이하 */
+                productId: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 변경 후 장바구니 전체 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
         };
     };

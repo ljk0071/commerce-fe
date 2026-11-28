@@ -1,6 +1,6 @@
 .line {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-columns: auto 5rem minmax(0, 1fr);
   gap: 0.5rem 0.875rem;
   padding-block: 1.25rem;
   border-block-end: 1px solid var(--line);
@@ -9,6 +9,12 @@
 
 .line[aria-busy="true"] {
   opacity: 0.85;
+}
+
+/* The tick box lines up with the photo's top edge, under the bar's "전체 선택" box. */
+.select {
+  align-self: start;
+  margin-block-start: calc((1.125rem - var(--target-size)) / 2);
 }
 
 .frame {
@@ -112,7 +118,7 @@
 }
 
 .total {
-  grid-column: 2;
+  grid-column: 3;
   font-size: var(--text-base);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -120,7 +126,7 @@
 
 @container (min-width: 32rem) {
   .line {
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    grid-template-columns: auto 5.5rem minmax(0, 1fr) auto;
   }
 
   .frame {
@@ -128,7 +134,7 @@
   }
 
   .total {
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
     align-self: start;
   }

@@ -122,6 +122,45 @@ test("cart: the free-shipping hint uses Cart.freeShippingThreshold", async ({ pa
   );
 });
 
+test("cart: ticked lines are removed together by 선택 삭제", async ({ page, context, request }) => {
+  const user = await createUser(request);
+  await signIn(context, user);
+  const picked: Awaited<ReturnType<typeof findProduct>>[] = [];
+  for (let i = 0; i < 3; i++) {
+    picked.push(await findProduct(request, (item) => item.stockQuantity >= 20 && !picked.some((p) => p.id === item.id)));
+  }
+  for (const product of picked) await putInCart(request, user, product.id, 1);
+  const [first, second, third] = picked as [(typeof picked)[0], (typeof picked)[0], (typeof picked)[0]];
+
+  await page.goto("/cart");
+  const main = page.getByRole("main");
+  const remove = main.getByRole("button", { name: "선택 삭제" });
+  await expect(main).toContainText("3개 중 0개 선택");
+  await expect(remove).toHaveAttribute("aria-disabled", "true");
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(main.getByRole("article")).toHaveCount(3);
+  await expect(main.getByRole("alert")).toHaveCount(0);
+
+  await main.getByRole("checkbox", { name: `${first.name} 선택`, exact: true }).check();
+  await main.getByRole("checkbox", { name: `${third.name} 선택`, exact: true }).check();
+  await expect(main).toContainText("3개 중 2개 선택");
+  await remove.click();
+
+  await expect(main.getByRole("article")).toHaveCount(1);
+  await expect(main.getByRole("article")).toContainText(second.name);
+  expect((await getCartViaApi(request, user)).items.map((item: { productId: number }) => item.productId)).toEqual([second.id]);
+  await expect(main).toContainText("1개 중 0개 선택");
+
+  await main.getByRole("button", { name: "전체 선택" }).click();
+  await expect(main.getByRole("checkbox", { name: `${second.name} 선택`, exact: true })).toBeChecked();
+  await main.getByRole("button", { name: "전체 해제" }).click();
+  await expect(main.getByRole("checkbox", { name: `${second.name} 선택`, exact: true })).not.toBeChecked();
+  await main.getByRole("button", { name: "전체 선택" }).click();
+  await remove.click();
+  await expect(main.getByText("장바구니가 비어 있습니다.")).toBeVisible();
+});
+
 test.describe.serial("stock limits", () => {
   test("cart: the + button stops at maxQuantity when stock is below maxPerOrder", async ({ page, context, request }) => {
     const user = await createUser(request);
