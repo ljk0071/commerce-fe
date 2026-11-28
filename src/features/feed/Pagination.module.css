@@ -35,7 +35,7 @@
   border-color: var(--line);
 }
 
-/* The current page is the only filled plate in the row, and the signature blue carries it. */
+/* The current page is the only filled plate in the row, and the signature apricot carries it. */
 .page[aria-current="page"] {
   border-color: var(--brand);
   background: var(--brand);

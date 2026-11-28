@@ -16,7 +16,7 @@
   gap: 0.375rem;
 }
 
-/* The one place the signature blue speaks on this page besides the wordmark and the chosen tab. */
+/* The one place the signature apricot speaks on this page besides the wordmark and the chosen tab. */
 .eyebrow {
   color: var(--brand);
   font-size: var(--text-xs);

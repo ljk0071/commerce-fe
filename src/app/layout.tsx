@@ -10,7 +10,7 @@ import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
   title: { default: "첫마디", template: "%s | 첫마디" },
-  description: "예쁜 옷을 입은 날은 첫마디부터 기분이 좋습니다. 옷과 잡화를 파는 데모 상점",
+  description: "기분 좋은 첫마디, 여기서부터. 옷과 잡화를 파는 데모 상점",
   other: { "text-scale": "scale" },
 };
 
@@ -33,7 +33,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         <main className={styles.main}>{children}</main>
         {modal}
         <footer className={styles.footer}>
-          <p className={styles.motto}>예쁜 옷을 입은 날은 첫마디부터 기분이 좋습니다.</p>
+          <p className={styles.motto}>기분 좋은 첫마디, 여기서부터.</p>
           <p>첫마디는 데모 상점입니다. 실제로 결제되거나 배송되지 않습니다.</p>
           <p>
             <Link href="/credits">사진 출처</Link>

@@ -28,12 +28,13 @@
   --accent-light: #d6122a;
   --accent-dark: #ff7a85;
   /*
-   * The shop's signature: an electric blue that marks the wordmark, the chosen tab, sort and page, and the
-   * editorial banner's label. 6.63:1 on white, 6.86:1 on the dark ground, so it reads as type as well as a mark.
-   * It never shares an element with the discount red, and no decision button is painted in it.
+   * The shop's signature: apricot, a warm peach that marks the wordmark, the chosen tab, sort and page, and
+   * the editorial banner's label. Apricot itself is too pale to read on white, so by day it is taken down to a
+   * deep apricot: 5.08:1 on white, 4.62:1 on the photo ground. At night it is the soft apricot itself, 10.59:1
+   * on the dark ground. It never shares an element with the discount red, and no decision button is painted in it.
    */
-  --brand-light: #2a3bff;
-  --brand-dark: #8294ff;
+  --brand-light: #a65a36;
+  --brand-dark: #f5b48a;
   /*
    * The buttons of an action that cannot be undone, and nothing else: a deep crimson, darker and less hot than
    * the discount red, so the buttons read as "think first" rather than as an alarm. White type sits on it in

@@ -36,7 +36,9 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
   if (allowedActions.length === 0 && !error) return null;
 
   return (
-    <section aria-label="주문 처리" className={styles.actions}>
+    // No heading and no name: 결제하기 and 주문 취소 say what they do, and a landmark around two buttons would
+    // only add a stop to the screen reader's list of regions.
+    <div className={styles.actions}>
       {error ? (
         <p role="alert" className={`${notice.notice} ${notice.error}`}>
           <AlertIcon />
@@ -97,6 +99,6 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
           </dialog>
         </>
       ) : null}
-    </section>
+    </div>
   );
 }
