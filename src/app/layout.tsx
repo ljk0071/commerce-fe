@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   title: { default: SHOP_NAME, template: `%s | ${SHOP_NAME}` },
   description: `${MOTTO} 옷과 잡화를 파는 데모 상점`,
   other: { "text-scale": "scale" },
+  // Safari on iOS turns emails, phone numbers and addresses in the text into links before React hydrates, which
+  // changes the text React expects ("you@example.com 형식으로…", "010-1234-5678") and fails hydration.
+  formatDetection: { email: false, address: false, telephone: false },
 };
 
 export const viewport: Viewport = {

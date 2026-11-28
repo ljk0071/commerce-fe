@@ -52,6 +52,13 @@ test("ux: without scroll-state queries, as in Safari, the header still hides on 
   await expect.poll(() => headerBottom(page)).toBeGreaterThan(0);
 });
 
+test("ux: phones do not turn emails, numbers or addresses into links, which would break hydration", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute("content", /email=no/);
+  await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute("content", /telephone=no/);
+  await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute("content", /address=no/);
+});
+
 test("ux: the site header stays in view while it holds keyboard focus", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

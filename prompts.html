@@ -61,7 +61,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
     <li><b>161</b><span>단위 테스트</span></li>
-    <li><b>180</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>182</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -333,6 +333,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>그리고 hover해도 prefetch안되는거 같은데? 나는 hover를 몇초 이상하면 data를 미리가져오는 그런걸 생각한건데...</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>안 되는 것처럼 보인 이유는 Next.js가 prefetch를 프로덕션 빌드에서만 하기 때문입니다. <code>next dev</code>에서는 클릭해야 데이터를 받습니다.</li><li>요청대로 포인터가 0.3초 머물러야 미리 받게 바꿨습니다(<code>HOVER_DWELL_MS</code>). 스쳐 지나가면 받지 않습니다. 몇 초씩 기다리면 대부분 그 전에 클릭하므로 짧게 잡았습니다. 키보드 포커스와 터치는 바로 받습니다.</li><li>머물면 받고 스치면 받지 않는지 프로덕션 빌드의 e2e 두 개로 확인합니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 180</li><li>단위 161</li></ul>
+    </article>
+    <article class="entry" id="p44">
+      <header><span class="no">#44</span><h3>hydration 오류의 원인: 브라우저가 이메일을 링크로 바꾼 것</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아니 근데 이거 hydration버그 자꾸 생기는데 그냥 재시작말고는 답 없어?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>개발 서버 로그(<code>.next/dev/logs</code>)에서 실제 오류를 찾았습니다. 로그인 화면의 "you@example.com 형식으로 입력해 주세요." 문구가 서버에서는 "you@example.com"까지만 있었습니다. 브라우저(iOS Safari의 자동 감지나 확장 프로그램)가 React가 붙기 전에 이메일을 링크로 떼어 내서 글자가 달라진 것입니다.</li><li><code>formatDetection</code> 메타데이터로 이메일, 전화번호, 주소 자동 링크를 껐습니다. 주문 화면의 전화번호와 주소도 같은 문제를 낼 수 있던 자리입니다. 메타 태그가 나가는지 e2e로 확인합니다.</li><li>같은 로그의 "MOTTO is not defined"는 코드를 고치는 도중 잠깐 생긴 오류라 재시작과 상관없습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 182</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
