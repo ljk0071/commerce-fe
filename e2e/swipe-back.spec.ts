@@ -65,7 +65,7 @@ test.describe("iOS swipe back", () => {
   test("iphone: 가로로 스크롤하는 큐레이션 줄의 사진 위에서도 끝에서 밀면 뒤로 가고, 왼쪽으로 밀면 줄이 넘어간다", async ({ page }) => {
     await page.goto("/?sort=PRICE_ASC");
     // To the front page through a link, so the tab holds a page behind it for the gesture to find.
-    await page.getByRole("banner").getByRole("link", { name: "OFFHOUR 홈" }).click();
+    await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();
     await expect(page).toHaveURL(/\/$/);
 
     const row = page.getByRole("region", { name: "새로 들어온 상품" }).locator('ul[role="list"]');

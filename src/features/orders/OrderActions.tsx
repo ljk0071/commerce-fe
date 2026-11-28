@@ -36,8 +36,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
   if (allowedActions.length === 0 && !error) return null;
 
   return (
-    <section aria-labelledby="order-actions-heading" className={styles.actions}>
-      <h2 id="order-actions-heading">주문 처리</h2>
+    <section aria-label="주문 처리" className={styles.actions}>
       {error ? (
         <p role="alert" className={`${notice.notice} ${notice.error}`}>
           <AlertIcon />
@@ -59,11 +58,24 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
           <button
             type="button"
             className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.block}`}
-            onClick={() => dialogRef.current?.showModal()}
+            onClick={(event) => {
+              const dialog = dialogRef.current;
+              if (!dialog) return;
+              // Opened by a pointer, the ring on 돌아가기 stays hidden until a key is pressed in the dialog.
+              // Opened from the keyboard (no clicks counted), it shows as usual.
+              dialog.toggleAttribute("data-quiet-focus", event.detail > 0);
+              dialog.showModal();
+            }}
           >
             주문 취소
           </button>
-          <dialog ref={dialogRef} aria-labelledby={dialogTitleId} className={styles.dialog} {...{ closedby: "any" }}>
+          <dialog
+            ref={dialogRef}
+            aria-labelledby={dialogTitleId}
+            className={styles.dialog}
+            onKeyDown={(event) => event.currentTarget.removeAttribute("data-quiet-focus")}
+            {...{ closedby: "any" }}
+          >
             <form
               action={cancelFormAction}
               onSubmit={() => dialogRef.current?.close()}

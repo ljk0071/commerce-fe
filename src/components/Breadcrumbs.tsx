@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import styles from "./Breadcrumbs.module.css";
 
 export interface Crumb {

@@ -101,7 +101,7 @@ function consentPage(provider: Provider, redirectUri: string, state: string): st
 <main>
   <h1>${name} 로그인 동의 (목 서버)</h1>
   <p>개발용 목 서버가 보여 주는 가짜 동의 화면입니다. 실제 ${name}에는 연결하지 않습니다.</p>
-  <p>OFFHOUR이 이름과 이메일 주소를 받으려고 합니다. "이미 가입된 이메일로"는 비밀번호로 가입한 ${TAKEN_EMAIL}을 돌려줍니다.</p>
+  <p>첫마디가 이름과 이메일 주소를 받으려고 합니다. "이미 가입된 이메일로"는 비밀번호로 가입한 ${TAKEN_EMAIL}을 돌려줍니다.</p>
   <p>돌아갈 주소: <code>${escape(redirectUri)}</code></p>
   ${forms}
 </main>

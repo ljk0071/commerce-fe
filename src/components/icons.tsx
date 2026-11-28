@@ -39,6 +39,15 @@ export function PlusIcon(props: { className?: string }) {
   );
 }
 
+/** An X, for closing a dialog. */
+export function CloseIcon(props: { className?: string }) {
+  return (
+    <Icon {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Icon>
+  );
+}
+
 /** A single chevron, pointing at the start or the end of the inline axis. */
 export function ChevronIcon({ towards, ...props }: { towards: "start" | "end"; className?: string }) {
   return (

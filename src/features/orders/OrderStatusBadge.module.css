@@ -12,6 +12,12 @@
   white-space: nowrap;
 }
 
+/* A cancelled order is the one status in color: the cancel buttons' crimson, as a word on its faint tint. */
+.chip[data-status="CANCELLED"] {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
 .large {
   padding: 0.25rem 0.625rem;
   font-size: var(--text-base);

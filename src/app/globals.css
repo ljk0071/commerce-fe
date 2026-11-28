@@ -42,6 +42,11 @@
   --danger-light: #a32a39;
   --danger-dark: #c13848;
   --on-danger: #ffffff;
+  /* The same crimson as a word: the 주문 취소 status chip, its type on a faint tint. 6.07:1 by day, 7.23:1 by night. */
+  --danger-text-light: #a32a39;
+  --danger-text-dark: #ff8f99;
+  --danger-soft-light: #f6eaeb;
+  --danger-soft-dark: #381a1d;
 
   --bg: light-dark(var(--bg-light), var(--bg-dark));
   --surface: light-dark(var(--surface-light), var(--surface-dark));
@@ -54,6 +59,8 @@
   --accent: light-dark(var(--accent-light), var(--accent-dark));
   --brand: light-dark(var(--brand-light), var(--brand-dark));
   --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-text: light-dark(var(--danger-text-light), var(--danger-text-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
   --focus: var(--fg);
 
   /* Pretendard is self-hosted from the npm package; layout.tsx imports its unicode-range slices. */
@@ -113,6 +120,8 @@
       --accent: var(--accent-dark);
       --brand: var(--brand-dark);
       --danger: var(--danger-dark);
+      --danger-text: var(--danger-text-dark);
+      --danger-soft: var(--danger-soft-dark);
     }
   }
 }
@@ -236,6 +245,19 @@ textarea {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+/*
+ * A modal dialog keeps scrolling to itself: neither a scroll inside it nor one over the scrim moves the page
+ * underneath. The page's own overflow is left alone, so the sticky header and the scroll position stay put.
+ */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 [tabindex="-1"]:focus {

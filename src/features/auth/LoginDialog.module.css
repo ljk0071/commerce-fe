@@ -1,0 +1,65 @@
+/*
+ * The login form over the page: a paper sheet in the middle of the screen with the scrim behind it, the same
+ * frame as the cancel confirm. On a phone it takes the width less a margin and scrolls inside itself.
+ */
+.dialog {
+  inline-size: min(26rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-lift);
+}
+
+/* The caret already shows where typing goes; the ring comes back with the first key pressed in the dialog. */
+.dialog[data-quiet-focus] :focus-visible {
+  outline: none;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.body {
+  display: grid;
+  gap: 1rem;
+}
+
+.body > h2 {
+  padding-inline-end: 2.5rem;
+  font-size: var(--text-lg);
+}
+
+.reason {
+  margin-block-start: -0.5rem;
+}
+
+.demo {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+/* Last in the tab order, first to the eye: the X sits in the corner across from the title. */
+.close {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-compact);
+  block-size: var(--control-compact);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-muted);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--sunken);
+  color: var(--fg);
+}

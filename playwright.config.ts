@@ -22,12 +22,12 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    // Safari's engine, for what only matters there: the swipe-back gesture and the header that hides on the way
-    // down without scroll-state queries. E2E_WEBKIT_ALL=1 runs every spec in it, for a full pass on Safari.
+    // Safari's engine, for what differs there: the swipe-back gesture, the header that hides on the way down
+    // without scroll-state queries, and the login dialog. E2E_WEBKIT_ALL=1 runs every spec in it.
     {
       name: "webkit",
       use: { ...devices["iPhone 13"] },
-      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts"],
+      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts", "auth.spec.ts"],
     },
   ],
   webServer: [

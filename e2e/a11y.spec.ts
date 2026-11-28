@@ -119,6 +119,15 @@ const SCREENS: Screen[] = [
   },
   { name: "주문 내역", path: () => "/orders", signedIn: true },
   { name: "로그인", path: () => "/login", signedIn: false },
+  {
+    name: "로그인 창",
+    path: () => "/",
+    signedIn: false,
+    prepare: async (page) => {
+      await page.getByRole("banner").getByRole("link", { name: "장바구니" }).click();
+      await expect(page.getByRole("dialog", { name: "로그인" })).toBeVisible();
+    },
+  },
   { name: "회원가입", path: () => "/signup", signedIn: false },
   { name: "소셜 로그인 오류", path: () => "/login?error=EMAIL_TAKEN", signedIn: false },
   { name: "없는 페이지", path: () => "/no-such-page", signedIn: false },
@@ -171,6 +180,22 @@ test.describe("320 CSS px reflow", () => {
 });
 
 test.describe("keyboard", () => {
+  test("a11y: the cancel confirm opened by a click focuses 돌아가기 without a ring, and the first key brings the ring", async ({ page, context }) => {
+    await signIn(context, fixture.user);
+    await page.goto(`/orders/${fixture.orderId}`);
+    await page.getByRole("button", { name: "주문 취소", exact: true }).click();
+    const back = page.getByRole("dialog").getByRole("button", { name: "돌아가기" });
+    const ring = () => back.evaluate((element) => getComputedStyle(element).outlineStyle);
+
+    await expect(back).toBeFocused();
+    expect(await ring()).toBe("none");
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(back).toBeFocused();
+    expect(await ring()).toBe("solid");
+  });
+
   test("a11y: skip link moves focus to the main heading", async ({ page }) => {
     await page.goto("/");
     await page.keyboard.press("Tab");
@@ -189,7 +214,7 @@ test.describe("keyboard", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "본문 바로가기" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("banner").getByRole("link", { name: "OFFHOUR 홈" })).toBeFocused();
+    await expect(page.getByRole("banner").getByRole("link", { name: "첫마디 홈" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("searchbox", { name: "상품 검색" })).toBeFocused();
   });
@@ -199,7 +224,7 @@ test.describe("keyboard", () => {
     const header = page.getByRole("banner");
     const targets = [
       page.getByRole("link", { name: "본문 바로가기" }),
-      header.getByRole("link", { name: "OFFHOUR 홈" }),
+      header.getByRole("link", { name: "첫마디 홈" }),
       page.getByRole("searchbox", { name: "상품 검색" }),
       header.getByRole("button", { name: "검색" }),
       header.getByRole("link", { name: "장바구니" }),

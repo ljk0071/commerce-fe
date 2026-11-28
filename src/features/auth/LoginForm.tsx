@@ -8,14 +8,22 @@ import { TextField } from "@/components/form/TextField";
 import { useServerForm } from "@/components/form/useServerForm";
 import { loginAction } from "./actions";
 
-export function LoginForm({ next }: { next: string }) {
+interface LoginFormProps {
+  next: string;
+  /** Drawn as its own sheet, as on the login page. The login dialog is the sheet there. */
+  framed?: boolean;
+  /** Set on the dialog's copy, so its fields never share an id with a form on the page underneath, such as 회원가입. */
+  idPrefix?: string;
+}
+
+export function LoginForm({ next, framed = true, idPrefix = "" }: LoginFormProps) {
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(loginAction);
   return (
-    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={`${formStyles.form} ${formStyles.sheet}`}>
+    <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={framed ? `${formStyles.form} ${formStyles.sheet}` : formStyles.form}>
       <input type="hidden" name="next" value={next} />
       {failed ? <FormAlert ref={alertRef}>{failed.message}</FormAlert> : null}
       <TextField
-        id="email"
+        id={`${idPrefix}email`}
         name="email"
         label="이메일"
         type="email"
@@ -30,7 +38,7 @@ export function LoginForm({ next }: { next: string }) {
         serverError={fieldErrors.email}
       />
       <TextField
-        id="current-password"
+        id={`${idPrefix}current-password`}
         name="password"
         label="비밀번호"
         type="password"

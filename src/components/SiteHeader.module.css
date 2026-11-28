@@ -46,7 +46,7 @@
   padding: 0.375rem var(--page-inline) 0.5rem;
 }
 
-/* The shop's name, set in the body face: no frame, no tilt, caps in the signature blue with the tracking pulled in. */
+/* The shop's name, 첫마디, set in the body face: no frame, no tilt, bold in the signature blue with the tracking pulled in. */
 .wordmark {
   grid-area: brand;
   display: inline-flex;

@@ -15,7 +15,10 @@ interface OrderStatusBadgeProps {
   large?: boolean;
 }
 
-/** The status as a word on a quiet ground. The word carries it; no color stands in for the state. */
+/**
+ * The status as a word on a quiet ground. The word carries it; a cancelled order is also set in crimson, which
+ * adds to the word and never stands in for it.
+ */
 export function OrderStatusBadge({ status, large = false }: OrderStatusBadgeProps) {
   return (
     <span className={large ? `${styles.chip} ${styles.large}` : styles.chip} data-status={status}>

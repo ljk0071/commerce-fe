@@ -13,6 +13,14 @@
   box-shadow: var(--shadow-lift);
 }
 
+/*
+ * The dialog puts focus on its safe action, 돌아가기, as it opens. Opened by a tap or a click, that focus is
+ * not drawn: the ring would read as a choice already made. The first key pressed in the dialog brings it back.
+ */
+.dialog[data-quiet-focus] :focus-visible {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: var(--scrim);
 }

@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>159</b><span>단위 테스트</span></li>
-    <li><b>164</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>161</b><span>단위 테스트</span></li>
+    <li><b>178</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -285,6 +285,30 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>둘 다 좀더 진한 빨강으로 바꿔줘.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>라이트를 <code>#a32a39</code>, 다크를 <code>#c13848</code>로 짙게 바꿨습니다. 다크에서 짙은 면 위 검은 글자는 대비가 모자라므로 두 테마 모두 흰 글자(<code>--on-danger</code>)를 얹었습니다. 대비는 낮 7.12:1, 밤 5.35:1입니다.</li><li>마우스를 올렸을 때 잉크 쪽으로 섞던 것을 검정 쪽으로 바꿨습니다. 다크의 잉크는 흰색에 가까워 흰 글자 대비를 떨어뜨리기 때문입니다.</li><li>라이트와 다크 캡처를 열어 확인했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>axe 0 · 20화면</li></ul>
+    </article>
+    <article class="entry" id="p36">
+      <header><span class="no">#36</span><h3>주문 처리 제목 빼기, 취소 상태 진홍, 로그아웃 상태의 로그인 창</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>그리고 주문 처리라는 text가 어울리지 않는것 같아. 그냥 빼는게 나을듯. 주문내역과 상세에서 상태가 주문 취소인것들은 빨강으로 표기를 바꿔주고, 로그아웃상태에서 장바구니, 구매내역을 누를시 그냥 로그인 페이지로 가는거 ux가 나쁘니 dialog나 더 나은 방식을 조사후 그걸로 바꿔줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"주문 처리" 제목을 지우고 이름은 <code>aria-label</code>로만 남겼습니다. "주문 취소" 상태 칩만 진홍 글자에 옅은 진홍 바탕으로 칠했습니다. 글자용 진홍은 버튼 면과 따로 쌍을 두어 낮 6.07:1, 밤 7.23:1입니다.</li><li>로그인 요구 방식을 조사했습니다. Baymard 연구는 강제 로그인과 갑작스러운 로그인 벽이 이탈을 부른다고 정리합니다. 손님 장바구니는 API가 로그인을 요구해서 계약을 바꿔야 하므로 이번에는 하지 않았습니다. 대신 Next.js의 가로채기 라우트(<code>app/@modal/(.)login</code>)로 로그인 창을 지금 페이지 위에 띄웁니다. 창은 왜 로그인이 필요한지("장바구니를 보려면 로그인해 주세요.")를 먼저 말하고, 로그인하면 가려던 페이지로 이어 갑니다. 닫으면 원래 페이지로 돌아가고, 주소를 직접 열면 전체 로그인 페이지가 그대로 나옵니다.</li><li>창 뒤 페이지가 스크롤되지 않게 <code>::backdrop</code>에 스크롤 가두기를 넣었습니다. 회원가입 화면 위에서 열려도 입력칸 id가 겹치지 않게 창 쪽 id에 접두사를 붙였습니다. Safari 엔진에서도 같은 테스트가 통과합니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 178</li><li>axe 0 · 21화면</li></ul>
+    </article>
+    <article class="entry" id="p37">
+      <header><span class="no">#37</span><h3>확인 창이 열릴 때 포커스 링 숨기기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>그리고 주문취소 dialog열리자마자 돌아가기에 focus되는것도 빼는게 나을듯? aria때문이라면 그냥 저런 시각 효과만 빼고</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>포커스는 접근성 지침대로 안전한 "돌아가기"에 그대로 두고, 탭이나 클릭으로 열었을 때만 첫 키 입력 전까지 링을 그리지 않게 했습니다. 키보드로 열면 링이 바로 보입니다. 로그인 창의 이메일 칸에도 같은 규칙을 적용했습니다.</li><li>클릭으로 열면 링이 없고, 키를 누르면 링이 돌아오는지 e2e로 확인합니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>e2e 1개 추가</li></ul>
+    </article>
+    <article class="entry" id="p38">
+      <header><span class="no">#38</span><h3>상점 이름을 첫마디로</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 그리고 이거 offhour말고 이름 첫마디로 바꿔줘. 캐치프레이즈도 예쁜 옷을 입으면 첫마디가 기분좋게 나온다 이런 내용을 좀 담아줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>OFFHOUR를 "첫마디"로 바꿨습니다. 워드마크, 메타데이터, 푸터, 홈 배너, 사진 출처, 목 서버 동의 화면, 문서, 테스트를 모두 고쳤습니다.</li><li>캐치프레이즈는 "예쁜 옷을 입은 날은 첫마디부터 기분이 좋습니다."로 정했습니다. 메타 설명, 홈 배너 소개 첫 문장, 푸터 첫 줄에 넣었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>캡처 45장 갱신</li></ul>
+    </article>
+    <article class="entry" id="p39">
+      <header><span class="no">#39</span><h3>메뉴에 마우스를 올리면 페이지를 미리 받기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>그리고 각메뉴에 hover하면, 내부 api를 쏘는 predict인가 prefetch가 하는 기능있지 않나? 그 기능도 도입하면 ux가 좋을것 같아.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>Next.js 문서의 "hover-triggered prefetch"를 따랐습니다. 이 상점의 페이지는 모두 동적이라 기본 prefetch는 로딩 화면까지만 받습니다. <code>IntentLink</code>는 마우스를 올리거나, 포커스가 가거나, 손가락이 닿는 순간 데이터까지 전부 미리 받습니다. 카테고리, 헤더 메뉴, 상품 카드, 주문 카드, 정렬, 페이지 번호, 이동 경로에 적용했습니다.</li><li>카테고리에 마우스를 올리면 그 목록 요청이 나가는지 e2e로 확인했습니다. 기능을 끄면 같은 테스트가 실패하는 것도 확인했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 178</li><li>단위 161</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

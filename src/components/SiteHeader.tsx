@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { logout } from "@/features/auth/actions";
 import { listCategories } from "@/lib/api/catalog";
+import { safeLoginHref } from "@/lib/safe-next";
 import { getSessionToken } from "@/lib/session";
 import { HeaderCategories } from "./HeaderCategories";
 import { HeaderSearch } from "./HeaderSearch";
@@ -18,17 +19,18 @@ export async function SiteHeader() {
     <HidingHeader className={styles.header} hiddenClassName={styles.hidden}>
       <div className={styles.top}>
         <Link href="/" className={styles.wordmark}>
-          <span translate="no">OFFHOUR</span>
+          <span translate="no">첫마디</span>
           <span className="visually-hidden"> 홈</span>
         </Link>
         <HeaderSearch />
         <nav aria-label="주 메뉴" className={styles.util}>
           <ul role="list">
             <li>
-              <NavLink href="/cart">장바구니</NavLink>
+              {/* Logged out, these open the login dialog over this page, and go on to the page after login. */}
+              <NavLink href={token ? "/cart" : safeLoginHref("/cart")}>장바구니</NavLink>
             </li>
             <li>
-              <NavLink href="/orders">주문 내역</NavLink>
+              <NavLink href={token ? "/orders" : safeLoginHref("/orders")}>주문 내역</NavLink>
             </li>
             <li>
               {token ? (

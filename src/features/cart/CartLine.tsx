@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";

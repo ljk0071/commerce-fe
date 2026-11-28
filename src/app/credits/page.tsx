@@ -33,7 +33,7 @@ export default function CreditsPage() {
     <div className={styles.page}>
       <PageHeading>사진 출처</PageHeading>
       <p className={styles.lead}>
-        상품 사진은 모두 Unsplash에 올라온 사진이며 Unsplash 라이선스로 쓰고 있습니다. OFFHOUR는 데모 상점이라
+        상품 사진은 모두 Unsplash에 올라온 사진이며 Unsplash 라이선스로 쓰고 있습니다. 첫마디는 데모 상점이라
         실제로 판매하는 상품이 아니고, 사진의 옷과 잡화는 상품 정보와 관계가 없습니다.
       </p>
       {kinds.map(([kind, items], index) => (

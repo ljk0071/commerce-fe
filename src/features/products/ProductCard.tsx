@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { LinkPending } from "@/components/LinkPending";
 import { ProductImage } from "@/components/ProductImage";
 import type { ProductSummary } from "@/lib/api/types";

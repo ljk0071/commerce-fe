@@ -21,6 +21,14 @@
   font-size: var(--text-xs);
 }
 
+/* The shop's line, in the type color above the muted notice, so the page signs off with it. */
+.motto {
+  flex-basis: 100%;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .footer a {
   display: inline-flex;
   align-items: center;

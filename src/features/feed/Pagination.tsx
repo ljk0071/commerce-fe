@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { LinkPending } from "@/components/LinkPending";
 import { pageWindow } from "./pageWindow";
 import styles from "./Pagination.module.css";

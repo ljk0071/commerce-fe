@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USES_MOCK } from "./env";
 import {
+  cancelOrderViaApi,
   checkoutViaApi,
   confirmViaApi,
   createOrderViaApi,
@@ -51,6 +52,9 @@ test.beforeAll(async ({ request }) => {
     });
     expect(paid.status()).toBe(200);
   }
+  // A cancelled order, so the order list shows the one status set in color.
+  await putInCart(request, user, product.id, 1);
+  await cancelOrderViaApi(request, user, await createOrderViaApi(request, user));
   await putInCart(request, user, product.id, 1);
   fixture = { user, emptyUser: await createUser(request), productId: product.id, orderId, paidOrderId };
 });
@@ -87,6 +91,15 @@ async function settledToast(page: Page, text: string) {
 
 const SHOTS: Shot[] = [
   { name: "product-list", path: () => "/", signedIn: false },
+  {
+    name: "login-dialog",
+    path: () => "/",
+    signedIn: false,
+    prepare: async (page) => {
+      await page.getByRole("banner").getByRole("link", { name: "장바구니" }).click();
+      await expect(page.getByRole("dialog", { name: "로그인" })).toBeVisible();
+    },
+  },
   {
     name: "product-list-pagination",
     path: () => "/",

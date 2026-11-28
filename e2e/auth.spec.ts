@@ -9,12 +9,49 @@ test("auth: logged-out add to cart goes to login and comes back to the product",
   await page.getByRole("button", { name: "장바구니 담기" }).click();
   await expect(page).toHaveURL(`/login?next=%2Fproducts%2F${product.id}`);
   await page.getByLabel("이메일").fill(user.email);
-  await page.locator("#current-password").fill(user.password);
+  await page.locator('input[autocomplete="current-password"]').fill(user.password);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
 
   await expect(page).toHaveURL(`/products/${product.id}`);
   await page.getByRole("button", { name: "장바구니 담기" }).click();
   await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+});
+
+test("auth: logged out, 장바구니 in the header opens the login dialog over the page and goes on to the cart", async ({ page, request }) => {
+  const user = await createUser(request);
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "장바구니" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("장바구니를 보려면 로그인해 주세요.");
+  await expect(page).toHaveURL("/login?next=%2Fcart");
+  // The front page is still underneath.
+  await expect(page.locator("#all-products")).toBeAttached();
+
+  await dialog.getByLabel("이메일").fill(user.email);
+  await dialog.locator('input[autocomplete="current-password"]').fill(user.password);
+  await dialog.getByRole("button", { name: "로그인", exact: true }).click();
+
+  await expect(page).toHaveURL("/cart");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("장바구니가 비어 있습니다.")).toBeVisible();
+});
+
+test("auth: closing the login dialog leaves the reader where they were", async ({ page }) => {
+  await page.goto("/?sort=PRICE_ASC");
+  await page.getByRole("banner").getByRole("link", { name: "주문 내역" }).click();
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await expect(dialog).toContainText("주문 내역을 보려면 로그인해 주세요.");
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/?sort=PRICE_ASC");
+
+  await page.getByRole("banner").getByRole("link", { name: "주문 내역" }).click();
+  await page.getByRole("dialog", { name: "로그인" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/?sort=PRICE_ASC");
 });
 
 test("auth: wrong password shows the error and keeps the email", async ({ page }) => {

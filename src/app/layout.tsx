@@ -9,8 +9,8 @@ import "./globals.css";
 import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
-  title: { default: "OFFHOUR", template: "%s | OFFHOUR" },
-  description: "옷과 잡화를 파는 데모 상점",
+  title: { default: "첫마디", template: "%s | 첫마디" },
+  description: "예쁜 옷을 입은 날은 첫마디부터 기분이 좋습니다. 옷과 잡화를 파는 데모 상점",
   other: { "text-scale": "scale" },
 };
 
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={pretendard.variable}>
       <body>
@@ -31,8 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SiteHeader />
         <main className={styles.main}>{children}</main>
+        {modal}
         <footer className={styles.footer}>
-          <p>OFFHOUR는 데모 상점입니다. 실제로 결제되거나 배송되지 않습니다.</p>
+          <p className={styles.motto}>예쁜 옷을 입은 날은 첫마디부터 기분이 좋습니다.</p>
+          <p>첫마디는 데모 상점입니다. 실제로 결제되거나 배송되지 않습니다.</p>
           <p>
             <Link href="/credits">사진 출처</Link>
           </p>

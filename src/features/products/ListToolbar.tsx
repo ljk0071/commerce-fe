@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { LinkPending } from "@/components/LinkPending";
 import { formatCount } from "@/lib/format";
 import { productListHref, SORTS, type ProductFilter } from "./query";
