@@ -44,15 +44,15 @@
 .danger {
   border-color: var(--danger);
   background: var(--danger);
-  color: var(--on-fg);
+  color: var(--on-danger);
   font-weight: 700;
 }
 
-/* Toward the ink, which raises the contrast with the type on it in both themes. */
+/* A shade darker, which raises the contrast with the white type on it in both themes. */
 .danger:hover {
-  border-color: color-mix(in oklab, var(--danger) 88%, var(--fg));
-  background: color-mix(in oklab, var(--danger) 88%, var(--fg));
-  color: var(--on-fg);
+  border-color: color-mix(in oklab, var(--danger) 88%, black);
+  background: color-mix(in oklab, var(--danger) 88%, black);
+  color: var(--on-danger);
 }
 
 .block {

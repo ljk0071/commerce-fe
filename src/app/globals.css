@@ -35,12 +35,13 @@
   --brand-light: #2a3bff;
   --brand-dark: #8294ff;
   /*
-   * The buttons of an action that cannot be undone, and nothing else: a deep rose red, less hot than the
-   * discount red, so the buttons read as "think first" rather than as an alarm. The plate carries paper type
-   * at 5.95:1 by day and ink type at 5.6:1 by night, and stands 3:1 or more off the page in both.
+   * The buttons of an action that cannot be undone, and nothing else: a deep crimson, darker and less hot than
+   * the discount red, so the buttons read as "think first" rather than as an alarm. White type sits on it in
+   * both themes: 7.12:1 by day, 5.35:1 by night, where the plate stands 3.25:1 off the dark surface.
    */
-  --danger-light: #b33645;
-  --danger-dark: #e06470;
+  --danger-light: #a32a39;
+  --danger-dark: #c13848;
+  --on-danger: #ffffff;
 
   --bg: light-dark(var(--bg-light), var(--bg-dark));
   --surface: light-dark(var(--surface-light), var(--surface-dark));
