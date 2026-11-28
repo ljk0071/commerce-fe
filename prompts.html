@@ -424,6 +424,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>상단 진행 막대를 없앴습니다. <code>NavigationProgress</code>는 이제 아무것도 그리지 않고, 떠나는 페이지를 흐리게 하는 표시(<code>html[data-navigating]</code>)만 답니다. 흐려짐은 0.15초 뒤에 시작해서 바로 오는 페이지에서는 깜빡이지 않습니다. 누른 탭 즉시 선택과 뼈대 화면은 그대로입니다.</li><li>워드마크 색에 분홍빛을 살짝 더했습니다. 라이트 모드는 <code>#a5887a</code>(흰 바탕 3.28:1, 큰 글자 기준 3:1 이상), 다크 모드는 <code>#f6e8e0</code>(15.77:1)입니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 193</li><li>단위 164</li></ul>
     </article>
+    <article class="entry" id="p59">
+      <header><span class="no">#59</span><h3>폼 컨트롤을 브라우저 기본 모양 대신 같은 상자로, 라벨과 글자 크기 맞추기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>[Image #5] 기본 select box css가 적용되다보니 아마 같은 크기로 선언되어있어도 이렇게 옆에 있는 label과 차이가 나는것 처럼 보이는데, 이런 부분 다 수정좀 부탁해.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>원인은 두 가지였습니다. 모든 입력칸과 select가 iOS 확대를 막는 <code>max(1rem, 1em)</code>(16px)를 데스크톱에서도 써서 14px 라벨보다 컸고, Safari가 select와 검색칸에 자체 둥근 모양을 입혔습니다.</li><li>이제 컨트롤은 둘레 글자 크기를 이어받아 데스크톱에서는 라벨과 같은 14px입니다. 16px는 터치 화면(<code>pointer: coarse</code>)에만 적용하고, 그때는 폼 라벨도 16px로 올려 짝을 맞춥니다. select는 <code>appearance: none</code>에 글자색으로 그린 화살표를 달아 다른 입력칸과 같은 각진 1px 상자로 그립니다. 검색칸의 Safari 둥근 모양도 지웠습니다. select 값의 굵기도 라벨의 600을 이어받지 않게 400으로 고정했습니다.</li><li>modern-web-guidance의 branded-select-styling 가이드는 iOS 기본 휠 선택기를 쓰려면 <code>appearance: base-select</code>를 쓰지 말라고 합니다. 그래서 닫힌 모양만 바꾸고 목록은 OS 기본을 그대로 둡니다. Chromium과 WebKit에서 데스크톱과 휴대폰의 라벨·select 글자 크기를 재서 같은지 확인했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 193</li><li>캡처 45장 갱신</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

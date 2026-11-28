@@ -281,14 +281,50 @@ del {
   text-decoration-color: currentColor;
 }
 
+/* Controls take the type of the text around them, so a field reads at the same size as its label. */
 button,
 input,
 select,
 textarea {
   font: inherit;
-  /* 1rem keeps iOS Safari from zooming when a field takes focus. */
-  font-size: max(1rem, 1em);
   color: inherit;
+}
+
+/*
+ * On a touch screen a field's text is at least 1rem, or iOS Safari zooms in when it takes focus; field labels
+ * (form.module.css) step up to 1rem there too, so the pair still matches.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+}
+
+/*
+ * The browser's own field chrome differs from browser to browser (Safari rounds a search field and draws a
+ * glossy select). Fields drop it and take the shop's: a square 1px box, set by each field's class.
+ */
+input[type="search"] {
+  appearance: none;
+}
+
+/*
+ * A select keeps its native list (the iOS wheel, the desktop menu) and loses only the native button look; a
+ * chevron drawn from two gradients in the text colour stands in for the arrow, so it follows the theme.
+ */
+select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 1rem center,
+    right calc(1rem - 5px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 textarea {
