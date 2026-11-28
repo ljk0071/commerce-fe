@@ -39,7 +39,7 @@
 }
 
 /*
- * The chosen sort is the signature apricot at the same weight as the others, so the row never changes width.
+ * The chosen sort is the signature ivory at the same weight as the others, so the row never changes width.
  * The one just pressed shows as chosen at once, while the list is on the way, and the old one lets go.
  */
 .sort[aria-current="page"],

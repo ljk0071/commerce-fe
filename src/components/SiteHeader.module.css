@@ -47,8 +47,8 @@
 }
 
 /*
- * The shop's name, 첫마디, in Gowun Batang Bold (a serif cut to just these three syllables) in a softer shade
- * of the signature apricot (--wordmark). The name alone decides the wordmark's box, so it sits centred in the header row exactly as it did
+ * The shop's name, 첫마디, in Gowun Batang Bold (a serif cut to just these three syllables) in a lighter shade
+ * of the signature ivory (--wordmark). The name alone decides the wordmark's box, so it sits centred in the header row exactly as it did
  * before the line came. The shop's line hangs under it in small grey type on the same left edge, taking no room
  * in the row, and is left out where a phone is too narrow to hold it next to the account links.
  */
@@ -216,7 +216,7 @@
 }
 
 /*
- * The chosen category is the signature apricot, underlined in the same colour. Its weight stays the same as the
+ * The chosen category is the signature ivory, underlined in the same colour. Its weight stays the same as the
  * others, so choosing one never changes the width of the row.
  *
  * The one just pressed shows as chosen the moment it is pressed, while its list is still on the way, and the

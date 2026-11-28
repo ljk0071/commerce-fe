@@ -36,7 +36,7 @@
 }
 
 /*
- * The current page is the only filled plate in the row, and the signature apricot carries it. The page just
+ * The current page is the only filled plate in the row, and the signature ivory carries it. The page just
  * pressed takes the plate at once, while it loads, and the old one lets go.
  */
 .page[aria-current="page"],

@@ -28,19 +28,19 @@
   --accent-light: #d6122a;
   --accent-dark: #ff7a85;
   /*
-   * The shop's signature: apricot, a warm peach that marks the wordmark, the chosen tab, sort and page, and
-   * the editorial banner's label. Apricot itself is too pale to read on white, so by day it is taken down to a
-   * deep apricot: 5.08:1 on white, 4.62:1 on the photo ground. At night it is the soft apricot itself, 10.59:1
-   * on the dark ground. It never shares an element with the discount red, and no decision button is painted in it.
+   * The shop's signature: ivory. It marks the chosen tab, sort and page and the editorial banner's label. Ivory
+   * itself is too pale to read on white, so by day it is taken down to the ivory's shadow, a warm sand:
+   * 5.17:1 on white, 4.7:1 on the photo ground. At night it is the ivory itself, 13.87:1 on the dark ground.
+   * It never shares an element with the discount red, and no decision button is painted in it.
    */
-  --brand-light: #a65a36;
-  --brand-dark: #f5b48a;
+  --brand-light: #7c6b4b;
+  --brand-dark: #e8dcc0;
   /*
-   * The wordmark's own, softer apricot. The name is large type (1.25rem to 1.5rem bold), so 3:1 is its floor:
-   * 3.51:1 on white by day, and a paler apricot at night, 12.23:1 on the dark ground.
+   * The wordmark's own, lighter ivory. The name is large type (1.25rem to 1.5rem bold), so 3:1 is its floor:
+   * 3.31:1 on white by day, and a near-white ivory at night, 16.06:1 on the dark ground.
    */
-  --wordmark-light: #c47548;
-  --wordmark-dark: #f8c6a4;
+  --wordmark-light: #9e8b67;
+  --wordmark-dark: #f4ecda;
   /*
    * The buttons of an action that cannot be undone, and nothing else: a deep crimson, darker and less hot than
    * the discount red, so the buttons read as "think first" rather than as an alarm. White type sits on it in
