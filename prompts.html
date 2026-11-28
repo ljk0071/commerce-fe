@@ -440,6 +440,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>로고로 "/"에 갈 때 목록 뼈대가 뜨던 것을 고쳤습니다. 이동할 주소의 쿼리까지 보고, 필터 없는 "/"이면 배너 모양 뼈대(<code>HomeSkeleton</code>)를 그립니다.</li><li>상세 뼈대가 실제보다 높았던 이유는 이동 경로 줄과 정가 줄이 빠져 있었기 때문입니다. 이제 뼈대는 실제 페이지의 CSS 모듈(<code>page.module.css</code>, <code>home.module.css</code>, <code>ProductCard</code>, <code>ListToolbar</code>, <code>AddToCartForm</code>)을 그대로 씁니다. 글자 줄은 그 줄의 글자 크기로 <code>1lh</code> 높이를 차지하고 가운데에 막대만 그립니다. 뼈대의 사진·브랜드·배너 사진 위치가 실제와 2px 안쪽인지 e2e로 잽니다.</li><li>수량 select를 44px 컨트롤 높이에서 36px로 줄이고, "수량" 라벨과 select 글자를 16px로 키워 한 줄로 읽히게 했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 197</li><li>단위 164</li><li>캡처 45장 갱신</li></ul>
     </article>
+    <article class="entry" id="p61">
+      <header><span class="no">#61</span><h3>작업 브랜치를 main에 합치기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>굿 이 작업 다 끝난거 같고. 이 브랜치를 이제 main에 합치자.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>main이 <code>design/storefront-b</code>의 조상이라(main 쪽에만 있는 커밋 0개, 브랜치 쪽 151개) 병합 커밋 없이 fast-forward로 합쳤습니다. 실행 중인 개발 서버가 옛 파일을 잠깐이라도 보지 않도록, 먼저 <code>git fetch . design/storefront-b:main</code>으로 main 참조만 앞으로 옮겼습니다. 그다음 같은 커밋이 된 main으로 체크아웃해서 작업 트리 파일이 바뀌지 않았습니다. 원격 저장소가 없어서 push는 하지 않았습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>fast-forward</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
