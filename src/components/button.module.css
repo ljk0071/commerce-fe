@@ -1,6 +1,7 @@
 /*
- * Two buttons only. The primary is a filled near-black plate and carries the page's one decision; the secondary
- * is white inside a hairline. Both are rectangles with a 2px corner.
+ * Two buttons, and one variant. The primary is a filled near-black plate and carries the page's one decision;
+ * the secondary is white inside a hairline. Both are rectangles with a 2px corner. The danger plate takes the
+ * primary's place only where the decision cannot be undone.
  */
 .button {
   display: inline-flex;
@@ -36,6 +37,21 @@
 .primary:hover {
   border-color: color-mix(in oklab, var(--fg) 82%, var(--bg));
   background: color-mix(in oklab, var(--fg) 82%, var(--bg));
+  color: var(--on-fg);
+}
+
+/* The confirm button of an action that cannot be undone, such as cancelling an order. */
+.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-fg);
+  font-weight: 700;
+}
+
+/* Toward the ink, which raises the contrast with the type on it in both themes. */
+.danger:hover {
+  border-color: color-mix(in oklab, var(--danger) 88%, var(--fg));
+  background: color-mix(in oklab, var(--danger) 88%, var(--fg));
   color: var(--on-fg);
 }
 

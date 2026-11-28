@@ -12,7 +12,7 @@ const IPHONE = {
 } as const;
 
 /**
- * Drags one finger from the left edge to the right and lets go. Playwright's touch screen only taps, so the
+ * Drags one finger sideways, from one x to another, and lets go. Playwright's touch screen only taps, so the
  * touches are dispatched in the page, one per frame, which is what the gesture reads.
  */
 async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: number; y?: number }) {
@@ -31,7 +31,8 @@ async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: 
       const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
 
       fire("touchstart", from);
-      for (let x = from + 20; x < to; x += 20) {
+      const step = to > from ? 20 : -20;
+      for (let x = from + step; step > 0 ? x < to : x > to; x += step) {
         await frame();
         fire("touchmove", x);
       }
@@ -61,21 +62,26 @@ test.describe("iOS swipe back", () => {
     await expect(page.locator("body > [aria-hidden]")).toBeHidden();
   });
 
-  test("iphone: 가로로 스크롤하는 큐레이션 줄에서는 제스처가 끼어들지 않는다", async ({ page }) => {
-    await page.goto("/");
-    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
-    // Back to the front page through a link, so the tab holds a page behind this one for the gesture to find.
+  test("iphone: 가로로 스크롤하는 큐레이션 줄의 사진 위에서도 끝에서 밀면 뒤로 가고, 왼쪽으로 밀면 줄이 넘어간다", async ({ page }) => {
+    await page.goto("/?sort=PRICE_ASC");
+    // To the front page through a link, so the tab holds a page behind it for the gesture to find.
     await page.getByRole("banner").getByRole("link", { name: "OFFHOUR 홈" }).click();
     await expect(page).toHaveURL(/\/$/);
 
     const row = page.getByRole("region", { name: "새로 들어온 상품" }).locator('ul[role="list"]');
     await row.scrollIntoViewIfNeeded();
     const box = await row.boundingBox();
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 3;
+    expect(await page.evaluate(({ y }) => document.elementFromPoint(20, y)?.closest("ul") !== null, { y })).toBe(true);
 
-    await swipeBack(page, { from: 20, to: 260, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
-
+    // To the left from the edge: the row moves on by hand, and the page stays.
+    await swipeBack(page, { from: 50, to: 10, y });
+    await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
     await expect(page).toHaveURL(/\/$/);
+
+    // To the right from the edge, over a photo in the row: back to the page before.
+    await swipeBack(page, { from: 10, to: 250, y });
+    await expect(page).toHaveURL(/sort=PRICE_ASC/);
     await expect(page.locator("body > [aria-hidden]")).toBeHidden();
   });
 

@@ -17,6 +17,11 @@
   }
 }
 
+/* The same, where the browser has no scroll-state query and HidingHeader reads the direction instead. */
+.hidden:not(:focus-within) {
+  translate: 0 -100%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .header {
     transition: translate 0.2s var(--ease-out);

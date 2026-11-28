@@ -54,16 +54,56 @@ function navigationCanGoBack(): boolean | null {
   return typeof index === "number" && index >= 0 ? index > 0 : null;
 }
 
-/** Leave the touch alone where dragging sideways is already someone's job: a text field, a row that scrolls sideways, an embedded frame. */
-function ownsHorizontalDrag(target: EventTarget | null) {
+/** Leave the touch alone where dragging is someone else's job: a text field, an embedded frame, an editable region. */
+function ownsTouch(target: EventTarget | null) {
+  return target instanceof Element && target.closest('input, textarea, select, iframe, [contenteditable="true"]') !== null;
+}
+
+/** The nearest box around the target that scrolls sideways: a shelf of products, the category menu, a gallery. */
+function sidewaysScroller(target: EventTarget | null): HTMLElement | null {
   for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
-    if (el.matches('input, textarea, select, iframe, [contenteditable="true"]')) return true;
-    if (el.scrollWidth > el.clientWidth + 1) {
+    if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
       const overflow = getComputedStyle(el).overflowX;
-      if (overflow === "auto" || overflow === "scroll") return true;
+      if (overflow === "auto" || overflow === "scroll") return el;
     }
   }
-  return false;
+  return null;
+}
+
+/** Where a row would come to rest, in scrollLeft, on each item that snaps to its start along the row. */
+function snapPoints(row: HTMLElement) {
+  const box = row.getBoundingClientRect();
+  const padding = Number.parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0;
+  const max = row.scrollWidth - row.clientWidth;
+  return Array.from(row.children)
+    // The value is "<block> <inline>", or one keyword for both; the row scrolls on the inline axis.
+    .filter((item) => getComputedStyle(item).scrollSnapAlign.endsWith("start"))
+    .map((item) => item.getBoundingClientRect().left - box.left - row.clientLeft + row.scrollLeft - padding)
+    .map((left) => Math.min(max, Math.max(0, left)));
+}
+
+/**
+ * Lets a row that the finger scrolled by hand come to rest the way the browser would have left it: carried on
+ * by the flick, then onto the nearest snap point. Snapping is off while the finger scrolls, or every step
+ * would jump to a snap point, and it comes back once the row has stopped on one.
+ */
+function settle(row: HTMLElement, speed: number) {
+  const max = row.scrollWidth - row.clientWidth;
+  const carried = Math.min(max, Math.max(0, row.scrollLeft + speed / (1 - GLIDE)));
+  const points = snapPoints(row);
+  const left = points.reduce((best, point) => (Math.abs(point - carried) < Math.abs(best - carried) ? point : best), points[0] ?? carried);
+  const restore = () => {
+    row.style.scrollSnapType = "";
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    row.scrollTo({ left, behavior: "instant" });
+    restore();
+    return;
+  }
+  row.scrollTo({ left, behavior: "smooth" });
+  row.addEventListener("scrollend", restore, { once: true });
+  // A row already resting where it lands sends no scrollend.
+  window.setTimeout(restore, 1000);
 }
 
 /**
@@ -170,11 +210,16 @@ export function enableSwipeBack({ back, force = false }: SwipeBackOptions) {
     back();
   };
 
-  /** watch: sideways or scroll is still open. drag: going back. scroll: scrolling a touch we took, by hand. */
-  let phase: "idle" | "watch" | "drag" | "scroll" = "idle";
+  /**
+   * watch: sideways or scroll is still open. drag: going back. scroll: scrolling the page under a touch we
+   * took, by hand. pan: scrolling the row under a touch we took sideways, by hand.
+   */
+  let phase: "idle" | "watch" | "drag" | "scroll" | "pan" = "idle";
   /** Whether this touch was taken the moment it landed, in which case its taps and scrolls are ours to deal with. */
   let captured = false;
   let target: EventTarget | null = null;
+  /** The row that scrolls sideways under the finger, if there is one. */
+  let row: HTMLElement | null = null;
   /** The id of the finger being followed. */
   let finger = -1;
   let lastY = 0;
@@ -213,10 +258,18 @@ export function enableSwipeBack({ back, force = false }: SwipeBackOptions) {
     }
     cancelAnimationFrame(gliding);
     if (!canGoBack()) return;
-    if (ownsHorizontalDrag(event.target)) return;
+    if (ownsTouch(event.target)) return;
+    // A touch that starts at the edge has to be blocked here, or Safari starts its own gesture on it. That
+    // holds over a photo in a row that scrolls sideways too: the edge belongs to going back, as it does in
+    // Safari, and the row is scrolled by hand when the finger goes left instead.
+    const edge = atEdge(touch);
+    const scroller = sidewaysScroller(event.target);
+    // Away from the edge, a row that can still scroll back toward its start keeps the touch, since a drag to
+    // the right there scrolls it. A row already at its start has nothing to do with that drag, so it goes back.
+    if (!edge && scroller && scroller.scrollLeft > 0) return;
     finger = touch.identifier;
-    // A touch that starts at the edge has to be blocked here, or Safari starts its own gesture on it.
-    captured = atEdge(touch);
+    captured = edge;
+    row = scroller;
     if (captured) event.preventDefault();
     target = event.target;
     lastY = touch.clientY;
@@ -241,9 +294,26 @@ export function enableSwipeBack({ back, force = false }: SwipeBackOptions) {
       last = { x, t: event.timeStamp };
       return;
     }
+    if (phase === "pan" && row) {
+      const dt = event.timeStamp - last.t;
+      if (dt > 0) glideSpeed = (last.x - x) / dt;
+      // Instant, so a row that scrolls smoothly for its buttons still keeps up with the finger.
+      row.scrollTo({ left: row.scrollLeft + last.x - x, behavior: "instant" });
+      last = { x, t: event.timeStamp };
+      return;
+    }
     if (phase === "watch") {
       const moved = { x: Math.abs(x - start.x), y: Math.abs(y - start.y) };
       if (moved.x < SLOP && moved.y < SLOP) return;
+      // Sideways to the left over a row, on a touch we took: the row would have scrolled, so it scrolls by hand.
+      if (captured && row && x < start.x && moved.x > moved.y * 1.2) {
+        phase = "pan";
+        glideSpeed = 0;
+        row.style.scrollSnapType = "none";
+        row.scrollTo({ left: row.scrollLeft + start.x - x, behavior: "instant" });
+        last = { x, t: event.timeStamp };
+        return;
+      }
       // Mostly vertical, or sideways the other way, is not a back gesture. A touch we took is scrolled by
       // hand from here on; one the browser still owns is handed back and left alone.
       if (moved.x <= moved.y * 1.2 || x <= start.x) {
@@ -278,6 +348,11 @@ export function enableSwipeBack({ back, force = false }: SwipeBackOptions) {
     if (mine(event)) return;
     const was = phase;
     phase = "idle";
+    if (was === "pan" && row) {
+      // A finger held still before lifting means no flick.
+      settle(row, event.timeStamp - last.t < 80 ? glideSpeed : 0);
+      return;
+    }
     if (was === "scroll") {
       // A finger held still before lifting means no glide.
       if (event.timeStamp - last.t < 80) glide(performance.now());
@@ -301,9 +376,10 @@ export function enableSwipeBack({ back, force = false }: SwipeBackOptions) {
 
   const onCancel = (event: TouchEvent) => {
     if (mine(event)) return;
-    const dragging = phase === "drag";
+    const was = phase;
     phase = "idle";
-    if (dragging) peel.leave(false);
+    if (was === "drag") peel.leave(false);
+    if (was === "pan" && row) settle(row, 0);
   };
 
   // A late answer loses the gesture to Safari, so this listens before anyone else: capture, or React and a

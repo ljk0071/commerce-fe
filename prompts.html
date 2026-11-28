@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>155</b><span>단위 테스트</span></li>
-    <li><b>157</b><span>E2E 테스트 (Playwright)</span></li>
+    <li><b>159</b><span>단위 테스트</span></li>
+    <li><b>158</b><span>E2E 테스트 (Playwright)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -255,6 +255,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>흠.. 너무 단촐한데 뭔가 좀 포인트가 있으면 좋겠네 디자인에. 그리고 모아상점말고 좀 트렌디하게 바꾸고, 그리고 fotu인가? 그 첫 로딩시 깜빡이는 이슈 있는데 수정좀 해줘.</p><p>아 그리고 cheotmadi-fe를 참고해서, 모바일에서 뒤로가기 제스쳐를 추가해줘</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>깜빡임의 원인을 찾았습니다. Pretendard를 유니코드 범위별 조각으로 받다 보니 CSS를 다 읽은 뒤에야 글꼴을 요청했고, 그래서 첫 화면이 시스템 글꼴로 그려진 뒤 바뀌었습니다. next/font/local로 세 굵기의 KS X 1001 서브셋을 <code>&lt;head&gt;</code>에서 미리 받게 바꿨습니다.</li><li>이름과 포인트는 취향의 문제라 후보를 드리고 골라 받았습니다. 사용자가 OFFHOUR, 시그니처 컬러, 홈 기획전 배너를 골랐습니다. 블루는 라이트 6.63:1, 다크 6.86:1이고 화면당 다섯 곳에만 씁니다. 결정 버튼은 검정 그대로입니다. 홈에는 실제 카탈로그 사진만 쓴 고정 배너와 "지금 할인 중", "새로 들어온 상품" 가로 스크롤 줄을 두었고, 데이터에 없는 사실은 문구에 넣지 않았습니다.</li><li>다른 프로젝트에 있던 iOS 뒤로가기 제스처를 Next 라우터에 맞게 옮겼습니다. 페이지를 복제하면 토스 결제 iframe까지 복제되므로 화면 복제 대신 가벼운 띠를 보여 줍니다. 돌아갈 화면이 있는지는 Navigation API로 판단하고, API가 없으면 대체 방식을 씁니다. 가로 스크롤 줄에서 제스처가 끼어들지 않는지는 e2e로 확인했습니다.</li><li>세 작업 모두 서브에이전트가 맡았습니다. 같은 파일과 e2e 포트를 쓰기 때문에 순서대로 돌렸고, 마친 뒤 검사와 캡처를 직접 다시 확인했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>단위 155</li><li>E2E 157</li><li>axe 0 · 20화면</li><li>TLC 2,556,256 상태</li><li>react-doctor 기존 경고 1개만</li></ul>
+    </article>
+    <article class="entry" id="p31">
+      <header><span class="no">#31</span><h3>결정 답변 반영: 사진 위 뒤로가기, Safari 헤더 접힘, 장미 빨강 취소 버튼</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>1. ㄱㅊ 2. ㄴ 3. 뒤로가진 않는데, 내 제스쳐만 사용되면 좋겠어. 그리고 이미지위에서는 이미지위에서도 동작하게 수정해줘 4. 아직은 여기서 작업해 5. 5-1 아직은 하지마. 5-2 맨위는 지금처럼 아래로 스크롤하면 접히게. 5-3 빨강인데 예쁘고 공격적이지않고 dangerous함이 덜한 빨강.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>사진 위에서 제스처가 안 되던 원인을 찾았습니다. 홈의 가로 스크롤 줄(상품 사진 카드)에 닿은 터치는 줄의 스크롤 몫으로 보고 손을 뗐고, 그 자리를 Safari 기본 제스처가 가져갔습니다. 이제 화면 끝에서 닿은 터치는 줄 위에서도 먼저 잡아 Safari 제스처를 막습니다. 오른쪽으로 밀면 뒤로 가고, 왼쪽으로 밀면 줄을 손으로 넘긴 뒤 가까운 스냅 지점에 멈춥니다. 끝이 아닌 곳에서는 줄이 맨 앞일 때만 오른쪽 끌기를 뒤로 가기로 받습니다.</li><li>아주 빠르게 밀 때 Safari가 먼저 제스처를 시작하는 경우는 페이지 쪽에서 완전히 막을 수 없습니다. 이전 조사에서 확인한 한계라 그대로 두었고, 그때는 우리 표시가 물러나 두 번 뒤로 가지 않습니다.</li><li>헤더 접힘은 scroll-state 컨테이너 쿼리로만 동작했는데, 이 쿼리를 Safari가 지원하지 않아 아이폰에서는 접히지 않았습니다. 쿼리가 없는 브라우저에서만 스크롤 방향을 읽는 작은 클라이언트 컴포넌트를 더했습니다.</li><li>주문 취소 확인 버튼은 할인율 빨강과 따로 둔 장미 빨강 토큰(<code>--danger</code>)으로 칠했습니다. 흰 글자 4.74:1이고, 다크 모드에서는 밝은 장미 면에 검은 글자 6.82:1입니다. 다크 캡처를 보고 처음 고른 색이 너무 연해서 한 단 진하게 바꿨습니다.</li><li>배송비 기준은 사용자 지시대로 손대지 않았고, 작업은 이 브랜치에 남겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 159</li><li>E2E 158</li><li>axe 0 · 20화면</li><li>react-doctor 기존 경고 1개만</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

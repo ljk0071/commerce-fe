@@ -226,24 +226,95 @@ test("a touch that starts in a text field is left alone", () => {
   expect(back).not.toHaveBeenCalled();
 });
 
-test("a touch that starts in a row that scrolls sideways, such as the category menu, is left alone", () => {
-  const back = setup();
-  const row = document.createElement("div");
+/**
+ * A row that scrolls sideways, such as a shelf of products, with a photo in it. There is no layout in this
+ * environment, so the row says how wide its content is, and scrollTo moves it at once.
+ */
+function sidewaysRow(scrollLeft = 0) {
+  const row = document.createElement("ul");
   row.style.overflowX = "auto";
-  // There is no layout in this environment, so the row says how wide its content is.
-  Object.defineProperty(row, "scrollWidth", { value: 600 });
+  Object.defineProperty(row, "scrollWidth", { value: 900 });
   Object.defineProperty(row, "clientWidth", { value: 300 });
-  const chip = document.createElement("a");
-  row.append(chip);
+  row.scrollLeft = scrollLeft;
+  const scrollTo = vi.fn(({ left }: ScrollToOptions) => {
+    row.scrollLeft = left ?? row.scrollLeft;
+  });
+  row.scrollTo = scrollTo as typeof row.scrollTo;
+  const photo = document.createElement("img");
+  row.append(photo);
   document.body.append(row);
+  return { row, photo, scrollTo };
+}
 
-  const { first, move } = drag({ x: 40, on: chip }, { x: 290 });
+test("away from the edge, a row that can scroll back toward its start keeps a drag to the right", () => {
+  const back = setup();
+  const { photo } = sidewaysRow(120);
+
+  const { first, move } = drag({ x: 100, on: photo }, { x: 290 });
 
   expect(first.defaultPrevented).toBe(false);
   expect(move.defaultPrevented).toBe(false);
   expect(back).not.toHaveBeenCalled();
 });
 
+test("away from the edge, a drag to the left over a row is left to the row", () => {
+  const back = setup();
+  const { photo } = sidewaysRow(0);
+
+  const { first, move } = drag({ x: 250, on: photo }, { x: 60 });
+
+  expect(first.defaultPrevented).toBe(false);
+  expect(move.defaultPrevented).toBe(false);
+  expect(back).not.toHaveBeenCalled();
+});
+
+test("a drag to the right over a photo in a row at its start goes back", () => {
+  const back = setup();
+  const { photo } = sidewaysRow(0);
+
+  drag({ x: 100, on: photo }, { x: 290 });
+
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+test("from the edge, a drag to the right over a row goes back even when the row has scrolled", () => {
+  const back = setup();
+  const { photo, row } = sidewaysRow(120);
+
+  const { first } = drag({ x: 20, on: photo }, { x: 250 });
+
+  expect(first.defaultPrevented).toBe(true);
+  expect(back).toHaveBeenCalledTimes(1);
+  expect(row.scrollLeft).toBe(120);
+});
+
+test("from the edge, a drag to the left over a row scrolls the row by hand and lets it rest on a snap point", () => {
+  const back = setup();
+  const { photo, row, scrollTo } = sidewaysRow(0);
+  // Three cards 150 wide that snap to their start.
+  row.replaceChildren(
+    ...[0, 150, 300].map((left) => {
+      const card = document.createElement("li");
+      card.style.scrollSnapAlign = "start";
+      card.getBoundingClientRect = () => ({ left: left - row.scrollLeft }) as DOMRect;
+      return card;
+    }),
+  );
+  row.firstElementChild?.append(photo);
+
+  const first = touch("touchstart", { x: 50, on: photo });
+  touch("touchmove", { x: 30, t: 500, on: photo });
+  touch("touchmove", { x: 10, t: 1000, on: photo });
+  expect(row.style.scrollSnapType).toBe("none");
+  expect(row.scrollLeft).toBe(40);
+  touch("touchend", { x: 10, t: 1000, on: photo });
+
+  expect(first.defaultPrevented).toBe(true);
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: "smooth" });
+  expect(back).not.toHaveBeenCalled();
+  row.dispatchEvent(new Event("scrollend"));
+  expect(row.style.scrollSnapType).toBe("");
+});
 test("with nothing behind this page, the gesture is left to Safari", () => {
   tab(1);
   const back = vi.fn();

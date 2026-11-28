@@ -4,6 +4,7 @@ import { listCategories } from "@/lib/api/catalog";
 import { getSessionToken } from "@/lib/session";
 import { HeaderCategories } from "./HeaderCategories";
 import { HeaderSearch } from "./HeaderSearch";
+import { HidingHeader } from "./HidingHeader";
 import { NavLink } from "./NavLink";
 import styles from "./SiteHeader.module.css";
 
@@ -14,7 +15,7 @@ export async function SiteHeader() {
     listCategories().catch(() => []),
   ]);
   return (
-    <header className={styles.header}>
+    <HidingHeader className={styles.header} hiddenClassName={styles.hidden}>
       <div className={styles.top}>
         <Link href="/" className={styles.wordmark}>
           <span translate="no">OFFHOUR</span>
@@ -44,6 +45,6 @@ export async function SiteHeader() {
         </nav>
       </div>
       <HeaderCategories categories={categories} />
-    </header>
+    </HidingHeader>
   );
 }
