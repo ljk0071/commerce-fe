@@ -229,6 +229,27 @@ p {
   margin-block: 0;
 }
 
+/*
+ * While the next page loads (the progress bar is up), the page being left steps back, so it reads as on its way
+ * out. Only its opacity changes, so nothing moves, and it stays clickable for a change of mind.
+ */
+main {
+  transition: opacity 0.2s ease-out;
+}
+
+html[data-navigating] main {
+  opacity: 0.55;
+}
+
+/* Moving to another page that draws its skeleton on the client: the skeleton stands in for the page being left. */
+html[data-route-skeleton] main {
+  opacity: 1;
+}
+
+html[data-route-skeleton] main > :not([data-route-skeleton]) {
+  display: none;
+}
+
 /* Block, so a product photo leaves no baseline gap under it in its tile. */
 img {
   display: block;

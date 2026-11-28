@@ -35,12 +35,23 @@
   border-color: var(--line);
 }
 
-/* The current page is the only filled plate in the row, and the signature apricot carries it. */
-.page[aria-current="page"] {
+/*
+ * The current page is the only filled plate in the row, and the signature apricot carries it. The page just
+ * pressed takes the plate at once, while it loads, and the old one lets go.
+ */
+.page[aria-current="page"],
+.page:has([data-link-pending]) {
   border-color: var(--brand);
   background: var(--brand);
   color: var(--on-fg);
   font-weight: 700;
+}
+
+.pagination ul:has([data-link-pending]) .page[aria-current="page"]:not(:has([data-link-pending])) {
+  border-color: transparent;
+  background: none;
+  color: var(--fg-muted);
+  font-weight: 400;
 }
 
 .gap {

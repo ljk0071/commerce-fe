@@ -1,0 +1,66 @@
+/*
+ * The progress bar: 3px of the signature apricot across the top edge, above the sticky header. It grows from
+ * the left on its transform only, so nothing on the page moves.
+ */
+.bar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 50;
+  block-size: 3px;
+  background: var(--brand);
+  transform-origin: left;
+  scale: 0 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Shown after 0.2s, then creeping: fast at first, slower and slower, never quite reaching the end. */
+.bar[data-phase="loading"] {
+  animation:
+    show 0.15s 0.2s forwards,
+    creep 12s 0.2s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+/* Landed: run to the end and fade. */
+.bar[data-phase="finishing"] {
+  scale: 1 1;
+  opacity: 0;
+  transition:
+    scale 0.2s ease-out,
+    opacity 0.2s 0.2s ease-out;
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes creep {
+  from {
+    scale: 0.08 1;
+  }
+
+  to {
+    scale: 0.92 1;
+  }
+}
+
+/* Without motion the bar does not travel: it is a still line across the top while the page loads. */
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-phase="loading"] {
+    scale: 1 1;
+    animation: show 0.15s 0.2s forwards;
+  }
+
+  .bar[data-phase="finishing"] {
+    transition: opacity 0.2s ease-out;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    background: Highlight;
+  }
+}

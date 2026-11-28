@@ -5,7 +5,7 @@ import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
-import { Spinner } from "@/components/Spinner";
+import { BusyLabel } from "@/components/BusyLabel";
 import { formatCount } from "@/lib/format";
 import { feedReducer, startFeed, type FeedPage, type FeedStatus } from "./feedReducer";
 import { forgetTraversal, readSnapshot, saveSnapshot } from "./feedSnapshot";
@@ -147,8 +147,9 @@ export function ResponsiveList<T extends Identified>({
             onBlur={() => (moreButtonFocused.current = false)}
             onClick={() => dispatch({ type: status === "error" ? "RETRY" : "LOAD_MORE" })}
           >
-            {status === "loading" ? <Spinner /> : null}
-            {MORE_BUTTON[status].label}
+            <BusyLabel busy={status === "loading"} busyLabel="불러오는 중">
+              {MORE_BUTTON[status].label}
+            </BusyLabel>
           </button>
         )}
       </div>

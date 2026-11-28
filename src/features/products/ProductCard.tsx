@@ -1,5 +1,4 @@
 import { IntentLink as Link } from "@/components/IntentLink";
-import { LinkPending } from "@/components/LinkPending";
 import { ProductImage } from "@/components/ProductImage";
 import type { ProductSummary } from "@/lib/api/types";
 import { Price } from "./Price";
@@ -34,7 +33,6 @@ export function ProductCard({ product, priority, sizes = GRID_SIZES }: ProductCa
       <h2 className={styles.title}>
         <Link href={`/products/${product.id}`} className={styles.link}>
           {product.name}
-          <LinkPending />
         </Link>
       </h2>
       <Price price={product.price} listPrice={product.listPrice} discountRate={product.discountRate} />

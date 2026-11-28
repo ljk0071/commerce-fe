@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import formStyles from "@/components/form/form.module.css";
 import { FormAlert } from "@/components/form/FormAlert";
 import { SubmitButton } from "@/components/form/SubmitButton";

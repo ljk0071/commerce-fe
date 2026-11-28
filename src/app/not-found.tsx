@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import buttonStyles from "@/components/button.module.css";
 import { PageHeading } from "@/components/PageHeading";
 import styles from "./status-page.module.css";

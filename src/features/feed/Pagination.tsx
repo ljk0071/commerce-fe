@@ -1,5 +1,4 @@
 import { IntentLink as Link } from "@/components/IntentLink";
-import { LinkPending } from "@/components/LinkPending";
 import { pageWindow } from "./pageWindow";
 import styles from "./Pagination.module.css";
 
@@ -18,7 +17,6 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
           <li>
             <Link href={hrefFor(page - 1)} rel="prev" className={styles.step}>
               이전<span className="visually-hidden"> 페이지</span>
-              <LinkPending />
             </Link>
           </li>
         ) : null}
@@ -32,7 +30,6 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
               <Link href={hrefFor(slot)} aria-current={slot === page ? "page" : undefined} className={styles.page}>
                 {slot}
                 <span className="visually-hidden">페이지</span>
-                <LinkPending />
               </Link>
             </li>
           ),
@@ -41,7 +38,6 @@ export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
           <li>
             <Link href={hrefFor(page + 1)} rel="next" className={styles.step}>
               다음<span className="visually-hidden"> 페이지</span>
-              <LinkPending />
             </Link>
           </li>
         ) : null}

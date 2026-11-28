@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
+import { NavigationProgress } from "@/components/NavigationProgress";
+import { RouteSkeleton } from "@/components/skeletons/RouteSkeleton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
@@ -33,8 +36,15 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         <a className="skip-link" href="#content">
           본문 바로가기
         </a>
+        {/* It reads the query to know when a search has landed; static pages such as 404 render it on the client. */}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <SiteHeader />
-        <main className={styles.main}>{children}</main>
+        <main className={styles.main}>
+          <RouteSkeleton />
+          {children}
+        </main>
         {modal}
         <footer className={styles.footer}>
           <p className={styles.motto}>{MOTTO}</p>

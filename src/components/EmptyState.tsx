@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import type { ReactNode } from "react";
 import buttonStyles from "./button.module.css";
 import styles from "./EmptyState.module.css";

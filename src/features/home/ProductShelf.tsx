@@ -1,3 +1,4 @@
+import { IntentLink as Link } from "@/components/IntentLink";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { HomeShelf } from "./curation";
 import { ShelfControls } from "./ShelfControls";
@@ -21,9 +22,9 @@ export function ProductShelf({ shelf }: { shelf: HomeShelf }) {
         </h2>
         <div className={styles.shelfActions}>
           {shelf.link ? (
-            <a href={shelf.link.href} className={styles.shelfLink}>
+            <Link href={shelf.link.href} className={styles.shelfLink}>
               {shelf.link.label}
-            </a>
+            </Link>
           ) : null}
           <ShelfControls trackId={trackId} title={shelf.title} />
         </div>

@@ -1,0 +1,160 @@
+/*
+ * Skeletons: the shape of the page that is coming, in the photo ground's grey, while it loads. A soft sheen
+ * passes over them; under reduced motion they stand still.
+ */
+.page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.bone {
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bone {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in oklab, var(--bg) 55%, transparent) 50%,
+        transparent 100%
+      )
+      var(--sunken);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: sheen 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes sheen {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Lines of type, by height. */
+.title {
+  block-size: 1.75rem;
+  inline-size: min(14rem, 60%);
+}
+
+.line {
+  block-size: 0.875rem;
+}
+
+.short {
+  inline-size: 40%;
+}
+
+.medium {
+  inline-size: 70%;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.toolbar > .line {
+  inline-size: 5rem;
+}
+
+/* A product card: the 4:5 photo, then brand, name and price. */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.photo {
+  aspect-ratio: 4 / 5;
+  margin-block-end: 0.375rem;
+}
+
+/* The product page: the square photo, then the buying column. From 48em they stand side by side. */
+.detail {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.square {
+  aspect-ratio: 1;
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.button {
+  block-size: var(--control-large);
+}
+
+@media (min-width: 48em) {
+  .detail {
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    column-gap: 3.5rem;
+  }
+
+  .square {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* A list of rows (cart lines, orders) and the summary box beside it from 60em. */
+.split {
+  display: grid;
+  gap: 2rem;
+}
+
+.rows {
+  display: grid;
+  border-block-start: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.875rem;
+  padding-block: 1.125rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rowText {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.thumb {
+  aspect-ratio: 4 / 5;
+}
+
+.box {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+@media (min-width: 60em) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    column-gap: 3rem;
+    align-items: start;
+  }
+}

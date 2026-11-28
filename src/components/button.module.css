@@ -4,6 +4,7 @@
  * action that cannot be undone, both on the button that opens its confirm and on the confirm itself.
  */
 .button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,6 +58,25 @@
 
 .block {
   inline-size: 100%;
+}
+
+/* BusyLabel: the label holds the button's size while a spinner covers it. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.label[data-busy] {
+  opacity: 0;
+}
+
+.busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 
 /* The page's one decision is taller than an ordinary control. */

@@ -1,10 +1,16 @@
 "use client";
 
 import { useLinkStatus } from "next/link";
-import styles from "./LinkPending.module.css";
+import { useEffect } from "react";
+import { linkNavigationStarted } from "./navigation-progress";
 
-/** A small spinner inside a Link while its navigation is pending. Screen readers hear the route announcer instead. */
-export function LinkPending() {
+/**
+ * Sits inside every IntentLink and takes no room. While its link's navigation is pending it marks itself
+ * with data-link-pending, so CSS can show the link as chosen at once (a category, a sort, a page number), and
+ * it tells the progress bar. Nothing is added beside the link's text, so nothing around it moves.
+ */
+export function LinkPending({ to }: { to: string | null }) {
   const { pending } = useLinkStatus();
-  return pending ? <span aria-hidden="true" className={styles.pending} /> : null;
+  useEffect(() => (pending ? linkNavigationStarted(to) : undefined), [pending, to]);
+  return <span hidden data-link-pending={pending ? "" : undefined} />;
 }

@@ -3,6 +3,7 @@
 import Form from "next/form";
 import { usePathname, useSearchParams } from "next/navigation";
 import buttonStyles from "./button.module.css";
+import { formNavigationStarted } from "./navigation-progress";
 import styles from "./SiteHeader.module.css";
 
 /**
@@ -18,7 +19,7 @@ export function HeaderSearch() {
 
   return (
     <search className={styles.search}>
-      <Form action="/" className={styles.searchForm}>
+      <Form action="/" className={styles.searchForm} onSubmit={formNavigationStarted}>
         <label htmlFor="product-search" className="visually-hidden">
           상품 검색
         </label>

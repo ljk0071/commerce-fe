@@ -1,5 +1,4 @@
 import { IntentLink as Link } from "@/components/IntentLink";
-import { LinkPending } from "@/components/LinkPending";
 import { formatCount } from "@/lib/format";
 import { productListHref, SORTS, type ProductFilter } from "./query";
 import styles from "./ListToolbar.module.css";
@@ -19,7 +18,6 @@ export function ListToolbar({ filter, total }: { filter: ProductFilter; total: n
                 aria-current={filter.sort === sort.value ? "page" : undefined}
               >
                 {sort.label}
-                <LinkPending />
               </Link>
             </li>
           ))}

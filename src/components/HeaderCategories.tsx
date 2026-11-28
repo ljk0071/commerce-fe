@@ -4,7 +4,6 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SORTS } from "@/features/products/query";
 import type { Category } from "@/lib/api/types";
-import { LinkPending } from "./LinkPending";
 import styles from "./SiteHeader.module.css";
 
 /**
@@ -33,7 +32,6 @@ export function HeaderCategories({ categories }: { categories: Category[] }) {
         <li>
           <Link href={hrefFor()} className={styles.category} aria-current={onList && !current ? "page" : undefined}>
             전체
-            <LinkPending />
           </Link>
         </li>
         {categories.map((category) => (
@@ -44,7 +42,6 @@ export function HeaderCategories({ categories }: { categories: Category[] }) {
               aria-current={current === category.slug ? "page" : undefined}
             >
               {category.name}
-              <LinkPending />
             </Link>
           </li>
         ))}

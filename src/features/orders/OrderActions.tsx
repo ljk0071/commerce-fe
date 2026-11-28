@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { useActionState, useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
-import { Spinner } from "@/components/Spinner";
+import { BusyLabel } from "@/components/BusyLabel";
 import type { OrderAction } from "@/lib/api/types";
 import { IDLE } from "@/lib/form-state";
 import { cancelAction } from "./actions";
@@ -91,8 +91,9 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
                   돌아가기
                 </button>
                 <button type="submit" className={`${buttonStyles.button} ${buttonStyles.danger}`}>
-                  {cancelling ? <Spinner label="취소하는 중" /> : null}
-                  주문 취소하기
+                  <BusyLabel busy={cancelling} busyLabel="취소하는 중">
+                    주문 취소하기
+                  </BusyLabel>
                 </button>
               </div>
             </form>

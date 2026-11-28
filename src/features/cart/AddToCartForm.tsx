@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/IntentLink";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
-import { Spinner } from "@/components/Spinner";
+import { BusyLabel } from "@/components/BusyLabel";
 import { showToast } from "@/components/toast/toast-store";
 import { IDLE, type FormState } from "@/lib/form-state";
 import { addToCart } from "./actions";
@@ -80,8 +80,9 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
           className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.block}`}
           aria-disabled={pending ? true : undefined}
         >
-          {pending ? <Spinner label="담는 중" /> : null}
-          장바구니 담기
+          <BusyLabel busy={pending} busyLabel="담는 중">
+            장바구니 담기
+          </BusyLabel>
         </button>
       </div>
     </form>

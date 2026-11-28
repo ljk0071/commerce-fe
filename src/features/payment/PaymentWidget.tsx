@@ -6,6 +6,7 @@ import { announce } from "@/components/announce";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import noticeStyles from "@/components/notice.module.css";
+import { BusyLabel } from "@/components/BusyLabel";
 import { Spinner } from "@/components/Spinner";
 import type { PaymentCheckout } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format";
@@ -176,8 +177,9 @@ export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout
         aria-describedby={hint ? "payment-button-hint" : undefined}
         onClick={pay}
       >
-        {phase === "requesting" ? <Spinner label="결제창을 여는 중" /> : null}
-        {formatPrice(checkout.amount)} 결제하기
+        <BusyLabel busy={phase === "requesting"} busyLabel="결제창을 여는 중">
+          {formatPrice(checkout.amount)} 결제하기
+        </BusyLabel>
       </button>
       {hint ? (
         <p id="payment-button-hint" className={styles.hint}>

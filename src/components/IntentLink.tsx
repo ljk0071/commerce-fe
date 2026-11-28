@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { LinkPending } from "./LinkPending";
 
 /**
  * How long the pointer has to rest on a link before its page is fetched. Long enough that sweeping the pointer
@@ -18,7 +19,13 @@ export const HOVER_DWELL_MS = 300;
  * loading boundary. The full prefetch on intent is what lets a click show the page with its data at once.
  * Next.js prefetches only in a production build (next build, next start); next dev fetches on click.
  */
-export function IntentLink({ onMouseEnter, onMouseLeave, onFocus, onTouchStart, prefetch, ...props }: ComponentProps<typeof Link>) {
+/** The path a Link's href points at, without its query: "/products/7" for "/products/7?from=list". */
+function pathOf(href: ComponentProps<typeof Link>["href"]): string | null {
+  const raw = typeof href === "string" ? href : (href.pathname ?? null);
+  return raw === null ? null : (raw.split(/[?#]/)[0] ?? null);
+}
+
+export function IntentLink({ onMouseEnter, onMouseLeave, onFocus, onTouchStart, prefetch, children, ...props }: ComponentProps<typeof Link>) {
   const [intent, setIntent] = useState(false);
   const dwell = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(dwell.current), []);
@@ -44,6 +51,9 @@ export function IntentLink({ onMouseEnter, onMouseLeave, onFocus, onTouchStart, 
         setIntent(true);
         onTouchStart?.(event);
       }}
-    />
+    >
+      {children}
+      <LinkPending to={pathOf(props.href)} />
+    </Link>
   );
 }

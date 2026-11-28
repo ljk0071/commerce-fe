@@ -27,7 +27,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["iPhone 13"] },
-      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts", "auth.spec.ts"],
+      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts", "auth.spec.ts", "navigation-feedback.spec.ts"],
     },
   ],
   webServer: [

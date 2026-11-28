@@ -1,10 +1,6 @@
-import { Spinner } from "@/components/Spinner";
-import styles from "../status-page.module.css";
+import { OrdersSkeleton } from "@/components/skeletons/Skeletons";
 
+/** The order list's shape while it loads. */
 export default function Loading() {
-  return (
-    <div className={styles.loading}>
-      <Spinner label="불러오는 중" />
-    </div>
-  );
+  return <OrdersSkeleton />;
 }

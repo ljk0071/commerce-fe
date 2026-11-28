@@ -1,3 +1,4 @@
+import { IntentLink as Link } from "@/components/IntentLink";
 import { PageHeading } from "@/components/PageHeading";
 import { ProductImage } from "@/components/ProductImage";
 import type { HomeBanner } from "./curation";
@@ -15,9 +16,9 @@ export function FeaturedBanner({ banner }: { banner: HomeBanner }) {
         <p className={styles.eyebrow}>{banner.eyebrow}</p>
         <PageHeading className={styles.headline}>{banner.headline}</PageHeading>
         <p className={styles.blurb}>{banner.blurb}</p>
-        <a href={banner.href} className={styles.cta}>
+        <Link href={banner.href} className={styles.cta}>
           {banner.cta}
-        </a>
+        </Link>
       </div>
       <div className={styles.photos}>
         <div className={`${styles.frame} ${styles.lead}`}>

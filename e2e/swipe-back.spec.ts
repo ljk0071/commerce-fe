@@ -59,7 +59,7 @@ test.describe("iOS swipe back", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(names.first()).toBeVisible();
     // The lifted edge shows only while a finger is on the glass.
-    await expect(page.locator("body > [aria-hidden]")).toBeHidden();
+    await expect(page.locator("body > [aria-hidden]:not([data-phase])")).toBeHidden();
   });
 
   test("iphone: 가로로 스크롤하는 큐레이션 줄의 사진 위에서도 끝에서 밀면 뒤로 가고, 왼쪽으로 밀면 줄이 넘어간다", async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe("iOS swipe back", () => {
     // To the right from the edge, over a photo in the row: back to the page before.
     await swipeBack(page, { from: 10, to: 250, y });
     await expect(page).toHaveURL(/sort=PRICE_ASC/);
-    await expect(page.locator("body > [aria-hidden]")).toBeHidden();
+    await expect(page.locator("body > [aria-hidden]:not([data-phase])")).toBeHidden();
   });
 
   test("iphone: 제스처가 켜진 화면에서도 하단 구매 바의 왼쪽 끝 탭이 눌린다", async ({ page, context, request }) => {

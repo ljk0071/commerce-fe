@@ -61,7 +61,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
     <li><b>161</b><span>단위 테스트</span></li>
-    <li><b>182</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>190</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -363,6 +363,18 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>아 왼쪽 정렬이 낫네. 왼쪽 정렬로 해줘. 그리고 카테고리 메뉴나 다른 페이지를 누를 때 기존 text옆에 로딩 스피너가 보이는데 이런방식이 아니라 좀 더 나은 ux를 제공하고싶어. 이건 간격이 바뀌어서 별로야. 어떤 좋은 방식이 있을지 조사해줘.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>"첫마디"와 캐치프레이즈를 같은 왼쪽 선에 맞췄습니다.</li><li>링크 옆 스피너가 글자 간격을 바꾸는 문제를 조사했습니다. Next.js 문서도 <code>useLinkStatus</code>의 인라인 표시는 레이아웃을 밀기 쉽다며 라우트 단위 <code>loading.js</code>와 prefetch를 먼저 권합니다. NN/g의 응답 시간 기준(0.1초, 1초, 10초)과 스켈레톤 화면 지침, 그리고 표시를 늦게 띄워 깜빡임을 막는 디자인 시스템 관행을 함께 비교했습니다. 상단 진행 막대, 탭 즉시 선택과 목록 흐리게 하기, 스켈레톤, 뷰 트랜지션의 네 방식을 정리해 사용자에게 고르도록 했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>조사만</li></ul>
+    </article>
+    <article class="entry" id="p49">
+      <header><span class="no">#49</span><h3>링크 옆 스피너 대신: 즉시 선택, 상단 진행 막대, 뼈대 화면</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>추천 조합으로 진행해줘. 낮은가격, 높은 가격도 지금 클릭해보니 이런식으로 동작하니깐 여기도 적용하고, 내가놓친 이런 부분 전체에 다 부탁해.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>링크 옆 스피너를 없앴습니다. 모든 내부 링크를 <code>IntentLink</code>로 바꾸고, 그 안의 <code>LinkPending</code>이 이동 중일 때 표시를 답니다. CSS <code>:has()</code>가 누른 카테고리, 정렬(낮은·높은 가격순), 페이지 번호, 헤더 메뉴를 그 순간 고른 것으로 칠합니다. 고른 것과 아닌 것의 글자 굵기를 같게 맞춰서 줄 폭이 바뀌지 않습니다.</li><li>0.2초가 지나도 페이지가 오지 않으면 화면 맨 위에 살구색 진행 막대가 차오르고, 떠나는 페이지는 흐려집니다. 검색 폼도 같은 막대를 씁니다. 동작 줄이기 설정에서는 막대가 움직이지 않습니다.</li><li>장바구니, 주문서, 주문 내역, 주문 상세의 로딩 스피너를 그 페이지 모양의 뼈대 화면으로 바꿨습니다. 상품 목록과 상세는 첫 화면의 큰 사진(LCP)을 늦추지 않으려고 <code>loading.tsx</code>를 두지 않습니다. 대신 다른 페이지에서 옮겨 올 때만 클라이언트가 뼈대를 그립니다.</li><li>놓친 곳도 찾아 고쳤습니다. 로그인, 장바구니 담기, 주문 취소, 결제, 더 보기 버튼의 스피너가 글자를 밀던 것을 크기가 그대로인 겹침 방식(<code>BusyLabel</code>)으로 바꿨습니다. 홈 배너와 큐레이션 줄의 "전체 보기"가 일반 <code>&lt;a&gt;</code>라 페이지 전체를 다시 불러오던 것도 앱 내부 링크로 바꿨습니다.</li><li>데이터 요청을 일부러 늦추는 e2e로 확인합니다. 누른 탭이 바로 골라지는지, 메뉴와 정렬 줄이 움직이지 않는지, 막대와 흐려짐이 나타났다 사라지는지, 상품에서 목록으로 갈 때 뼈대가 뜨는지를 봅니다. Chromium과 WebKit에서 모두 통과했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 190</li><li>단위 161</li><li>axe 0</li></ul>
+    </article>
+    <article class="entry" id="p50">
+      <header><span class="no">#50</span><h3>워드마크 이름은 크게, 캐치프레이즈는 작게</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>메인 로고에서 브랜드 부분은 좀 더 크기를 키우고, motto는 좀 더 작게해도 좋을것 같아.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"첫마디"를 데스크톱 1.125rem에서 1.5rem으로, 휴대폰 1rem에서 1.25rem으로 키웠습니다. 캐치프레이즈는 0.75rem에서 0.6875rem으로, 휴대폰은 0.6875rem에서 0.625rem으로 줄였습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>캡처 45장 갱신</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

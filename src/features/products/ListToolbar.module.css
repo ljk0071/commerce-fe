@@ -30,6 +30,7 @@
   min-block-size: var(--target-size);
   color: var(--fg-muted);
   font-size: var(--text-base);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -37,7 +38,15 @@
   color: var(--fg);
 }
 
-.sort[aria-current="page"] {
+/*
+ * The chosen sort is the signature apricot at the same weight as the others, so the row never changes width.
+ * The one just pressed shows as chosen at once, while the list is on the way, and the old one lets go.
+ */
+.sort[aria-current="page"],
+.sort:has([data-link-pending]) {
   color: var(--brand);
-  font-weight: 700;
+}
+
+.sorts:has([data-link-pending]) .sort[aria-current="page"]:not(:has([data-link-pending])) {
+  color: var(--fg-muted);
 }
