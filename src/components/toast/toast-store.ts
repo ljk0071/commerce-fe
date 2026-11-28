@@ -10,6 +10,10 @@ export interface Toast {
   returnFocusTo: Element | null;
   /** False once the timer ran out or the user closed it. The Toaster then plays the exit and calls removeToast. */
   open: boolean;
+  /** How long it stays, in ms, or null when it stays until closed. The progress bar runs this long. */
+  duration: number | null;
+  /** True while the timer is held (pointer, focus or a hidden page); the progress bar holds with it. */
+  paused: boolean;
 }
 
 /** What pauses a running timer: the pointer or focus is in the toast region, or the page is hidden. */
@@ -66,13 +70,23 @@ function stopTimer() {
 /** Shows one confirmation, replacing any older one. Success and info toasts close on a timer; errors stay. */
 export function showToast(message: string, options: { tone?: ToastTone; action?: Toast["action"] } = {}) {
   const { tone = "success", action } = options;
-  const toast: Toast = { id: nextId++, tone, message, action, returnFocusTo: document.activeElement, open: true };
+  const duration = toastDuration(tone, action ? `${message} ${action.label}` : message);
+  const hidden = document.visibilityState === "hidden";
+  const toast: Toast = {
+    id: nextId++,
+    tone,
+    message,
+    action,
+    returnFocusTo: document.activeElement,
+    open: true,
+    duration,
+    paused: duration !== null && hidden,
+  };
   stopTimer();
   toasts = [toast];
-  const duration = toastDuration(tone, action ? `${message} ${action.label}` : message);
   if (duration !== null) {
     timer = { toastId: toast.id, remaining: duration, startedAt: 0, handle: undefined, holds: new Set() };
-    if (document.visibilityState === "hidden") timer.holds.add("hidden");
+    if (hidden) timer.holds.add("hidden");
     else run(timer);
   }
   emit();
@@ -82,19 +96,28 @@ export function showToast(message: string, options: { tone?: ToastTone; action?:
   else announce(spoken);
 }
 
+function setPaused(id: number, paused: boolean) {
+  toasts = toasts.map((item) => (item.id === id ? { ...item, paused } : item));
+  emit();
+}
+
 /** Pauses the timer and keeps the time left. Holds stack: the timer runs again once every hold is released. */
 export function holdToasts(reason: ToastHold) {
   if (!timer || timer.holds.has(reason)) return;
   if (timer.holds.size === 0) {
     clearTimeout(timer.handle);
     timer.remaining -= Date.now() - timer.startedAt;
+    setPaused(timer.toastId, true);
   }
   timer.holds.add(reason);
 }
 
 export function releaseToasts(reason: ToastHold) {
   if (!timer || !timer.holds.delete(reason)) return;
-  if (timer.holds.size === 0) run(timer);
+  if (timer.holds.size === 0) {
+    run(timer);
+    setPaused(timer.toastId, false);
+  }
 }
 
 /** Starts the exit and stops the timer. Returns focus to the control that showed the toast when focus was inside it. */

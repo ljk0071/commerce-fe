@@ -1,13 +1,13 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useRouter } from "next/navigation";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
 import { BusyLabel } from "@/components/BusyLabel";
 import { showToast } from "@/components/toast/toast-store";
+import { InlineLoginDialog } from "@/features/auth/InlineLoginDialog";
 import { IDLE } from "@/lib/form-state";
 import { addToCart, type AddToCartState } from "./actions";
 import styles from "./AddToCartForm.module.css";
@@ -16,16 +16,19 @@ interface AddToCartFormProps {
   productId: number;
   maxQuantity: number;
   inCart: number;
+  /** Whether a session cookie came with the page. A login finishing on this page flips it, and the dialog closes. */
+  signedIn: boolean;
 }
 
-export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormProps) {
-  const router = useRouter();
-  // Logged out, the add waits on the server and the login dialog opens over this page (a client navigation to
-  // /login, which app/@modal intercepts); after login the shopper lands on the cart with the item in it.
+export function AddToCartForm({ productId, maxQuantity, inCart, signedIn }: AddToCartFormProps) {
+  // Logged out, the add waits on the server and the login dialog opens over this page. The login makes the add,
+  // comes back to this same page, and the same toast as a logged-in add confirms it (CartFlash).
+  const [loginOpen, setLoginOpen] = useState(false);
+  if (signedIn && loginOpen) setLoginOpen(false);
   const [state, formAction, pending] = useActionState(async (previous: AddToCartState, formData: FormData) => {
     const result = await addToCart(previous, formData);
     if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
-    if (result.status === "login") router.push(result.href);
+    if (result.status === "login") setLoginOpen(true);
     return result;
   }, IDLE);
   const quantityId = useId();
@@ -35,6 +38,7 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
   const failed = state.status === "error";
 
   return (
+    <>
     <form
       action={formAction}
       className={styles.form}
@@ -89,5 +93,8 @@ export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormP
         </button>
       </div>
     </form>
+    {/* Outside the form: the dialog holds the login form, and forms do not nest. */}
+    <InlineLoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} next={`/products/${productId}`} />
+    </>
   );
 }

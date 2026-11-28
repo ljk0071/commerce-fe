@@ -92,6 +92,34 @@ describe("showToast", () => {
   });
 });
 
+describe("the progress bar's state", () => {
+  it("carries the toast's duration, and none for a toast that stays", () => {
+    store.showToast(ADDED, { action: CART_LINK });
+    expect(store.currentToasts()[0]?.duration).toBe(store.toastDuration("success", `${ADDED} ${CART_LINK.label}`));
+    store.showToast("결제하지 못했습니다.", { tone: "error" });
+    expect(store.currentToasts()[0]?.duration).toBeNull();
+  });
+
+  it("is paused while any hold is on and runs again when the last one is released", () => {
+    store.showToast(ADDED);
+    const paused = () => store.currentToasts()[0]?.paused;
+    expect(paused()).toBe(false);
+    store.holdToasts("pointer");
+    store.holdToasts("focus");
+    expect(paused()).toBe(true);
+    store.releaseToasts("pointer");
+    expect(paused()).toBe(true);
+    store.releaseToasts("focus");
+    expect(paused()).toBe(false);
+  });
+
+  it("starts paused on a hidden page", () => {
+    page.visibilityState = "hidden";
+    store.showToast(ADDED);
+    expect(store.currentToasts()[0]?.paused).toBe(true);
+  });
+});
+
 describe("holdToasts and releaseToasts", () => {
   it.each(["pointer", "focus", "hidden"] as const)("pause on %s and resume with the time left", (reason) => {
     store.showToast(ADDED);

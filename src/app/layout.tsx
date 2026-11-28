@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
@@ -8,6 +9,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
 import { MOTTO, SHOP_NAME } from "@/lib/brand";
+import { CartFlash } from "@/features/cart/CartFlash";
+import { CART_FLASH_COOKIE } from "@/lib/pending-add";
 import { pretendard, wordmarkSerif } from "./fonts";
 import "./globals.css";
 import styles from "./layout.module.css";
@@ -29,7 +32,8 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children, modal }: LayoutProps<"/">) {
+export default async function RootLayout({ children, modal }: LayoutProps<"/">) {
+  const cartFlash = (await cookies()).get(CART_FLASH_COOKIE)?.value;
   return (
     <html lang="ko" className={`${pretendard.variable} ${wordmarkSerif.variable}`}>
       <body>
@@ -55,6 +59,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         </footer>
         <LiveRegion />
         <Toaster />
+        <CartFlash flash={cartFlash} />
         <SwipeBack />
       </body>
     </html>

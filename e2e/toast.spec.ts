@@ -66,7 +66,11 @@ test.describe("desktop pause", () => {
     await page.getByRole("button", { name: "장바구니 담기" }).click();
     await expect(toast(page)).toBeVisible();
 
+    const progress = toast(page).locator("[aria-hidden]").last();
+    await expect(progress).toHaveCSS("animation-play-state", "running");
     await toast(page).hover();
+    // The time-left bar along the bottom edge holds while the toast is held.
+    await expect(progress).toHaveCSS("animation-play-state", "paused");
     await page.clock.fastForward(WELL_PAST_ANY_TOAST);
     await expect(toast(page)).toBeVisible();
 

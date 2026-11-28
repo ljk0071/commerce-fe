@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { createUser, findProduct, getCartViaApi } from "./support";
 
-test("auth: logged out, 장바구니 담기 opens the login dialog; logging in puts the item in the cart and back returns to the product", async ({ page, request }) => {
+test("auth: logged out, 장바구니 담기 opens the login dialog; logging in adds the item and confirms it on the product page, as a logged-in add does", async ({ page, request }) => {
   const user = await createUser(request);
   const product = await findProduct(request, (item) => item.stockQuantity >= 10 && item.maxPerOrder >= 2);
+  await page.goto("/");
   await page.goto(`/products/${product.id}`);
   await page.getByLabel("수량").selectOption("2");
 
@@ -12,20 +13,22 @@ test("auth: logged out, 장바구니 담기 opens the login dialog; logging in p
   const dialog = page.getByRole("dialog", { name: "로그인" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("장바구니에 담으려면 로그인해 주세요.");
-  await expect(page).toHaveURL(`/login?next=%2Fproducts%2F${product.id}`);
+  // The dialog opens over the page without a new URL or history entry.
+  await expect(page).toHaveURL(`/products/${product.id}`);
   await dialog.getByLabel("이메일").fill(user.email);
   await dialog.locator('input[autocomplete="current-password"]').fill(user.password);
   await dialog.getByRole("button", { name: "로그인", exact: true }).click();
 
-  await expect(page).toHaveURL("/cart");
-  await expect(page.getByRole("main").locator("li").filter({ hasText: product.name })).toBeVisible();
+  await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 2개를 담았습니다.");
+  await expect(page).toHaveURL(`/products/${product.id}`);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
   const cart = await getCartViaApi(request, user);
   expect(cart.items.map((item) => [item.productId, item.quantity])).toEqual([[product.id, 2]]);
 
-  // The login does not stay in the history: back is the product.
+  // Nothing of the login is left in the history: back is the page before the product.
   await page.goBack();
-  await expect(page).toHaveURL(`/products/${product.id}`);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/");
 });
 
 test("auth: an add left behind by closing the login dialog does not happen on a later login", async ({ page, request }) => {

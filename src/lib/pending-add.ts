@@ -6,9 +6,13 @@ import { ApiError } from "@/lib/api/errors";
 /**
  * A cart add that waits for login. A logged-out shopper who presses 장바구니 담기 is asked to log in first; the
  * product and quantity wait here, in a short-lived httpOnly cookie set by that POST, so the add can happen the
- * moment any login finishes (password, sign-up or a social provider) and the shopper lands on the cart.
+ * moment any login finishes (password, sign-up or a social provider). The shopper stays on the product, as after
+ * a logged-in add, and the toast confirms it: a one-shot cookie (CART_FLASH_COOKIE) carries the confirmation to
+ * the next render, where CartFlash shows it and clears it.
  */
 const COOKIE = "pending_add";
+/** Read by the browser (CartFlash) and the layout, so it is not httpOnly. It holds only "<time>:<quantity>". */
+export const CART_FLASH_COOKIE = "cart_added";
 /** Long enough to type a password or go through a provider, short enough not to surprise a later login. */
 const MAX_AGE_SECONDS = 10 * 60;
 
@@ -44,8 +48,9 @@ function parse(raw: string | undefined): PendingAdd | null {
 
 /**
  * Called right after a login, with where the login was going. If an add was waiting for this login, it is made
- * and the shopper goes to the cart; if the add fails (sold out since, say), they go back to the product. Any
- * waiting add is cleared either way, so an abandoned one never fires on a later login.
+ * and a confirmation is left for the next page; the login still goes where it was going, which for an add is
+ * the product it was pressed on. Any waiting add is cleared either way, so an abandoned one never fires on a
+ * later login. A failed add (sold out since, say) leaves no confirmation, and the form shows the stock again.
  */
 export async function completePendingAdd(token: string, next: string): Promise<string> {
   const jar = await cookies();
@@ -54,9 +59,9 @@ export async function completePendingAdd(token: string, next: string): Promise<s
   if (!pending || pending.from !== next.split(/[?#]/)[0]) return next;
   try {
     await setCartItem(token, pending.productId, pending.quantity);
-    return "/cart";
+    jar.set(CART_FLASH_COOKIE, `${Date.now()}:${pending.quantity}`, { sameSite: "lax", path: "/", maxAge: 60 });
   } catch (error) {
-    if (error instanceof ApiError) return next;
-    throw error;
+    if (!(error instanceof ApiError)) throw error;
   }
+  return next;
 }

@@ -77,6 +77,15 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button type="button" className={styles.close} popoverTarget={id} popoverTargetAction="hide">
         닫기
       </button>
+      {/* The time left, as a line along the bottom edge that runs out with the timer and stops when it stops. */}
+      {toast.duration !== null ? (
+        <span
+          aria-hidden="true"
+          className={styles.progress}
+          data-paused={toast.paused || undefined}
+          style={{ animationDuration: `${toast.duration}ms` }}
+        />
+      ) : null}
     </div>
   );
 }

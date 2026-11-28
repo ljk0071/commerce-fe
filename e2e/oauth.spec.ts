@@ -43,7 +43,7 @@ test.describe("through the mock consent page", () => {
     await signedIn(page);
   });
 
-  test("oauth: a cart add pressed while logged out is made after a social login, which lands on the cart", async ({ page, request }) => {
+  test("oauth: a cart add pressed while logged out is made after a social login, back on the product with the toast", async ({ page, request }) => {
     const product = await (await request.get(`${API_BASE_URL}/api/v1/products?size=1`)).json();
     const item = product.content[0];
     await page.goto(`/products/${item.id}`);
@@ -52,8 +52,9 @@ test.describe("through the mock consent page", () => {
 
     await page.getByRole("button", { name: "허용" }).click();
 
-    await expect(page).toHaveURL("/cart");
-    await expect(page.getByRole("main").locator("li").filter({ hasText: item.name })).toBeVisible();
+    await expect(page).toHaveURL(`/products/${item.id}`);
+    await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+    await signedIn(page);
   });
 
   test("oauth: the signup page starts the same flow and returns to next", async ({ page }) => {

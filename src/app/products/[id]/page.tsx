@@ -33,7 +33,10 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
 export default async function ProductPage({ params }: PageProps<"/products/[id]">) {
   const product = await findProduct(params);
   if (!product) notFound();
-  const inCart = await quantityInCart(product.id);
+  const [inCart, signedIn] = await Promise.all([
+    quantityInCart(product.id),
+    getSessionToken().then(Boolean),
+  ]);
   const [mainImage, ...moreImages] = product.images;
   const orderable = Math.min(product.maxPerOrder, product.stockQuantity);
 
@@ -87,7 +90,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
             ) : null}
           </dl>
           {orderable > 0 ? (
-            <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} />
+            <AddToCartForm productId={product.id} maxQuantity={orderable} inCart={inCart} signedIn={signedIn} />
           ) : (
             <p className={notice.notice}>품절되어 지금은 담을 수 없습니다.</p>
           )}

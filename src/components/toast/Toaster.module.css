@@ -12,6 +12,7 @@
  * fixed buying bar, so the toast clears it instead of landing on top.
  */
 .toast {
+  overflow: hidden;
   position: fixed;
   inset: auto 0 calc(max(1rem, env(safe-area-inset-bottom, 0px)) + var(--bottom-bar, 0rem)) 0;
   margin-inline: auto;
@@ -73,6 +74,41 @@
 
 .close:hover {
   background: color-mix(in oklab, var(--on-fg) 16%, transparent);
+}
+
+/*
+ * The time left: a line along the bottom edge that shrinks to the left over the toast's duration and holds
+ * while the pointer or focus is on the toast. It runs on its transform only.
+ */
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 3px;
+  background: color-mix(in oklab, var(--on-fg) 70%, transparent);
+  transform-origin: left;
+  animation-name: run-out;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.progress[data-paused] {
+  animation-play-state: paused;
+}
+
+@keyframes run-out {
+  from {
+    scale: 1 1;
+  }
+
+  to {
+    scale: 0 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .progress {
+    background: CanvasText;
+  }
 }
 
 .toast :focus-visible {
