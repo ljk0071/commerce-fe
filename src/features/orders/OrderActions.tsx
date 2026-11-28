@@ -58,7 +58,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
         <>
           <button
             type="button"
-            className={`${buttonStyles.button} ${buttonStyles.dangerOutline} ${buttonStyles.block}`}
+            className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.block}`}
             onClick={() => dialogRef.current?.showModal()}
           >
             주문 취소

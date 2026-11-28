@@ -36,9 +36,8 @@
   --brand-dark: #8294ff;
   /*
    * The buttons of an action that cannot be undone, and nothing else: a deep rose red, less hot than the
-   * discount red, so the buttons read as "think first" rather than as an alarm. The confirm plate carries
-   * paper type at 5.95:1 by day and ink type at 5.6:1 by night; as the type and the line of the outlined
-   * button that opens the confirm, it is 5.95:1 on white and 5.16:1 on the dark surface.
+   * discount red, so the buttons read as "think first" rather than as an alarm. The plate carries paper type
+   * at 5.95:1 by day and ink type at 5.6:1 by night, and stands 3:1 or more off the page in both.
    */
   --danger-light: #b33645;
   --danger-dark: #e06470;
