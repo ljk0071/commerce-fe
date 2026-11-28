@@ -1,7 +1,7 @@
 /**
  * Whether the shop is between two pages: a link was followed and the next page has not arrived yet. Links
  * report it through LinkPending; a GET form (the search) reports it from its submit until the URL changes.
- * The progress bar and the dimmed page read it from here.
+ * The dimmed page (NavigationProgress) and the page skeleton (RouteSkeleton) read it from here.
  */
 type Listener = () => void;
 

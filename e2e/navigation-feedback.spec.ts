@@ -21,7 +21,7 @@ const boxes = (page: Page, selector: string) =>
 test.describe("desktop", () => {
   test.use(DESKTOP);
 
-  test("nav: a category shows as chosen the moment it is pressed, nothing in the menu moves, and the list dims under a progress bar", async ({ page }) => {
+  test("nav: a category shows as chosen the moment it is pressed, nothing in the menu moves, and the list dims", async ({ page }) => {
     await page.goto("/");
     const menu = page.getByRole("navigation", { name: "카테고리" });
     const outer = menu.getByRole("link", { name: "아우터" });
@@ -37,12 +37,10 @@ test.describe("desktop", () => {
     expect(await all.evaluate((element) => getComputedStyle(element).color)).not.toBe(brand);
     expect(await boxes(page, 'nav[aria-label="카테고리"] a')).toEqual(before);
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(1);
-    await expect(page.locator('[data-phase="loading"]')).toHaveCSS("opacity", "1");
 
     await expect(page).toHaveURL(/category=outer/);
     await expect(outer).toHaveAttribute("aria-current", "page");
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBe(1);
-    await expect(page.locator('[data-phase="loading"]')).toHaveCount(0);
   });
 
   test("nav: a sort shows as chosen the moment it is pressed without the sort row changing width", async ({ page }) => {

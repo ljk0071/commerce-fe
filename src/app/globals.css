@@ -36,11 +36,11 @@
   --brand-light: #7c6b4b;
   --brand-dark: #e8dcc0;
   /*
-   * The wordmark's own, lighter ivory. The name is large type (1.25rem to 1.5rem bold), so 3:1 is its floor:
-   * 3.31:1 on white by day, and a near-white ivory at night, 16.06:1 on the dark ground.
+   * The wordmark's own, lighter ivory with a blush of pink in it. The name is large type (1.25rem to 1.5rem
+   * bold), so 3:1 is its floor: 3.28:1 on white by day, and a rosy ivory at night, 15.77:1 on the dark ground.
    */
-  --wordmark-light: #9e8b67;
-  --wordmark-dark: #f4ecda;
+  --wordmark-light: #a5887a;
+  --wordmark-dark: #f6e8e0;
   /*
    * The buttons of an action that cannot be undone, and nothing else: a deep crimson, darker and less hot than
    * the discount red, so the buttons read as "think first" rather than as an alarm. White type sits on it in
@@ -238,8 +238,9 @@ p {
 }
 
 /*
- * While the next page loads (the progress bar is up), the page being left steps back, so it reads as on its way
- * out. Only its opacity changes, so nothing moves, and it stays clickable for a change of mind.
+ * While the next page loads, the page being left steps back, so it reads as on its way out. It waits 0.15s, so a
+ * page that comes at once does not flicker. Only its opacity changes, so nothing moves, and it stays clickable
+ * for a change of mind.
  */
 main {
   transition: opacity 0.2s ease-out;
@@ -247,6 +248,7 @@ main {
 
 html[data-navigating] main {
   opacity: 0.55;
+  transition-delay: 0.15s;
 }
 
 /* Moving to another page that draws its skeleton on the client: the skeleton stands in for the page being left. */

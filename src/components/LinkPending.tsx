@@ -7,7 +7,7 @@ import { linkNavigationStarted } from "./navigation-progress";
 /**
  * Sits inside every IntentLink and takes no room. While its link's navigation is pending it marks itself
  * with data-link-pending, so CSS can show the link as chosen at once (a category, a sort, a page number), and
- * it tells the progress bar. Nothing is added beside the link's text, so nothing around it moves.
+ * it tells the page to dim (navigation-progress). Nothing is added beside the link's text, so nothing around it moves.
  */
 export function LinkPending({ to }: { to: string | null }) {
   const { pending } = useLinkStatus();

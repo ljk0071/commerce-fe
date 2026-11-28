@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { isNavigating, navigationTarget, subscribeNavigation } from "../navigation-progress";
 import { ListSkeleton, ProductSkeleton } from "./Skeletons";
 
-/** The same wait as the progress bar, so a page that comes at once shows neither. */
+/** A page that comes within this long shows no skeleton, so a fast move does not flash one. */
 const DELAY_MS = 200;
 
 /** The skeleton for a path, for the pages that have no loading.tsx of their own. */

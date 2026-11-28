@@ -418,6 +418,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>워드마크, 고른 카테고리·정렬·페이지 번호, "기획전" 눈썹 글자, 상단 진행 막대를 모두 아이보리 계열로 바꿨습니다. 다크 모드는 아이보리 그대로(<code>#e8dcc0</code>, 워드마크 <code>#f4ecda</code>)를 씁니다. 흰 바탕에서는 아이보리 글자가 읽히지 않습니다. 그래서 라이트 모드는 아이보리의 그늘색인 따뜻한 모래색(<code>#7c6b4b</code>, 5.17:1)을 쓰고, 큰 글자인 워드마크만 더 밝은 <code>#9e8b67</code>(3.31:1)로 했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>axe 0</li><li>캡처 45장 갱신</li></ul>
     </article>
+    <article class="entry" id="p58">
+      <header><span class="no">#58</span><h3>화면 전환 진행 막대 빼기, 워드마크에 분홍빛</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>화면 전환할때 상단 프로그레스바는 빼자. 그리고... 좀더 로고 색상 지금거에서 살짝 분홍 빛이 추가되면 좋겠어.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>상단 진행 막대를 없앴습니다. <code>NavigationProgress</code>는 이제 아무것도 그리지 않고, 떠나는 페이지를 흐리게 하는 표시(<code>html[data-navigating]</code>)만 답니다. 흐려짐은 0.15초 뒤에 시작해서 바로 오는 페이지에서는 깜빡이지 않습니다. 누른 탭 즉시 선택과 뼈대 화면은 그대로입니다.</li><li>워드마크 색에 분홍빛을 살짝 더했습니다. 라이트 모드는 <code>#a5887a</code>(흰 바탕 3.28:1, 큰 글자 기준 3:1 이상), 다크 모드는 <code>#f6e8e0</code>(15.77:1)입니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 193</li><li>단위 164</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
