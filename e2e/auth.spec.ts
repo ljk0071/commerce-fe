@@ -1,20 +1,50 @@
 import { expect, test } from "@playwright/test";
-import { createUser, findProduct } from "./support";
+import { createUser, findProduct, getCartViaApi } from "./support";
 
-test("auth: logged-out add to cart goes to login and comes back to the product", async ({ page, request }) => {
+test("auth: logged out, 장바구니 담기 opens the login dialog; logging in puts the item in the cart and back returns to the product", async ({ page, request }) => {
+  const user = await createUser(request);
+  const product = await findProduct(request, (item) => item.stockQuantity >= 10 && item.maxPerOrder >= 2);
+  await page.goto(`/products/${product.id}`);
+  await page.getByLabel("수량").selectOption("2");
+
+  await page.getByRole("button", { name: "장바구니 담기" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("장바구니에 담으려면 로그인해 주세요.");
+  await expect(page).toHaveURL(`/login?next=%2Fproducts%2F${product.id}`);
+  await dialog.getByLabel("이메일").fill(user.email);
+  await dialog.locator('input[autocomplete="current-password"]').fill(user.password);
+  await dialog.getByRole("button", { name: "로그인", exact: true }).click();
+
+  await expect(page).toHaveURL("/cart");
+  await expect(page.getByRole("main").locator("li").filter({ hasText: product.name })).toBeVisible();
+  const cart = await getCartViaApi(request, user);
+  expect(cart.items.map((item) => [item.productId, item.quantity])).toEqual([[product.id, 2]]);
+
+  // The login does not stay in the history: back is the product.
+  await page.goBack();
+  await expect(page).toHaveURL(`/products/${product.id}`);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("auth: an add left behind by closing the login dialog does not happen on a later login", async ({ page, request }) => {
   const user = await createUser(request);
   const product = await findProduct(request, (item) => item.stockQuantity >= 10);
   await page.goto(`/products/${product.id}`);
-
   await page.getByRole("button", { name: "장바구니 담기" }).click();
-  await expect(page).toHaveURL(`/login?next=%2Fproducts%2F${product.id}`);
-  await page.getByLabel("이메일").fill(user.email);
-  await page.locator('input[autocomplete="current-password"]').fill(user.password);
-  await page.getByRole("button", { name: "로그인", exact: true }).click();
-
+  await expect(page.getByRole("dialog", { name: "로그인" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(`/products/${product.id}`);
-  await page.getByRole("button", { name: "장바구니 담기" }).click();
-  await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+
+  await page.getByRole("banner").getByRole("link", { name: "장바구니" }).click();
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await dialog.getByLabel("이메일").fill(user.email);
+  await dialog.locator('input[autocomplete="current-password"]').fill(user.password);
+  await dialog.getByRole("button", { name: "로그인", exact: true }).click();
+
+  await expect(page).toHaveURL("/cart");
+  await expect(page.getByText("장바구니가 비어 있습니다.")).toBeVisible();
 });
 
 test("auth: logged out, 장바구니 in the header opens the login dialog over the page and goes on to the cart", async ({ page, request }) => {

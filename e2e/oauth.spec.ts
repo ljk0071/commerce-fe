@@ -43,6 +43,19 @@ test.describe("through the mock consent page", () => {
     await signedIn(page);
   });
 
+  test("oauth: a cart add pressed while logged out is made after a social login, which lands on the cart", async ({ page, request }) => {
+    const product = await (await request.get(`${API_BASE_URL}/api/v1/products?size=1`)).json();
+    const item = product.content[0];
+    await page.goto(`/products/${item.id}`);
+    await page.getByRole("button", { name: "장바구니 담기" }).click();
+    await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "Google로 로그인" }).click();
+
+    await page.getByRole("button", { name: "허용" }).click();
+
+    await expect(page).toHaveURL("/cart");
+    await expect(page.getByRole("main").locator("li").filter({ hasText: item.name })).toBeVisible();
+  });
+
   test("oauth: the signup page starts the same flow and returns to next", async ({ page }) => {
     await page.goto("/signup?next=%2Fcart");
     await page.getByRole("link", { name: "네이버로 시작하기" }).click();

@@ -61,7 +61,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
     <li><b>161</b><span>단위 테스트</span></li>
-    <li><b>190</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>193</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -381,6 +381,18 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>전체적으로 font를 좀 예쁜걸로 바꾸고 싶은데 후보군과 링크를 좀 줘봐.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>웹에 자체 호스팅할 수 있는 무료 한글 글꼴을 본문용 산세리프와 제목용 명조로 나눠 정리했습니다. 각 링크는 실제로 열리는지 확인했습니다. 패션 편집숍 느낌을 내려면 본문은 산세리프로 두고 큰 제목에만 명조를 섞는 조합을 권했고, 고르는 것은 사용자에게 맡겼습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>링크 확인</li></ul>
+    </article>
+    <article class="entry" id="p52">
+      <header><span class="no">#52</span><h3>로그아웃 상태의 장바구니 담기: 로그인 창, 로그인 후 담고 장바구니로</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>로그아웃 상태에서 장바구니에 담을 때는 로그인창이 dialog로 안뜨고, 로그인을 해도 장바구니에 아이템이 담기지 않고, 그냥 상품페이지로 돌아가는데, 로그인을 하면 장바구니에 담고 장바구니로 가게해줘. 이 상태에서 뒤로갈때는 로그인 페이지말고 제품페이지로 가게.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>서버 액션이 로그인 페이지로 바로 redirect하던 것을 바꿨습니다. 이제 담을 상품과 수량을 10분짜리 httpOnly 쿠키에 맡기고, 폼이 클라이언트에서 <code>/login</code>으로 이동합니다. 그래서 가로채기 라우트가 로그인 창을 상품 페이지 위에 띄웁니다.</li><li>비밀번호 로그인, 회원가입, 소셜 로그인 콜백이 모두 세션을 만든 직후 맡겨 둔 담기를 처리하고 <code>/cart</code>로 갑니다. 담기는 POST로 사용자가 직접 맡긴 것만 처리합니다. 링크 하나로 남의 장바구니에 담기는 일은 생기지 않습니다. 로그인이 원래 가려던 상품 페이지와 맡긴 상품이 같을 때만 담고, 창을 닫고 나중에 다른 경로로 로그인하면 버립니다.</li><li>로그인 뒤 redirect를 <code>replace</code>로 바꿔 로그인 기록이 history에 남지 않게 했습니다. 장바구니에서 뒤로 가면 상품 페이지입니다.</li><li>로그인 후 장바구니에 선택한 수량이 담기는지, 뒤로 가면 상품 페이지인지, 닫은 담기가 나중에 실행되지 않는지, 소셜 로그인 경로에서도 담기는지를 e2e로 확인합니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 193</li><li>Chromium + WebKit</li></ul>
+    </article>
+    <article class="entry" id="p53">
+      <header><span class="no">#53</span><h3>글꼴 조건: 쓰는 글자만 받기(unicode-range 분할)</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 그리고 font는 그 fontsource에서처럼 쓰는 글자들만 다운받을 수 있는 기능이 지원되어야 해</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>후보마다 배포 CSS를 받아 <code>unicode-range</code> 조각 수를 셌습니다. Pretendard, Wanted Sans, 함렛, 고운바탕, Noto Serif KR, IBM Plex Sans KR은 조각으로 나뉘어 있습니다. SUIT, Spoqa Han Sans Neo, 마루 부리 패키지는 굵기별 통파일이라 그대로는 조건에 맞지 않습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>CSS 직접 확인</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

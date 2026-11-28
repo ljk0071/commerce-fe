@@ -1,14 +1,15 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/IntentLink";
+import { useRouter } from "next/navigation";
 import { useActionState, useId } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
 import { BusyLabel } from "@/components/BusyLabel";
 import { showToast } from "@/components/toast/toast-store";
-import { IDLE, type FormState } from "@/lib/form-state";
-import { addToCart } from "./actions";
+import { IDLE } from "@/lib/form-state";
+import { addToCart, type AddToCartState } from "./actions";
 import styles from "./AddToCartForm.module.css";
 
 interface AddToCartFormProps {
@@ -17,14 +18,16 @@ interface AddToCartFormProps {
   inCart: number;
 }
 
-async function addAndConfirm(previous: FormState, formData: FormData): Promise<FormState> {
-  const result = await addToCart(previous, formData);
-  if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
-  return result;
-}
-
 export function AddToCartForm({ productId, maxQuantity, inCart }: AddToCartFormProps) {
-  const [state, formAction, pending] = useActionState(addAndConfirm, IDLE);
+  const router = useRouter();
+  // Logged out, the add waits on the server and the login dialog opens over this page (a client navigation to
+  // /login, which app/@modal intercepts); after login the shopper lands on the cart with the item in it.
+  const [state, formAction, pending] = useActionState(async (previous: AddToCartState, formData: FormData) => {
+    const result = await addToCart(previous, formData);
+    if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
+    if (result.status === "login") router.push(result.href);
+    return result;
+  }, IDLE);
   const quantityId = useId();
   const statusId = useId();
   const errorId = useId();
