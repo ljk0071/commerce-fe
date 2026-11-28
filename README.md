@@ -33,8 +33,9 @@ npm run tunnel:setup
 - 다른 터미널이나 백그라운드에서 띄운 dev 서버는 `npm run dev:stop`으로 끈다. 포트 3000이나 8080이 이미 쓰이고 있으면 `dev:all`과 `dev:tunnel:fe`는 바로 멈추고 이 명령을 안내한다.
 - 목 서버 없이 프론트엔드와 터널만 띄우려면 `npm run dev:tunnel:fe`를 쓴다. 백엔드는 `API_BASE_URL`(기본 `http://localhost:8080`)에 따로 띄운다. 이미지 URL은 백엔드가 공개 주소로 준다.
 - 터널 이름은 `commerce-fe-dev`이고 `localhost:3000`으로 연결한다. 이름은 `TUNNEL_NAME`으로 바꾼다.
-- 목 서버의 이미지 주소는 `https://commerce.cheotmadi.app/images/...`가 되고, Next.js가 `/images`를 목 서버로 넘긴다.
+- 목 서버의 상품 사진은 Unsplash CDN(`images.unsplash.com`)에서 바로 온다.
 - `next.config.ts`는 `TUNNEL_HOSTNAME`이 있을 때만 `allowedDevOrigins`와 Server Action 허용 출처에 그 호스트를 넣는다.
+- Cloudflare는 기본으로 CSS와 JS에 브라우저 캐시 4시간(`cache-control: max-age=14400`)을 붙인다. `next dev`는 파일을 고쳐도 CSS 조각 이름이 그대로라, 이 설정이면 터널 주소로 본 브라우저가 몇 시간 동안 옛 CSS를 쓴다. 증상은 새 마크업에 옛 스타일이 입혀진 화면이다. Cloudflare 대시보드에서 이 호스트에 캐시 규칙을 하나 둔다: Caching → Cache Rules → 호스트 이름이 `commerce.cheotmadi.app`이면 Cache eligibility는 Bypass cache, Browser TTL은 Bypass cache(원본 헤더 존중). 이미 받은 옛 CSS는 그 브라우저에서 캐시를 비워야 사라진다.
 - 주소를 아는 사람은 누구나 개발 서버에 접속한다. 막으려면 Cloudflare Zero Trust에서 `commerce.cheotmadi.app`에 Access 정책을 건다.
 
 ## 프론트엔드와 목 서버 실행

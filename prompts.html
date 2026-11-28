@@ -346,6 +346,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>홈 배너 소개에서 캐치프레이즈를 뺐습니다. 대신 워드마크 옆에 작은 회색 글자로 넣었습니다. 데스크톱은 이름 옆 기준선에, 휴대폰은 이름 아래에 둡니다.</li><li>368px보다 좁은 휴대폰에서는 계정 링크가 두 줄로 밀리지 않게 캐치프레이즈를 뺍니다. 320, 375, 390px에서 가로 넘침이 없고 계정 링크가 한 줄인지 확인했습니다.</li><li>이름을 꾸미는 글자라 <code>aria-hidden</code>으로 두어 링크 이름은 "첫마디 홈" 그대로입니다. 스크린리더는 푸터와 페이지 설명에서 캐치프레이즈를 읽습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 182</li><li>axe 0</li><li>캡처 45장 갱신</li></ul>
     </article>
+    <article class="entry" id="p46">
+      <header><span class="no">#46</span><h3>터널 주소에서만 옛 스타일이 보이던 원인</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>[Image #4] 이거는 tunnel이나 safari 캐쉬인가? 모바일에서는 잘보이는데...</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>캡처의 파란 워드마크와 스타일 없는 캐치프레이즈는 새 마크업에 예전 CSS가 입혀진 모습이었습니다. 같은 CSS 조각을 로컬과 터널 주소로 각각 받아 응답 헤더를 비교했습니다.</li><li>로컬 개발 서버는 <code>no-cache, must-revalidate</code>를 보내는데, Cloudflare를 거치면 <code>max-age=14400</code>(4시간)으로 바뀌었습니다. 개발 서버는 파일을 고쳐도 CSS 조각 이름이 그대로라, 그 브라우저가 4시간 동안 옛 CSS를 다시 묻지 않고 썼습니다.</li><li>코드 문제가 아니어서 앱은 고치지 않았습니다. 해결용 Cloudflare 캐시 규칙과 브라우저 캐시 비우는 법을 README 터널 절에 적고, 지금은 쓰지 않는 목 서버 이미지 경로 설명도 고쳤습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>응답 헤더 비교</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
