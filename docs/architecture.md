@@ -94,7 +94,7 @@
 ## 디렉터리
 
 ```text
-contract/        API 계약(openapi.yaml)과 백엔드 가이드
+contract/        API 계약(openapi.yaml)과 백엔드 가이드. commerce-contract 저장소의 submodule
 docs/            구조 문서, 결정 기록, 기획 문서(docs/planning)
 spec/tla/        TLA+ 명세와 TLC 설정
 mock-server/     계약을 따르는 개발용 메모리 서버 (Node, 의존성 없음)

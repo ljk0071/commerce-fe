@@ -4,7 +4,7 @@ AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](
 
 첫마디의 Next.js 프론트엔드다. 백엔드는 따로 만든다. 이 저장소에는 앱, 백엔드 개발자가 참고할 API 계약과 목 서버, 기획 문서, TLA+ 명세가 있다.
 
-- API 계약: [contract/openapi.yaml](contract/openapi.yaml)
+- API 계약: [contract/openapi.yaml](contract/openapi.yaml). `contract/`는 백엔드 저장소와 함께 쓰는 commerce-contract 저장소의 submodule이다. 계약을 바꾸는 순서는 [contract/README.md](contract/README.md)에 있다.
 - 구조와 상태 기계: [docs/architecture.md](docs/architecture.md)
 - E2E 테스트 목록: [docs/e2e-tests.md](docs/e2e-tests.md)
 - 디자인 체계: [DESIGN.md](DESIGN.md)
@@ -16,8 +16,11 @@ AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](
 Node 26 이상과 npm이 필요하다. 목 서버는 Node가 TypeScript를 직접 실행하는 기능을 쓴다.
 
 ```bash
+git clone --recurse-submodules <commerce-fe 저장소 URL>
 npm install
 ```
+
+이미 받은 저장소에서 `contract/`가 비어 있으면 `git submodule update --init`을 실행한다. 계약 저장소가 아직 로컬 경로(`../commerce-contract.git`)에 있으면 git이 file 프로토콜을 막으므로 `git -c protocol.file.allow=always submodule update --init`으로 받는다.
 
 
 ## Cloudflare 터널로 띄우기 (commerce.cheotmadi.app)

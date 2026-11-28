@@ -446,6 +446,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>main이 <code>design/storefront-b</code>의 조상이라(main 쪽에만 있는 커밋 0개, 브랜치 쪽 151개) 병합 커밋 없이 fast-forward로 합쳤습니다. 실행 중인 개발 서버가 옛 파일을 잠깐이라도 보지 않도록, 먼저 <code>git fetch . design/storefront-b:main</code>으로 main 참조만 앞으로 옮겼습니다. 그다음 같은 커밋이 된 main으로 체크아웃해서 작업 트리 파일이 바뀌지 않았습니다. 원격 저장소가 없어서 push는 하지 않았습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>fast-forward</li></ul>
     </article>
+    <article class="entry" id="p62">
+      <header><span class="no">#62</span><h3>계약을 별도 저장소로 떼어 submodule로 공유</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>b방식으로 해줘 backend는 ~/ssobbs13-projects/commerce-be에 있어. 그리고 내 모든 fe 작업은 지금 main branch에 뒀어.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>git subtree split</code>으로 <code>contract/</code>의 커밋 18개를 히스토리째 떼어 로컬 bare 저장소 <code>commerce-contract.git</code>에 넣었습니다. 프론트엔드와 백엔드 모두 원격이 없어서 GitHub에는 올리지 않았습니다.</li><li>프론트엔드는 <code>main</code>에서 딴 브랜치에서 폴더를 같은 경로 <code>contract/</code>의 submodule로 바꿨습니다. 경로가 같아서 <code>gen:api</code>와 <code>lint:api</code>, 이 경로를 쓰는 문서를 고치지 않았습니다. submodule URL은 상대 경로 <code>../commerce-contract.git</code>입니다. 세 저장소를 같은 GitHub 계정에 올리면 <code>.gitmodules</code>를 고치지 않아도 됩니다.</li><li>계약 저장소에 README(계약을 바꾸는 순서)를 더하고, 가이드에 "경로와 npm 명령은 commerce-fe 기준"이라는 한 줄을 넣었습니다. 프론트엔드 README에는 <code>--recurse-submodules</code>로 받는 법을 적었습니다.</li><li>백엔드에는 같은 submodule을 추가하고 생성기 <code>inputSpec</code>을 <code>../commerce-fe/contract/</code>에서 <code>contract/</code>로 바꿨습니다. 백엔드는 아직 첫 커밋 전이라 스테이징까지만 했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>main과 내용 diff 없음</li><li>gen:api 차이 없음</li><li>lint:api 통과</li><li>typecheck 통과</li><li>백엔드 openApiGenerate 성공</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
