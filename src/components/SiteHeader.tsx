@@ -2,6 +2,7 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { logout } from "@/features/auth/actions";
 import { listCategories } from "@/lib/api/catalog";
 import { safeLoginHref } from "@/lib/safe-next";
+import { MOTTO } from "@/lib/brand";
 import { getSessionToken } from "@/lib/session";
 import { HeaderCategories } from "./HeaderCategories";
 import { HeaderSearch } from "./HeaderSearch";
@@ -19,8 +20,14 @@ export async function SiteHeader() {
     <HidingHeader className={styles.header} hiddenClassName={styles.hidden}>
       <div className={styles.top}>
         <Link href="/" className={styles.wordmark}>
-          <span translate="no">첫마디</span>
+          <span translate="no" className={styles.name}>
+            첫마디
+          </span>
           <span className="visually-hidden"> 홈</span>
+          {/* Read in the footer and the page description; here it only dresses the name, so the link stays "첫마디 홈". */}
+          <span aria-hidden="true" className={styles.tagline}>
+            {MOTTO}
+          </span>
         </Link>
         <HeaderSearch />
         <nav aria-label="주 메뉴" className={styles.util}>

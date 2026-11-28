@@ -340,6 +340,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>개발 서버 로그(<code>.next/dev/logs</code>)에서 실제 오류를 찾았습니다. 로그인 화면의 "you@example.com 형식으로 입력해 주세요." 문구가 서버에서는 "you@example.com"까지만 있었습니다. 브라우저(iOS Safari의 자동 감지나 확장 프로그램)가 React가 붙기 전에 이메일을 링크로 떼어 내서 글자가 달라진 것입니다.</li><li><code>formatDetection</code> 메타데이터로 이메일, 전화번호, 주소 자동 링크를 껐습니다. 주문 화면의 전화번호와 주소도 같은 문제를 낼 수 있던 자리입니다. 메타 태그가 나가는지 e2e로 확인합니다.</li><li>같은 로그의 "MOTTO is not defined"는 코드를 고치는 도중 잠깐 생긴 오류라 재시작과 상관없습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 182</li></ul>
     </article>
+    <article class="entry" id="p45">
+      <header><span class="no">#45</span><h3>캐치프레이즈를 배너에서 헤더 로고 옆으로</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>[Image #3] 여기서 캐치프레이즈는 그냥 빼고, 헤더 메인로고에 조그맣게 넣자.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>홈 배너 소개에서 캐치프레이즈를 뺐습니다. 대신 워드마크 옆에 작은 회색 글자로 넣었습니다. 데스크톱은 이름 옆 기준선에, 휴대폰은 이름 아래에 둡니다.</li><li>368px보다 좁은 휴대폰에서는 계정 링크가 두 줄로 밀리지 않게 캐치프레이즈를 뺍니다. 320, 375, 390px에서 가로 넘침이 없고 계정 링크가 한 줄인지 확인했습니다.</li><li>이름을 꾸미는 글자라 <code>aria-hidden</code>으로 두어 링크 이름은 "첫마디 홈" 그대로입니다. 스크린리더는 푸터와 페이지 설명에서 캐치프레이즈를 읽습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 182</li><li>axe 0</li><li>캡처 45장 갱신</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
