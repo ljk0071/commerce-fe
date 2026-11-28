@@ -48,13 +48,14 @@
 
 /*
  * The shop's name, 첫마디, set in the body face: no frame, no tilt, bold in the signature apricot with the
- * tracking pulled in. The shop's line rides along in small grey type: under the name on a phone, beside it
- * from 48em, and left out where a phone is too narrow to hold it next to the account links.
+ * tracking pulled in. The shop's line sits under it in small grey type, with the name centred over the line,
+ * and is left out where a phone is too narrow to hold it next to the account links.
  */
 .wordmark {
   grid-area: brand;
   display: inline-grid;
   align-content: center;
+  justify-items: center;
   min-block-size: var(--target-size);
   text-decoration: none;
   white-space: nowrap;
@@ -209,12 +210,6 @@
     grid-template-areas: "brand search util";
     column-gap: 2rem;
     padding-block: 0.75rem;
-  }
-
-  .wordmark {
-    grid-auto-flow: column;
-    align-items: baseline;
-    column-gap: 0.625rem;
   }
 
   .name {
