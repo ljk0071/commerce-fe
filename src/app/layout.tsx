@@ -4,13 +4,14 @@ import { LiveRegion } from "@/components/LiveRegion";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
+import { MOTTO, SHOP_NAME } from "@/lib/brand";
 import { pretendard } from "./fonts";
 import "./globals.css";
 import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
-  title: { default: "첫마디", template: "%s | 첫마디" },
-  description: "기분 좋은 첫마디, 여기서부터. 옷과 잡화를 파는 데모 상점",
+  title: { default: SHOP_NAME, template: `%s | ${SHOP_NAME}` },
+  description: `${MOTTO} 옷과 잡화를 파는 데모 상점`,
   other: { "text-scale": "scale" },
 };
 
@@ -33,7 +34,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         <main className={styles.main}>{children}</main>
         {modal}
         <footer className={styles.footer}>
-          <p className={styles.motto}>기분 좋은 첫마디, 여기서부터.</p>
+          <p className={styles.motto}>{MOTTO}</p>
           <p>첫마디는 데모 상점입니다. 실제로 결제되거나 배송되지 않습니다.</p>
           <p>
             <Link href="/credits">사진 출처</Link>

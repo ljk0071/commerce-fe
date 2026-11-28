@@ -48,6 +48,27 @@
   --danger-text-dark: #ff8f99;
   --danger-soft-light: #f6eaeb;
   --danger-soft-dark: #381a1d;
+  /*
+   * The order statuses, each a word in its own hue on a faint tint of it, so a list of orders reads at a
+   * glance: amber waits for payment, blue is paid, violet is on the way, green has arrived. A cancelled order
+   * takes the danger crimson above. Type on tint is 4.5:1 or more in both themes.
+   */
+  --status-pending-light: #8a5a00;
+  --status-pending-dark: #f2c46d;
+  --status-pending-soft-light: #fbf1dc;
+  --status-pending-soft-dark: #33280f;
+  --status-paid-light: #1f5fae;
+  --status-paid-dark: #8fbef5;
+  --status-paid-soft-light: #e7f0fb;
+  --status-paid-soft-dark: #15253a;
+  --status-shipped-light: #6b3fb0;
+  --status-shipped-dark: #c3a6f2;
+  --status-shipped-soft-light: #f0eafb;
+  --status-shipped-soft-dark: #261b38;
+  --status-delivered-light: #276c35;
+  --status-delivered-dark: #8fd6a0;
+  --status-delivered-soft-light: #e6f4e9;
+  --status-delivered-soft-dark: #16301d;
 
   --bg: light-dark(var(--bg-light), var(--bg-dark));
   --surface: light-dark(var(--surface-light), var(--surface-dark));
@@ -62,6 +83,14 @@
   --danger: light-dark(var(--danger-light), var(--danger-dark));
   --danger-text: light-dark(var(--danger-text-light), var(--danger-text-dark));
   --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --status-pending: light-dark(var(--status-pending-light), var(--status-pending-dark));
+  --status-pending-soft: light-dark(var(--status-pending-soft-light), var(--status-pending-soft-dark));
+  --status-paid: light-dark(var(--status-paid-light), var(--status-paid-dark));
+  --status-paid-soft: light-dark(var(--status-paid-soft-light), var(--status-paid-soft-dark));
+  --status-shipped: light-dark(var(--status-shipped-light), var(--status-shipped-dark));
+  --status-shipped-soft: light-dark(var(--status-shipped-soft-light), var(--status-shipped-soft-dark));
+  --status-delivered: light-dark(var(--status-delivered-light), var(--status-delivered-dark));
+  --status-delivered-soft: light-dark(var(--status-delivered-soft-light), var(--status-delivered-soft-dark));
   --focus: var(--fg);
 
   /* Pretendard is self-hosted from the npm package; layout.tsx imports its unicode-range slices. */
@@ -123,6 +152,14 @@
       --danger: var(--danger-dark);
       --danger-text: var(--danger-text-dark);
       --danger-soft: var(--danger-soft-dark);
+      --status-pending: var(--status-pending-dark);
+      --status-pending-soft: var(--status-pending-soft-dark);
+      --status-paid: var(--status-paid-dark);
+      --status-paid-soft: var(--status-paid-soft-dark);
+      --status-shipped: var(--status-shipped-dark);
+      --status-shipped-soft: var(--status-shipped-soft-dark);
+      --status-delivered: var(--status-delivered-dark);
+      --status-delivered-soft: var(--status-delivered-soft-dark);
     }
   }
 }

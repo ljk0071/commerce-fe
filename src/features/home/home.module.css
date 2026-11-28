@@ -36,6 +36,11 @@
   color: var(--fg-muted);
 }
 
+/* The shop's line ends its own line, and the blurb starts below it. */
+.motto {
+  display: block;
+}
+
 /* The banner's one action, an ink link; the decision plates stay black and the blue stays a mark. */
 .cta {
   display: inline-flex;

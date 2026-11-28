@@ -16,8 +16,8 @@ interface OrderStatusBadgeProps {
 }
 
 /**
- * The status as a word on a quiet ground. The word carries it; a cancelled order is also set in crimson, which
- * adds to the word and never stands in for it.
+ * The status as a word on a tint of its own hue. The word carries it; the hue adds to the word, for a list read
+ * at a glance, and never stands in for it.
  */
 export function OrderStatusBadge({ status, large = false }: OrderStatusBadgeProps) {
   return (

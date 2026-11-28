@@ -81,4 +81,13 @@
     justify-content: flex-end;
     margin-block-start: 0;
   }
+
+  /*
+   * The amount sits in a column of its own width and reads from the right, so a longer amount grows to the
+   * left inside it and the status chip beside it stays in the same place on every row.
+   */
+  .total {
+    min-inline-size: 6.5rem;
+    text-align: end;
+  }
 }

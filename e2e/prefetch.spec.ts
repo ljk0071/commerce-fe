@@ -1,21 +1,43 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-/**
- * The shop's pages are dynamic, so a link in view prefetches at most its loading shell. Pointing at a menu
- * link asks for the whole page, data included, so the click lands on a page that is already there.
- */
-test("prefetch: pointing at a category fetches that whole list before the click", async ({ page }) => {
+/** Requests for the 아우터 list's page data, as the router makes them for a prefetch or a navigation. */
+function watchOuter(page: Page) {
   const asked: string[] = [];
   page.on("request", (request) => {
     if (request.url().includes("category=outer") && request.headers()["rsc"] === "1") asked.push(request.url());
   });
+  return asked;
+}
+
+/**
+ * The shop's pages are dynamic, so a link in view prefetches at most its loading shell. Resting the pointer on
+ * a menu link for a moment asks for the whole page, data included, so the click lands on a page already there.
+ */
+test("prefetch: resting the pointer on a category fetches that whole list before the click", async ({ page }) => {
+  const asked = watchOuter(page);
   await page.goto("/");
   const link = page.getByRole("navigation", { name: "카테고리" }).getByRole("link", { name: "아우터" });
   await expect(link).toBeVisible();
   await page.waitForLoadState("networkidle");
-  const beforeHover = asked.length;
+  const before = asked.length;
 
   await link.hover();
 
-  await expect.poll(() => asked.length).toBeGreaterThan(beforeHover);
+  await expect.poll(() => asked.length).toBeGreaterThan(before);
+});
+
+test("prefetch: a pointer passing over a category fetches nothing", async ({ page }) => {
+  const asked = watchOuter(page);
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "카테고리" });
+  await expect(menu).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const before = asked.length;
+
+  await menu.getByRole("link", { name: "아우터" }).hover();
+  await menu.getByRole("link", { name: "상의" }).hover();
+  await page.mouse.move(0, 400);
+  await page.waitForTimeout(800);
+
+  expect(asked.length).toBe(before);
 });

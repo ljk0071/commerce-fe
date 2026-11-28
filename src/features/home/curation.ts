@@ -1,4 +1,5 @@
 import type { ProductQuery, ProductSummary } from "@/lib/api/types";
+import { MOTTO } from "@/lib/brand";
 import { FIRST_PAGE } from "@/lib/paging";
 
 /**
@@ -10,6 +11,8 @@ import { FIRST_PAGE } from "@/lib/paging";
 export interface HomeBanner {
   eyebrow: string;
   headline: string;
+  /** The shop's line, set on a line of its own above the blurb. */
+  motto: string;
   blurb: string;
   /** The link the whole banner is, and its accessible name. */
   href: string;
@@ -39,7 +42,9 @@ export const BANNER = {
   category: "outer",
   eyebrow: "기획전",
   headline: "첫마디 겨울 아우터",
-  blurb: "기분 좋은 첫마디, 여기서부터. 찬 바람 부는 날에도 첫마디가 가볍게 나오도록, 겨울 아우터를 모았습니다.",
+  /** The shop's line, on a line of its own above the blurb. */
+  motto: MOTTO,
+  blurb: "찬 바람 부는 날에도 첫마디가 가볍게 나오도록, 겨울 아우터를 모았습니다.",
   cta: "아우터 전체 보기",
 } as const;
 
@@ -100,6 +105,7 @@ export function bannerFrom(products: ProductSummary[]): HomeBanner | null {
   return {
     eyebrow: BANNER.eyebrow,
     headline: BANNER.headline,
+    motto: BANNER.motto,
     blurb: BANNER.blurb,
     href: `/?category=${BANNER.category}`,
     cta: BANNER.cta,

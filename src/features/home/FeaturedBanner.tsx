@@ -14,7 +14,9 @@ export function FeaturedBanner({ banner }: { banner: HomeBanner }) {
       <div className={styles.bannerText}>
         <p className={styles.eyebrow}>{banner.eyebrow}</p>
         <PageHeading className={styles.headline}>{banner.headline}</PageHeading>
-        <p className={styles.blurb}>{banner.blurb}</p>
+        <p className={styles.blurb}>
+          <span className={styles.motto}>{banner.motto}</span> {banner.blurb}
+        </p>
         <a href={banner.href} className={styles.cta}>
           {banner.cta}
         </a>

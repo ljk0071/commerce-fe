@@ -12,7 +12,27 @@
   white-space: nowrap;
 }
 
-/* A cancelled order is the one status in color: the cancel buttons' crimson, as a word on its faint tint. */
+/* Each status in its own hue, as a word on a faint tint of it. Cancelled takes the cancel buttons' crimson. */
+.chip[data-status="PENDING_PAYMENT"] {
+  background: var(--status-pending-soft);
+  color: var(--status-pending);
+}
+
+.chip[data-status="PAID"] {
+  background: var(--status-paid-soft);
+  color: var(--status-paid);
+}
+
+.chip[data-status="SHIPPED"] {
+  background: var(--status-shipped-soft);
+  color: var(--status-shipped);
+}
+
+.chip[data-status="DELIVERED"] {
+  background: var(--status-delivered-soft);
+  color: var(--status-delivered);
+}
+
 .chip[data-status="CANCELLED"] {
   background: var(--danger-soft);
   color: var(--danger-text);
