@@ -394,6 +394,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>후보마다 배포 CSS를 받아 <code>unicode-range</code> 조각 수를 셌습니다. Pretendard, Wanted Sans, 함렛, 고운바탕, Noto Serif KR, IBM Plex Sans KR은 조각으로 나뉘어 있습니다. SUIT, Spoqa Han Sans Neo, 마루 부리 패키지는 굵기별 통파일이라 그대로는 조건에 맞지 않습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>CSS 직접 확인</li></ul>
     </article>
+    <article class="entry" id="p54">
+      <header><span class="no">#54</span><h3>워드마크만 고운바탕, 캐치프레이즈는 이름 아래에 매달기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>브랜드 텍스트만 고운바탕으로 바꿔주고, 지금 motto를 추가했더니 첫마디 부분이 조금 올라갔는데, 첫마디 부분은 혼자 있었을때 처럼 중앙에 있고, motto만 아래에 추가되게 해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"첫마디" 세 글자만 고운바탕 Bold로 바꿨습니다. Google Fonts API의 <code>text=</code> 매개변수로 이 세 음절만 담은 2.9KB 파일을 받아 OFL 라이선스와 함께 저장소에 두고, <code>next/font/local</code>로 미리 받습니다. 쓰는 글자만 받는다는 조건을 가장 작게 만족하는 방법입니다.</li><li>캐치프레이즈를 이름 요소 안에 절대 위치로 매달아 헤더 줄의 높이 계산에서 뺐습니다. "첫마디"는 혼자 있을 때처럼 줄 가운데에 섭니다. 이름의 세로 중심이 데스크톱에서는 검색창과, 휴대폰에서는 계정 링크와 같은 높이(34px, 28px)인지 재서 확인했습니다. 휴대폰에서는 캐치프레이즈가 검색창에 닿지 않게 줄 사이를 넓혔습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 193</li><li>캡처 45장 갱신</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

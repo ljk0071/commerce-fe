@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
 import { MOTTO, SHOP_NAME } from "@/lib/brand";
-import { pretendard } from "./fonts";
+import { pretendard, wordmarkSerif } from "./fonts";
 import "./globals.css";
 import styles from "./layout.module.css";
 
@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={pretendard.variable}>
+    <html lang="ko" className={`${pretendard.variable} ${wordmarkSerif.variable}`}>
       <body>
         <a className="skip-link" href="#content">
           본문 바로가기
