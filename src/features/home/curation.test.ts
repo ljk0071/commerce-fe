@@ -28,7 +28,7 @@ describe("bannerFrom", () => {
     expect(banner?.lead.id).toBe(1);
     expect(banner?.supporting.map((item) => item.id)).toEqual([2, 3]);
     expect(banner?.href).toBe(`/?category=${BANNER.category}`);
-    expect(banner?.headline).toContain("첫마디");
+    expect(banner?.headline).toBe("겨울 아우터");
   });
 
   it("is nothing when the category cannot fill the grid", () => {

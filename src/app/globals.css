@@ -36,6 +36,12 @@
   --brand-light: #a65a36;
   --brand-dark: #f5b48a;
   /*
+   * The wordmark's own, softer apricot. The name is large type (1.25rem to 1.5rem bold), so 3:1 is its floor:
+   * 3.51:1 on white by day, and a paler apricot at night, 12.23:1 on the dark ground.
+   */
+  --wordmark-light: #c47548;
+  --wordmark-dark: #f8c6a4;
+  /*
    * The buttons of an action that cannot be undone, and nothing else: a deep crimson, darker and less hot than
    * the discount red, so the buttons read as "think first" rather than as an alarm. White type sits on it in
    * both themes: 7.12:1 by day, 5.35:1 by night, where the plate stands 3.25:1 off the dark surface.
@@ -80,6 +86,7 @@
   --line-strong: light-dark(var(--line-strong-light), var(--line-strong-dark));
   --accent: light-dark(var(--accent-light), var(--accent-dark));
   --brand: light-dark(var(--brand-light), var(--brand-dark));
+  --wordmark: light-dark(var(--wordmark-light), var(--wordmark-dark));
   --danger: light-dark(var(--danger-light), var(--danger-dark));
   --danger-text: light-dark(var(--danger-text-light), var(--danger-text-dark));
   --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
@@ -149,6 +156,7 @@
       --line-strong: var(--line-strong-dark);
       --accent: var(--accent-dark);
       --brand: var(--brand-dark);
+      --wordmark: var(--wordmark-dark);
       --danger: var(--danger-dark);
       --danger-text: var(--danger-text-dark);
       --danger-soft: var(--danger-soft-dark);

@@ -11,7 +11,7 @@ test.describe("front page", () => {
   test("home: the front page leads with the banner and the curated rows", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("첫마디 겨울 아우터");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("겨울 아우터");
     await expect(page.getByRole("link", { name: "아우터 전체 보기" })).toBeVisible();
     await expect(track(page, "지금 할인 중").locator("article").first()).toBeVisible();
     await expect(track(page, "새로 들어온 상품").locator("article").first()).toBeVisible();

@@ -393,7 +393,7 @@ export interface components {
          * @enum {string}
          */
         StockStatus: "IN_STOCK" | "LOW_STOCK" | "SOLD_OUT";
-        Category: {
+        CategoryResponse: {
             /** Format: int64 */
             id: number;
             /** @example outer */
@@ -409,7 +409,7 @@ export interface components {
             width: number;
             height: number;
         };
-        ProductSummary: {
+        ProductSummaryResponse: {
             /** Format: int64 */
             id: number;
             /**
@@ -426,9 +426,9 @@ export interface components {
             discountRate?: number;
             thumbnail: components["schemas"]["Image"];
             stockStatus: components["schemas"]["StockStatus"];
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["CategoryResponse"];
         };
-        ProductDetail: components["schemas"]["ProductSummary"] & {
+        ProductDetailResponse: components["schemas"]["ProductSummaryResponse"] & {
             /** @description 평문. HTML을 넣지 않는다 */
             description: string;
             images: components["schemas"]["Image"][];
@@ -436,11 +436,11 @@ export interface components {
             /** @description 한 주문에 담을 수 있는 최대 수량 */
             maxPerOrder: number;
         };
-        ProductPage: {
-            content: components["schemas"]["ProductSummary"][];
+        ProductPageResponse: {
+            content: components["schemas"]["ProductSummaryResponse"][];
             page: components["schemas"]["PageMetadata"];
         };
-        User: {
+        UserResponse: {
             /** Format: int64 */
             id: number;
             /** Format: email */
@@ -462,9 +462,9 @@ export interface components {
             accessToken: string;
             /** @description 초 단위 유효 시간 */
             expiresIn: number;
-            user: components["schemas"]["User"];
+            user: components["schemas"]["UserResponse"];
         };
-        CartItem: {
+        CartItemResponse: {
             /** Format: int64 */
             productId: number;
             name: string;
@@ -477,9 +477,9 @@ export interface components {
             /** @description 지금 지정할 수 있는 최대 수량. min(현재 재고, maxPerOrder). 0이면 품절이다. */
             maxQuantity: number;
         };
-        Cart: {
+        CartResponse: {
             /** @description 담은 순서대로 */
-            items: components["schemas"]["CartItem"][];
+            items: components["schemas"]["CartItemResponse"][];
             /** @description 수량 합계 */
             itemCount: number;
             subtotal: components["schemas"]["Money"];
@@ -506,7 +506,7 @@ export interface components {
             shippingAddress: components["schemas"]["ShippingAddress"];
         };
         /** @description 토스페이먼츠 결제위젯 SDK v2에 넘길 값 */
-        PaymentCheckout: {
+        PaymentCheckoutResponse: {
             /** @description 결제위젯 연동 키 (test_gck_ 또는 live_gck_로 시작) */
             clientKey: string;
             /** @description 사용자별 고정값. 추측할 수 없는 값(UUID 등)을 쓰고 이메일이나 일련번호를 쓰지 않는다 */
@@ -529,7 +529,7 @@ export interface components {
              */
             amount: number;
         };
-        PaymentSummary: {
+        PaymentSummaryResponse: {
             /** @description 토스 응답의 method 그대로 (예 카드, 간편결제, 계좌이체) */
             method: string;
             /** Format: date-time */
@@ -549,7 +549,7 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "PENDING_PAYMENT" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED";
-        OrderLine: {
+        OrderLineResponse: {
             /** Format: int64 */
             productId: number;
             /** @description 주문 시점 상품명 스냅샷 */
@@ -559,7 +559,7 @@ export interface components {
             quantity: number;
             lineTotal: components["schemas"]["Money"];
         };
-        OrderSummary: {
+        OrderSummaryResponse: {
             /** Format: int64 */
             id: number;
             /** @example 20261124-000123 */
@@ -574,7 +574,7 @@ export interface components {
             firstLineName: string;
             lineCount: number;
         };
-        Order: {
+        OrderResponse: {
             /** Format: int64 */
             id: number;
             orderNumber: string;
@@ -590,21 +590,21 @@ export interface components {
             paidAt: string | null;
             /** Format: date-time */
             cancelledAt: string | null;
-            lines: components["schemas"]["OrderLine"][];
+            lines: components["schemas"]["OrderLineResponse"][];
             subtotal: components["schemas"]["Money"];
             shippingFee: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
             shippingAddress: components["schemas"]["ShippingAddress"];
             /** @description PAID 이후 결제 정보. 결제 전이면 null */
-            payment: components["schemas"]["PaymentSummary"] | null;
+            payment: components["schemas"]["PaymentSummaryResponse"] | null;
             /**
              * @description 지금 상태에서 사용자가 할 수 있는 행동. 프론트엔드는 상태값으로 버튼을 계산하지 않고 이 배열만 본다.
              *     PENDING_PAYMENT → [PAY, CANCEL], PAID → [CANCEL], 그 외 → []
              */
             allowedActions: ("PAY" | "CANCEL")[];
         };
-        OrderPage: {
-            content: components["schemas"]["OrderSummary"][];
+        OrderPageResponse: {
+            content: components["schemas"]["OrderSummaryResponse"][];
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
@@ -886,7 +886,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -907,7 +907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Category"][];
+                    "application/json": components["schemas"]["CategoryResponse"][];
                 };
             };
             500: components["responses"]["InternalError"];
@@ -937,7 +937,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductPage"];
+                    "application/json": components["schemas"]["ProductPageResponse"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -960,7 +960,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductDetail"];
+                    "application/json": components["schemas"]["ProductDetailResponse"];
                 };
             };
             404: components["responses"]["NotFound"];
@@ -981,7 +981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cart"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1008,7 +1008,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cart"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -1034,7 +1034,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cart"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1059,7 +1059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderPage"];
+                    "application/json": components["schemas"]["OrderPageResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1087,7 +1087,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderResponse"];
                 };
             };
             /** @description 새 주문 */
@@ -1096,7 +1096,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderResponse"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -1138,7 +1138,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1162,7 +1162,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentCheckout"];
+                    "application/json": components["schemas"]["PaymentCheckoutResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1202,7 +1202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderResponse"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -1245,7 +1245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["OrderResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

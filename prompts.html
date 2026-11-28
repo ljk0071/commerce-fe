@@ -406,6 +406,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>로그인 창을 라우트(<code>/login</code>)가 아니라 상품 페이지 안의 <code>InlineLoginDialog</code>로 열도록 바꿨습니다. 주소와 history가 그대로라서, 로그인 뒤에 같은 상품 페이지에 남고 뒤로 가기에 로그인 흔적이 남지 않습니다.</li><li>로그인이 맡겨 둔 담기를 처리한 뒤 원래 상품 페이지로 돌아옵니다. 한 번 읽고 지우는 쿠키로 다음 렌더에 확인 메시지를 넘기고, <code>CartFlash</code>가 로그인 상태에서 담을 때와 같은 토스트를 띄웁니다. 소셜 로그인처럼 사이트 밖에 다녀오는 경로도 같은 방식으로 토스트가 뜹니다.</li><li>저절로 닫히는 토스트 아래 가장자리에 3px 남은 시간 막대를 달았습니다. 토스트 스토어에 <code>duration</code>과 <code>paused</code>를 더해, 포인터나 포커스가 올라가 타이머가 멈추면 막대도 <code>animation-play-state: paused</code>로 함께 멈춥니다.</li><li>e2e로 확인합니다. 로그인 후 같은 페이지에 토스트가 뜨는지, 장바구니에 고른 수량이 담기는지, 뒤로 가면 상품 이전 페이지인지(WebKit 포함), 소셜 로그인 경로, 토스트에 마우스를 올리면 막대가 멈추는지를 봅니다. 토스트 스토어의 멈춤 상태는 단위 테스트 3개로 확인합니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>단위 164</li><li>E2E 193</li></ul>
     </article>
+    <article class="entry" id="p56">
+      <header><span class="no">#56</span><h3>계약의 응답 스키마 이름 반영, 워드마크 색 옅게, 본문에서 "첫마디" 빼기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>응 그 계약으로 할거야. 그리고 메인 로고 색상이 좀 더 옅으면 좋겠고, 브랜드 로고 폰트가 있으니깐, 본문에서는 첫마디라는 문구 사용을 자제해줘. 푸터에도 빼주고.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>사용자가 확정한 계약 변경(응답 스키마 이름에 <code>Response</code> 접미사: <code>CartResponse</code>, <code>OrderResponse</code> 등)을 받아들였습니다. <code>npm run gen:api</code>로 다시 만든 <code>schema.ts</code>가 작업 트리와 같은지 확인했습니다. 앱이 쓰는 별칭(<code>Cart</code>, <code>Order</code> 등)은 <code>types.ts</code>에서 새 이름을 가리키게 해서 화면 코드는 그대로 둡니다. 목 서버 타입과 <code>BACKEND_GUIDE.md</code>의 응답 표, 본문 속 스키마 이름도 새 이름으로 맞췄습니다.</li><li>워드마크에만 쓰는 옅은 살구색 토큰 <code>--wordmark</code>를 만들었습니다. 낮에는 <code>#c47548</code>(흰 바탕 3.51:1), 밤에는 <code>#f8c6a4</code>(12.23:1)이고, 이름이 큰 글자라 3:1 기준을 지킵니다. 다른 곳의 시그니처 색은 그대로입니다.</li><li>이름은 워드마크가 맡으므로 본문에서 "첫마디"를 뺐습니다. 배너 제목은 "겨울 아우터"로, 소개 문구는 이름 없이 바꿨습니다. 푸터에서는 캐치프레이즈 줄을 빼고 데모 안내를 "이 상점은 데모입니다."로 바꿨고, 사진 출처 안내 문장도 고쳤습니다. 브라우저 탭 제목과 메타 설명은 본문이 아니어서 남겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 164</li><li>E2E 193</li><li>lint:api 통과</li><li>TLC 통과</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

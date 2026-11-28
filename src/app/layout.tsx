@@ -51,8 +51,7 @@ export default async function RootLayout({ children, modal }: LayoutProps<"/">) 
         </main>
         {modal}
         <footer className={styles.footer}>
-          <p className={styles.motto}>{MOTTO}</p>
-          <p>첫마디는 데모 상점입니다. 실제로 결제되거나 배송되지 않습니다.</p>
+          <p>이 상점은 데모입니다. 실제로 결제되거나 배송되지 않습니다.</p>
           <p>
             <Link href="/credits">사진 출처</Link>
           </p>

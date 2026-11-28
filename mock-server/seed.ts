@@ -4,7 +4,7 @@ import type { components } from '../src/lib/api/schema.ts';
 import photos from '../src/content/unsplash-photos.json' with { type: 'json' };
 
 type Schemas = components['schemas'];
-type Category = Schemas['Category'];
+type Category = Schemas['CategoryResponse'];
 type Image = Schemas['Image'];
 
 export type Product = {

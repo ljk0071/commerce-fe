@@ -11,19 +11,19 @@
 | POST | `/auth/signup` | `signup` | 없음 | 201 `AuthResponse` | 400 `VALIDATION_FAILED`, 409 `EMAIL_TAKEN` |
 | POST | `/auth/login` | `login` | 없음 | 200 `AuthResponse` | 400 `VALIDATION_FAILED`, 401 `INVALID_CREDENTIALS` |
 | POST | `/auth/oauth/token` | `exchangeOAuthCode` | 없음 | 200 `AuthResponse` | 400 `OAUTH_CODE_INVALID` 또는 `VALIDATION_FAILED` |
-| GET | `/me` | `getMe` | Bearer | 200 `User` | 401 `UNAUTHORIZED` |
-| GET | `/categories` | `listCategories` | 없음 | 200 `Category[]` | 500 `INTERNAL_ERROR` |
-| GET | `/products` | `listProducts` | 없음 | 200 `ProductPage` | 400 `VALIDATION_FAILED` |
-| GET | `/products/{productId}` | `getProduct` | 없음 | 200 `ProductDetail` | 404 `NOT_FOUND` |
-| GET | `/cart` | `getCart` | Bearer | 200 `Cart` | 401 `UNAUTHORIZED` |
-| PUT | `/cart/items/{productId}` | `setCartItem` | Bearer | 200 `Cart` | 400 `VALIDATION_FAILED`, 401, 404 `NOT_FOUND`, 409 `OUT_OF_STOCK` |
-| DELETE | `/cart/items/{productId}` | `removeCartItem` | Bearer | 200 `Cart` | 401 `UNAUTHORIZED` |
-| GET | `/orders` | `listOrders` | Bearer | 200 `OrderPage` | 401 `UNAUTHORIZED` |
-| POST | `/orders` | `createOrder` | Bearer, `Idempotency-Key` | 201 `Order`, 재전송이면 200 `Order` | 400, 401, 409 `CART_EMPTY` 또는 `OUT_OF_STOCK`, 422 `IDEMPOTENCY_KEY_REUSED` |
-| GET | `/orders/{orderId}` | `getOrder` | Bearer | 200 `Order` | 401, 404 `NOT_FOUND` |
-| POST | `/orders/{orderId}/payment/checkout` | `startPaymentCheckout` | Bearer | 200 `PaymentCheckout` | 401, 404, 409 `ORDER_NOT_PAYABLE` |
-| POST | `/orders/{orderId}/payment/confirm` | `confirmPayment` | Bearer, `Idempotency-Key` | 200 `Order` | 400, 401, 404, 409 `ORDER_NOT_PAYABLE` 또는 `PAYMENT_REJECTED`, 422 `PAYMENT_AMOUNT_MISMATCH` 또는 `IDEMPOTENCY_KEY_REUSED` |
-| POST | `/orders/{orderId}/cancel` | `cancelOrder` | Bearer | 200 `Order` | 401, 404, 409 `ORDER_NOT_CANCELLABLE` |
+| GET | `/me` | `getMe` | Bearer | 200 `UserResponse` | 401 `UNAUTHORIZED` |
+| GET | `/categories` | `listCategories` | 없음 | 200 `CategoryResponse[]` | 500 `INTERNAL_ERROR` |
+| GET | `/products` | `listProducts` | 없음 | 200 `ProductPageResponse` | 400 `VALIDATION_FAILED` |
+| GET | `/products/{productId}` | `getProduct` | 없음 | 200 `ProductDetailResponse` | 404 `NOT_FOUND` |
+| GET | `/cart` | `getCart` | Bearer | 200 `CartResponse` | 401 `UNAUTHORIZED` |
+| PUT | `/cart/items/{productId}` | `setCartItem` | Bearer | 200 `CartResponse` | 400 `VALIDATION_FAILED`, 401, 404 `NOT_FOUND`, 409 `OUT_OF_STOCK` |
+| DELETE | `/cart/items/{productId}` | `removeCartItem` | Bearer | 200 `CartResponse` | 401 `UNAUTHORIZED` |
+| GET | `/orders` | `listOrders` | Bearer | 200 `OrderPageResponse` | 401 `UNAUTHORIZED` |
+| POST | `/orders` | `createOrder` | Bearer, `Idempotency-Key` | 201 `OrderResponse`, 재전송이면 200 `OrderResponse` | 400, 401, 409 `CART_EMPTY` 또는 `OUT_OF_STOCK`, 422 `IDEMPOTENCY_KEY_REUSED` |
+| GET | `/orders/{orderId}` | `getOrder` | Bearer | 200 `OrderResponse` | 401, 404 `NOT_FOUND` |
+| POST | `/orders/{orderId}/payment/checkout` | `startPaymentCheckout` | Bearer | 200 `PaymentCheckoutResponse` | 401, 404, 409 `ORDER_NOT_PAYABLE` |
+| POST | `/orders/{orderId}/payment/confirm` | `confirmPayment` | Bearer, `Idempotency-Key` | 200 `OrderResponse` | 400, 401, 404, 409 `ORDER_NOT_PAYABLE` 또는 `PAYMENT_REJECTED`, 422 `PAYMENT_AMOUNT_MISMATCH` 또는 `IDEMPOTENCY_KEY_REUSED` |
+| POST | `/orders/{orderId}/cancel` | `cancelOrder` | Bearer | 200 `OrderResponse` | 401, 404, 409 `ORDER_NOT_CANCELLABLE` |
 
 브라우저는 백엔드를 직접 부르지 않는다. Next.js 서버만 부르므로 CORS 설정은 필요 없다. 결제의 토스 API 호출도 백엔드만 한다("토스페이먼츠 결제" 절). 예외는 소셜 로그인의 브라우저 경로 두 개(`/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`)다. 이것도 브라우저는 프론트엔드 도메인으로 오고, Next.js가 백엔드로 프록시한다. "소셜 로그인" 절을 본다.
 
@@ -65,7 +65,7 @@
 - `q`: 선택, `@Size(max = 100)`. 앞뒤 공백을 지우고 빈 문자열이면 없는 값으로 본다.
 - `sort`: 기본 `NEWEST`, `ProductSort` enum
 
-이 값으로 `PageRequest.of(page, size, sort)`를 만들어 조회하고 `Page<ProductSummary>`를 돌려준다.
+이 값으로 `PageRequest.of(page, size, sort)`를 만들어 조회하고 `Page<ProductSummaryResponse>`를 돌려준다.
 
 정렬은 항상 마지막에 `id DESC`를 붙인다. 동점 기준이 없으면 같은 상품이 두 페이지에 나오거나 어느 페이지에도 나오지 않는다.
 
@@ -79,7 +79,7 @@
 필터 규칙은 다음과 같다.
 
 - `q`는 앞뒤 공백을 빼고, 빈 문자열이면 무시한다. 상품명 부분 일치이고 대소문자를 구분하지 않는다. `%`, `_`, `\`는 이스케이프한다. 101자 이상이면 400이다.
-- `category`는 `Category.slug`다. 없는 slug면 200과 빈 페이지를 준다.
+- `category`는 `CategoryResponse.slug`다. 없는 slug면 200과 빈 페이지를 준다.
 - 정렬 enum에 없는 `sort` 값이면 400이다.
 
 ## 오류 응답
@@ -214,7 +214,7 @@ Apple은 `localhost`와 `http` 주소를 받지 않는다. Apple 로그인은 `n
 
 - `setCartItem`은 수량을 더하지 않고 지정한다. 같은 요청을 여러 번 받아도 결과가 같다.
 - `quantity`가 1보다 작거나 `maxPerOrder`보다 크면 400, `stockQuantity`보다 크면 409 `OUT_OF_STOCK`, 상품이 없으면 404다.
-- `CartItem.maxQuantity`는 응답을 만들 때의 `min(stockQuantity, maxPerOrder)`다. 재고가 0이면 0이다. 장바구니 수량은 재고를 잡지 않으므로, 다른 주문이 재고를 가져가면 다음 응답에서 `maxQuantity`가 `quantity`보다 작아질 수 있다. 그래도 `quantity`는 그대로 둔다.
+- `CartItemResponse.maxQuantity`는 응답을 만들 때의 `min(stockQuantity, maxPerOrder)`다. 재고가 0이면 0이다. 장바구니 수량은 재고를 잡지 않으므로, 다른 주문이 재고를 가져가면 다음 응답에서 `maxQuantity`가 `quantity`보다 작아질 수 있다. 그래도 `quantity`는 그대로 둔다.
 - 프론트엔드는 `maxQuantity`에서 수량 버튼을 멈춘다. 그 사이 재고가 줄면 `setCartItem`의 409 `OUT_OF_STOCK`이 여전히 마지막 검사다.
 - `removeCartItem`은 항목이 없어도 200과 현재 장바구니를 준다.
 - 두 요청 모두 변경 후 장바구니 전체를 돌려준다.
@@ -363,7 +363,7 @@ update product
 4. `tossOrderId`가 저장한 값과 다르거나 `amount`가 주문 `total`과 다르면 422 `PAYMENT_AMOUNT_MISMATCH`다. 토스를 부르지 않는다. 브라우저 콘솔에서 위젯 금액을 바꾸면 토스 인증은 바뀐 금액으로 끝나고 `successUrl`에도 그 금액이 온다. 이 검사가 그 결제를 막는 유일한 곳이다. 토스 승인 API는 인증 때와 다른 금액만 막는다.
 5. 토스를 부르기 전에 승인 시도를 별도 트랜잭션(`@Transactional(propagation = Propagation.REQUIRES_NEW)`)으로 먼저 커밋한다(`payment` 행에 `payment_key`, `toss_order_id`, `amount`, 상태 `CONFIRMING`). 응답을 받기 전에 서버가 죽어도 어떤 `paymentKey`를 승인하려 했는지 남기기 위해서다.
 6. `POST https://api.tosspayments.com/v1/payments/confirm`에 `{paymentKey, orderId: tossOrderId, amount}`를 보낸다. 헤더는 인증 헤더, `Content-Type: application/json`, 토스용 `Idempotency-Key`다(아래).
-7. 200이고 응답 `status`가 `DONE`이면 주문을 `PAID`로, `paid_at`을 지금으로 바꾸고 `payment` 행에 `method`, `approvedAt`, `receipt.url`을 적는다. 응답의 `Order.payment`가 이 값이다.
+7. 200이고 응답 `status`가 `DONE`이면 주문을 `PAID`로, `paid_at`을 지금으로 바꾸고 `payment` 행에 `method`, `approvedAt`, `receipt.url`을 적는다. 응답의 `OrderResponse.payment`가 이 값이다.
 8. 200이지만 `status`가 `DONE`이 아니면(가상계좌의 `WAITING_FOR_DEPOSIT`) 그 결제를 바로 토스 취소 API로 취소하고 409 `PAYMENT_REJECTED`를 준다. 이 서비스는 입금을 기다리는 결제수단을 받지 않는다. 운영 계약 뒤에는 결제 어드민에서 가상계좌를 결제 UI에서 빼 둔다.
 9. 토스가 4xx와 `{code, message}`로 거절하면 409 `PAYMENT_REJECTED`다. `detail`은 토스 `message` 그대로, 확장 필드 `tossCode`는 토스 `code`다(예 `REJECT_CARD_COMPANY`, `NOT_FOUND_PAYMENT_SESSION`). 주문은 `PENDING_PAYMENT`로 남고, 1에서 넣은 키 행은 롤백되어 남지 않는다. 프론트엔드는 실패 화면에 `detail`과 "오류 코드 {tossCode}"를 보여 주고 다시 결제하게 한다.
 
@@ -400,7 +400,7 @@ update product
 
 ### 영수증과 결제 정보
 
-- `PaymentSummary.method`는 토스 응답 `method`를 그대로 준다(`카드`, `간편결제`, `계좌이체`, `휴대폰` 등). 프론트엔드는 이 문자열을 그대로 보여 준다.
+- `PaymentSummaryResponse.method`는 토스 응답 `method`를 그대로 준다(`카드`, `간편결제`, `계좌이체`, `휴대폰` 등). 프론트엔드는 이 문자열을 그대로 보여 준다.
 - `approvedAt`은 토스 응답의 `approvedAt`이다.
 - `receiptUrl`은 토스 응답 `receipt.url`이다. 없으면 `null`이다. 테스트 환경에서도 주소는 나오지만 실제 내용은 없다. 프론트엔드는 `https:` 주소일 때만 링크를 그린다.
 - 결제 전 주문의 `payment`는 `null`이다.
@@ -421,7 +421,7 @@ update product
 결제 기한은 주문 생성 시각에서 30분이다.
 
 - `@Scheduled(fixedDelay = 60_000)` 작업이 `status = 'PENDING_PAYMENT' and payment_due_at <= now()`인 주문을 찾는다. 주문마다 트랜잭션 하나에서 행을 잠그고, 상태와 기한을 다시 확인하고, `CANCELLED`로 바꾸고, 재고를 돌려준다. 승인 중(`CONFIRMING`)인 결제가 있는 주문은 토스에 먼저 조회한다("타임아웃과 응답을 못 받은 승인").
-- `getOrder`, `listOrders`, `startPaymentCheckout`, `confirmPayment`, `cancelOrder`는 기한이 지난 `PENDING_PAYMENT` 주문을 만나면 같은 만료 처리를 먼저 하고 응답한다. 계약(`Order.paymentDueAt`)이 이 규칙을 정한다. 응답의 `PENDING_PAYMENT` 주문은 항상 `paymentDueAt`이 미래이고, `allowedActions`의 `PAY`가 실제로 성공한다.
+- `getOrder`, `listOrders`, `startPaymentCheckout`, `confirmPayment`, `cancelOrder`는 기한이 지난 `PENDING_PAYMENT` 주문을 만나면 같은 만료 처리를 먼저 하고 응답한다. 계약(`OrderResponse.paymentDueAt`)이 이 규칙을 정한다. 응답의 `PENDING_PAYMENT` 주문은 항상 `paymentDueAt`이 미래이고, `allowedActions`의 `PAY`가 실제로 성공한다.
 - 목 서버는 모든 요청 앞에서 만료 처리를 한다. 그래서 목 서버에서는 만료로 돌아온 재고가 `getProduct`와 `setCartItem`에 바로 보인다. 백엔드는 이 두 경로에서 예약 작업 주기(60초)만큼 늦을 수 있고, 계약은 이를 허용한다.
 
 ## 호환성 확인

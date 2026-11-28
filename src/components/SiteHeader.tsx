@@ -22,7 +22,7 @@ export async function SiteHeader() {
         <Link href="/" className={styles.wordmark}>
           <span translate="no" className={styles.name}>
             첫마디
-            {/* Read in the footer and the page description; here it only dresses the name, so the link stays "첫마디 홈". */}
+            {/* Read in the page description; here it only dresses the name, so the link stays "첫마디 홈". */}
             <span aria-hidden="true" className={styles.tagline}>
               {MOTTO}
             </span>

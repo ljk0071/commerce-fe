@@ -5,21 +5,21 @@ type Schemas = components["schemas"];
 
 export type Money = Schemas["Money"];
 export type Image = Schemas["Image"];
-export type Category = Schemas["Category"];
+export type Category = Schemas["CategoryResponse"];
 export type ProductSort = Schemas["ProductSort"];
 export type StockStatus = Schemas["StockStatus"];
-export type ProductSummary = Schemas["ProductSummary"];
-export type ProductDetail = Schemas["ProductDetail"];
-export type User = Schemas["User"];
-export type Cart = Schemas["Cart"];
-export type CartItem = Schemas["CartItem"];
+export type ProductSummary = Schemas["ProductSummaryResponse"];
+export type ProductDetail = Schemas["ProductDetailResponse"];
+export type User = Schemas["UserResponse"];
+export type Cart = Schemas["CartResponse"];
+export type CartItem = Schemas["CartItemResponse"];
 export type ShippingAddress = Schemas["ShippingAddress"];
-export type PaymentCheckout = Schemas["PaymentCheckout"];
+export type PaymentCheckout = Schemas["PaymentCheckoutResponse"];
 export type ConfirmPaymentRequest = Schemas["ConfirmPaymentRequest"];
-export type PaymentSummary = Schemas["PaymentSummary"];
+export type PaymentSummary = Schemas["PaymentSummaryResponse"];
 export type OrderStatus = Schemas["OrderStatus"];
-export type OrderSummary = Schemas["OrderSummary"];
-export type Order = Schemas["Order"];
+export type OrderSummary = Schemas["OrderSummaryResponse"];
+export type Order = Schemas["OrderResponse"];
 export type OrderAction = Order["allowedActions"][number];
 
 export interface ProductQuery {

@@ -11,7 +11,7 @@ import { check, type FieldError, type Rule, type Shape } from './validate.ts';
 type Schemas = components['schemas'];
 type Money = Schemas['Money'];
 type OrderStatus = Schemas['OrderStatus'];
-type Action = Schemas['Order']['allowedActions'][number];
+type Action = Schemas['OrderResponse']['allowedActions'][number];
 
 export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway };
 
@@ -167,9 +167,9 @@ function pageOf<T, R>(items: T[], page: number, size: number, render: (item: T) 
   return { content: items.slice(page * size, page * size + size).map(render), page: metadata };
 }
 
-const toUser = (u: User): Schemas['User'] => ({ id: u.id, email: u.email, name: u.name });
+const toUser = (u: User): Schemas['UserResponse'] => ({ id: u.id, email: u.email, name: u.name });
 
-const toSummary = (p: Product): Schemas['ProductSummary'] => ({
+const toSummary = (p: Product): Schemas['ProductSummaryResponse'] => ({
   id: p.id,
   brand: p.brand,
   name: p.name,
@@ -180,7 +180,7 @@ const toSummary = (p: Product): Schemas['ProductSummary'] => ({
   category: p.category,
 });
 
-const toDetail = (p: Product): Schemas['ProductDetail'] => ({
+const toDetail = (p: Product): Schemas['ProductDetailResponse'] => ({
   ...toSummary(p),
   description: p.description,
   images: p.images,
@@ -188,13 +188,13 @@ const toDetail = (p: Product): Schemas['ProductDetail'] => ({
   maxPerOrder: p.maxPerOrder,
 });
 
-const toOrderLine = (l: OrderLine): Schemas['OrderLine'] => ({ ...l, unitPrice: won(l.unitPrice), lineTotal: won(l.unitPrice * l.quantity) });
+const toOrderLine = (l: OrderLine): Schemas['OrderLineResponse'] => ({ ...l, unitPrice: won(l.unitPrice), lineTotal: won(l.unitPrice * l.quantity) });
 const orderNumber = (o: Order) => `${iso(o.createdAt).slice(0, 10).replaceAll('-', '')}-${String(o.id).padStart(6, '0')}`;
 const orderTotal = (o: Order) => totals(o.lines.map(toOrderLine)).total;
 /** Toss's orderName: at most 100 characters, like "베이직 캔버스 에코백 외 2건". */
 const orderName = (o: Order) => [...`${o.lines[0].name}${o.lines.length > 1 ? ` 외 ${o.lines.length - 1}건` : ''}`].slice(0, 100).join('');
 
-function toOrder(o: Order): Schemas['Order'] {
+function toOrder(o: Order): Schemas['OrderResponse'] {
   const lines = o.lines.map(toOrderLine);
   return {
     id: o.id,
@@ -212,7 +212,7 @@ function toOrder(o: Order): Schemas['Order'] {
   };
 }
 
-const toOrderSummary = (o: Order): Schemas['OrderSummary'] => ({
+const toOrderSummary = (o: Order): Schemas['OrderSummaryResponse'] => ({
   id: o.id,
   orderNumber: orderNumber(o),
   status: o.status,
@@ -271,8 +271,8 @@ export function createApp(options: AppOptions = {}) {
     return cart;
   }
 
-  function toCart(cart: Map<number, number>): Schemas['Cart'] {
-    const items = [...cart].map(([productId, quantity]): Schemas['CartItem'] => {
+  function toCart(cart: Map<number, number>): Schemas['CartResponse'] {
+    const items = [...cart].map(([productId, quantity]): Schemas['CartItemResponse'] => {
       const p = products.get(productId)!;
       return {
         productId,
@@ -439,7 +439,7 @@ export function createApp(options: AppOptions = {}) {
       const me = r.user();
       const order = ownOrder(me, pathId(r, 'orderId'));
       if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
-      const checkout: Schemas['PaymentCheckout'] = {
+      const checkout: Schemas['PaymentCheckoutResponse'] = {
         clientKey: toss.clientKey,
         customerKey: customerKeyOf(me),
         tossOrderId: order.tossOrderId,

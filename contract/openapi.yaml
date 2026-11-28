@@ -162,7 +162,7 @@ paths:
           description: 현재 사용자
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/User' }
+              schema: { $ref: '#/components/schemas/UserResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/categories:
     get:
@@ -176,7 +176,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Category' }
+                items: { $ref: '#/components/schemas/CategoryResponse' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/products:
     get:
@@ -207,7 +207,7 @@ paths:
           description: 상품 목록 페이지
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ProductPage' }
+              schema: { $ref: '#/components/schemas/ProductPageResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
   /api/v1/products/{productId}:
     get:
@@ -221,7 +221,7 @@ paths:
           description: 상품 상세
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ProductDetail' }
+              schema: { $ref: '#/components/schemas/ProductDetailResponse' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/cart:
     get:
@@ -234,7 +234,7 @@ paths:
           description: 현재 사용자의 장바구니. 비어 있어도 200.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Cart' }
+              schema: { $ref: '#/components/schemas/CartResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/cart/items/{productId}:
     put:
@@ -257,7 +257,7 @@ paths:
           description: 변경 후 장바구니 전체
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Cart' }
+              schema: { $ref: '#/components/schemas/CartResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -275,7 +275,7 @@ paths:
           description: 변경 후 장바구니 전체
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Cart' }
+              schema: { $ref: '#/components/schemas/CartResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/orders:
     get:
@@ -292,7 +292,7 @@ paths:
           description: 주문 목록 페이지
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/OrderPage' }
+              schema: { $ref: '#/components/schemas/OrderPageResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [orders]
@@ -318,12 +318,12 @@ paths:
           description: 새 주문
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: { $ref: '#/components/schemas/OrderResponse' }
         '200':
           description: 같은 Idempotency-Key로 이미 만든 주문
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: { $ref: '#/components/schemas/OrderResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
@@ -349,7 +349,7 @@ paths:
           description: 주문 상세
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: { $ref: '#/components/schemas/OrderResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/orders/{orderId}/payment/checkout:
@@ -370,7 +370,7 @@ paths:
           description: 결제위젯에 넘길 값
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PaymentCheckout' }
+              schema: { $ref: '#/components/schemas/PaymentCheckoutResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
@@ -408,7 +408,7 @@ paths:
           description: 결제 후 주문
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: { $ref: '#/components/schemas/OrderResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -438,7 +438,7 @@ paths:
           description: 취소 후 주문
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: { $ref: '#/components/schemas/OrderResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
@@ -555,7 +555,7 @@ components:
       type: string
       description: 'IN_STOCK: 재고 10개 이상, LOW_STOCK: 1~9개, SOLD_OUT: 0개'
       enum: [IN_STOCK, LOW_STOCK, SOLD_OUT]
-    Category:
+    CategoryResponse:
       type: object
       required: [id, slug, name]
       properties:
@@ -570,7 +570,7 @@ components:
         alt: { type: string, description: 대체 텍스트. 장식 이미지면 빈 문자열 }
         width: { type: integer, minimum: 1 }
         height: { type: integer, minimum: 1 }
-    ProductSummary:
+    ProductSummaryResponse:
       type: object
       required: [id, brand, name, price, thumbnail, stockStatus, category]
       properties:
@@ -590,10 +590,10 @@ components:
           description: 정가 대비 할인율(%). listPrice가 있을 때만 있다. 백엔드가 floor((listPrice - price) * 100 / listPrice)로 계산하고 프론트엔드는 다시 계산하지 않는다
         thumbnail: { $ref: '#/components/schemas/Image' }
         stockStatus: { $ref: '#/components/schemas/StockStatus' }
-        category: { $ref: '#/components/schemas/Category' }
-    ProductDetail:
+        category: { $ref: '#/components/schemas/CategoryResponse' }
+    ProductDetailResponse:
       allOf:
-        - $ref: '#/components/schemas/ProductSummary'
+        - $ref: '#/components/schemas/ProductSummaryResponse'
         - type: object
           required: [description, images, stockQuantity, maxPerOrder]
           properties:
@@ -604,15 +604,15 @@ components:
               items: { $ref: '#/components/schemas/Image' }
             stockQuantity: { type: integer, minimum: 0 }
             maxPerOrder: { type: integer, minimum: 1, description: 한 주문에 담을 수 있는 최대 수량 }
-    ProductPage:
+    ProductPageResponse:
       type: object
       required: [content, page]
       properties:
         content:
           type: array
-          items: { $ref: '#/components/schemas/ProductSummary' }
+          items: { $ref: '#/components/schemas/ProductSummaryResponse' }
         page: { $ref: '#/components/schemas/PageMetadata' }
-    User:
+    UserResponse:
       type: object
       required: [id, email, name]
       properties:
@@ -638,8 +638,8 @@ components:
       properties:
         accessToken: { type: string }
         expiresIn: { type: integer, description: 초 단위 유효 시간 }
-        user: { $ref: '#/components/schemas/User' }
-    CartItem:
+        user: { $ref: '#/components/schemas/UserResponse' }
+    CartItemResponse:
       type: object
       required: [productId, name, thumbnail, unitPrice, quantity, lineTotal, stockStatus, maxPerOrder, maxQuantity]
       properties:
@@ -655,14 +655,14 @@ components:
           type: integer
           minimum: 0
           description: 지금 지정할 수 있는 최대 수량. min(현재 재고, maxPerOrder). 0이면 품절이다.
-    Cart:
+    CartResponse:
       type: object
       required: [items, itemCount, subtotal, shippingFee, freeShippingThreshold, total]
       properties:
         items:
           type: array
           description: 담은 순서대로
-          items: { $ref: '#/components/schemas/CartItem' }
+          items: { $ref: '#/components/schemas/CartItemResponse' }
         itemCount: { type: integer, minimum: 0, description: 수량 합계 }
         subtotal: { $ref: '#/components/schemas/Money' }
         shippingFee:
@@ -692,7 +692,7 @@ components:
       required: [shippingAddress]
       properties:
         shippingAddress: { $ref: '#/components/schemas/ShippingAddress' }
-    PaymentCheckout:
+    PaymentCheckoutResponse:
       type: object
       description: 토스페이먼츠 결제위젯 SDK v2에 넘길 값
       required: [clientKey, customerKey, tossOrderId, orderName, amount, customerName, customerEmail]
@@ -717,7 +717,7 @@ components:
         paymentKey: { type: string, minLength: 1, maxLength: 200 }
         tossOrderId: { type: string, pattern: '^[A-Za-z0-9_-]{6,64}$' }
         amount: { type: integer, format: int64, minimum: 0, description: successUrl 쿼리의 amount. 원 단위 }
-    PaymentSummary:
+    PaymentSummaryResponse:
       type: object
       required: [method, approvedAt, receiptUrl]
       properties:
@@ -733,7 +733,7 @@ components:
         PAID → CANCELLED (사용자 취소, 환불)
         SHIPPED, DELIVERED 이후 취소 불가. SHIPPED/DELIVERED 전이는 백엔드(관리자) 전용.
       enum: [PENDING_PAYMENT, PAID, SHIPPED, DELIVERED, CANCELLED]
-    OrderLine:
+    OrderLineResponse:
       type: object
       required: [productId, name, thumbnail, unitPrice, quantity, lineTotal]
       properties:
@@ -743,7 +743,7 @@ components:
         unitPrice: { $ref: '#/components/schemas/Money' }
         quantity: { type: integer, minimum: 1 }
         lineTotal: { $ref: '#/components/schemas/Money' }
-    OrderSummary:
+    OrderSummaryResponse:
       type: object
       required: [id, orderNumber, status, createdAt, total, firstLineName, lineCount]
       properties:
@@ -754,7 +754,7 @@ components:
         total: { $ref: '#/components/schemas/Money' }
         firstLineName: { type: string }
         lineCount: { type: integer, minimum: 1 }
-    Order:
+    OrderResponse:
       type: object
       required: [id, orderNumber, status, createdAt, paymentDueAt, paidAt, cancelledAt, lines, subtotal, shippingFee, total, shippingAddress, payment, allowedActions]
       properties:
@@ -771,7 +771,7 @@ components:
         lines:
           type: array
           minItems: 1
-          items: { $ref: '#/components/schemas/OrderLine' }
+          items: { $ref: '#/components/schemas/OrderLineResponse' }
         subtotal: { $ref: '#/components/schemas/Money' }
         shippingFee: { $ref: '#/components/schemas/Money' }
         total: { $ref: '#/components/schemas/Money' }
@@ -779,7 +779,7 @@ components:
         payment:
           description: PAID 이후 결제 정보. 결제 전이면 null
           oneOf:
-            - $ref: '#/components/schemas/PaymentSummary'
+            - $ref: '#/components/schemas/PaymentSummaryResponse'
             - type: 'null'
         allowedActions:
           type: array
@@ -789,13 +789,13 @@ components:
           items:
             type: string
             enum: [PAY, CANCEL]
-    OrderPage:
+    OrderPageResponse:
       type: object
       required: [content, page]
       properties:
         content:
           type: array
-          items: { $ref: '#/components/schemas/OrderSummary' }
+          items: { $ref: '#/components/schemas/OrderSummaryResponse' }
         page: { $ref: '#/components/schemas/PageMetadata' }
     ErrorCode:
       type: string

@@ -38,8 +38,8 @@ export interface HomeFeature {
 export const BANNER = {
   category: "outer",
   eyebrow: "기획전",
-  headline: "첫마디 겨울 아우터",
-  blurb: "찬 바람 부는 날에도 첫마디가 가볍게 나오도록, 겨울 아우터를 모았습니다.",
+  headline: "겨울 아우터",
+  blurb: "찬 바람 부는 날, 가볍게 걸쳐 나서기 좋은 겨울 아우터를 모았습니다.",
   cta: "아우터 전체 보기",
 } as const;
 
