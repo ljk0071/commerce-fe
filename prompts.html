@@ -358,6 +358,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>데스크톱도 휴대폰처럼 캐치프레이즈를 "첫마디" 아래에 두고, 이름은 그 줄 위 가운데에 세웠습니다(<code>justify-items: center</code>). 데스크톱과 휴대폰 캡처를 열어 확인했습니다.</li><li>남은 react-doctor 경고는 <code>no-fetch-in-effect</code> 하나입니다. 무한 스크롤 목록이 다음 페이지를 effect에서 받는 자리입니다. 이 effect는 피드 상태 기계의 loading 상태 하나를 실행하고 <code>AbortController</code>로 취소합니다. 늦게 온 응답은 세대 번호로 버리므로, 규칙 문서가 오탐으로 드는 경우에 해당합니다. 요청을 이벤트 처리기로 옮기면 화면 끝 감지와 "더 보기"가 같은 순간에 불릴 때 요청이 두 번 나갈 수 있어서 그대로 두었습니다. 이유는 <code>docs/react-doctor.md</code>에 적혀 있습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>axe 0</li><li>캡처 45장 갱신</li></ul>
     </article>
+    <article class="entry" id="p48">
+      <header><span class="no">#48</span><h3>워드마크 왼쪽 정렬로 되돌리기, 이동 중 표시 방식 조사</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 왼쪽 정렬이 낫네. 왼쪽 정렬로 해줘. 그리고 카테고리 메뉴나 다른 페이지를 누를 때 기존 text옆에 로딩 스피너가 보이는데 이런방식이 아니라 좀 더 나은 ux를 제공하고싶어. 이건 간격이 바뀌어서 별로야. 어떤 좋은 방식이 있을지 조사해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"첫마디"와 캐치프레이즈를 같은 왼쪽 선에 맞췄습니다.</li><li>링크 옆 스피너가 글자 간격을 바꾸는 문제를 조사했습니다. Next.js 문서도 <code>useLinkStatus</code>의 인라인 표시는 레이아웃을 밀기 쉽다며 라우트 단위 <code>loading.js</code>와 prefetch를 먼저 권합니다. NN/g의 응답 시간 기준(0.1초, 1초, 10초)과 스켈레톤 화면 지침, 그리고 표시를 늦게 띄워 깜빡임을 막는 디자인 시스템 관행을 함께 비교했습니다. 상단 진행 막대, 탭 즉시 선택과 목록 흐리게 하기, 스켈레톤, 뷰 트랜지션의 네 방식을 정리해 사용자에게 고르도록 했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>조사만</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

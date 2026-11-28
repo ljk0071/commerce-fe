@@ -48,14 +48,14 @@
 
 /*
  * The shop's name, 첫마디, set in the body face: no frame, no tilt, bold in the signature apricot with the
- * tracking pulled in. The shop's line sits under it in small grey type, with the name centred over the line,
- * and is left out where a phone is too narrow to hold it next to the account links.
+ * tracking pulled in. The shop's line sits under it in small grey type, both on the same left edge, and is
+ * left out where a phone is too narrow to hold it next to the account links.
  */
 .wordmark {
   grid-area: brand;
   display: inline-grid;
   align-content: center;
-  justify-items: center;
+  justify-items: start;
   min-block-size: var(--target-size);
   text-decoration: none;
   white-space: nowrap;
