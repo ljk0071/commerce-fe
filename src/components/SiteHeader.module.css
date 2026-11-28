@@ -22,9 +22,13 @@
   translate: 0 -100%;
 }
 
+/*
+ * Slides up and back down over a third of a second on a curve that starts and ends gently, so the move reads
+ * as a slide rather than a jump. Under reduced motion it goes at once.
+ */
 @media (prefers-reduced-motion: no-preference) {
   .header {
-    transition: translate 0.2s var(--ease-out);
+    transition: translate 0.32s cubic-bezier(0.3, 0, 0.2, 1);
   }
 }
 

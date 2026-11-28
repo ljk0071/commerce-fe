@@ -20,7 +20,16 @@ export default defineConfig({
     timezoneId: "Asia/Seoul",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Safari's engine, for what only matters there: the swipe-back gesture and the header that hides on the way
+    // down without scroll-state queries. E2E_WEBKIT_ALL=1 runs every spec in it, for a full pass on Safari.
+    {
+      name: "webkit",
+      use: { ...devices["iPhone 13"] },
+      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts"],
+    },
+  ],
   webServer: [
     ...(USES_MOCK
       ? [

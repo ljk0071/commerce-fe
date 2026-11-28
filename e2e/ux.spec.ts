@@ -6,18 +6,33 @@ test.use(MOBILE);
 const header = (page: Page) => page.getByRole("banner");
 const headerBottom = (page: Page) => header(page).evaluate((element) => element.getBoundingClientRect().bottom);
 
-test("ux: the site header hides while scrolling down and returns on scrolling up", async ({ page }) => {
+/** Scrolls by a wheel where there is one; mobile Safari has none, so there the page is scrolled from inside. */
+async function scrollPage(page: Page, by: number, browserName: string) {
+  if (browserName === "webkit") await page.evaluate((by) => window.scrollBy(0, by), by);
+  else await page.mouse.wheel(0, by);
+}
+
+test("ux: the site header hides while scrolling down and returns on scrolling up", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  await page.mouse.wheel(0, 600);
+  // It slides away rather than jumping, unless the reader has asked for less motion. The slide's length is
+  // read the moment it starts.
+  await header(page).evaluate((element) => {
+    element.addEventListener("transitionrun", () => {
+      const durations = element.getAnimations().map((animation) => Number(animation.effect?.getTiming().duration));
+      element.dataset.slide = String(Math.max(0, ...durations));
+    });
+  });
+  await scrollPage(page, 600, browserName);
+  await expect.poll(() => header(page).evaluate((element) => Number(element.dataset.slide ?? 0))).toBeGreaterThanOrEqual(300);
   await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
 
-  await page.mouse.wheel(0, -100);
+  await scrollPage(page, -100, browserName);
   await expect.poll(() => headerBottom(page)).toBeGreaterThan(0);
 });
 
-test("ux: without scroll-state queries, as in Safari, the header still hides on the way down", async ({ page }) => {
+test("ux: without scroll-state queries, as in Safari, the header still hides on the way down", async ({ page, browserName }) => {
   // The browser under test has the query, so it is taken away the way Safari lacks it.
   await page.addInitScript(() => {
     const supports = CSS.supports.bind(CSS);
@@ -28,19 +43,19 @@ test("ux: without scroll-state queries, as in Safari, the header still hides on 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const hiddenByScript = () => header(page).evaluate((element) => /hidden/.test(element.className));
 
-  await page.mouse.wheel(0, 600);
+  await scrollPage(page, 600, browserName);
   await expect.poll(hiddenByScript).toBe(true);
   await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
 
-  await page.mouse.wheel(0, -100);
+  await scrollPage(page, -100, browserName);
   await expect.poll(hiddenByScript).toBe(false);
   await expect.poll(() => headerBottom(page)).toBeGreaterThan(0);
 });
 
-test("ux: the site header stays in view while it holds keyboard focus", async ({ page }) => {
+test("ux: the site header stays in view while it holds keyboard focus", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.mouse.wheel(0, 600);
+  await scrollPage(page, 600, browserName);
   await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
 
   await header(page).getByRole("link", { name: "장바구니" }).focus();

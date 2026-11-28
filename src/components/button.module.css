@@ -1,7 +1,7 @@
 /*
  * Two buttons, and one variant. The primary is a filled near-black plate and carries the page's one decision;
  * the secondary is white inside a hairline. Both are rectangles with a 2px corner. The danger plate takes the
- * primary's place only where the decision cannot be undone.
+ * primary's place only where the decision cannot be undone, and the outlined danger button opens that decision.
  */
 .button {
   display: inline-flex;
@@ -53,6 +53,17 @@
   border-color: color-mix(in oklab, var(--danger) 88%, var(--fg));
   background: color-mix(in oklab, var(--danger) 88%, var(--fg));
   color: var(--on-fg);
+}
+
+/* The button that opens that confirm: the secondary button, outlined and lettered in the same rose. */
+.dangerOutline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.dangerOutline:hover {
+  background: color-mix(in oklab, var(--danger) 8%, var(--surface));
+  color: var(--danger);
 }
 
 .block {
