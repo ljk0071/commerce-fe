@@ -19,10 +19,12 @@ export const HOVER_DWELL_MS = 300;
  * loading boundary. The full prefetch on intent is what lets a click show the page with its data at once.
  * Next.js prefetches only in a production build (next build, next start); next dev fetches on click.
  */
-/** The path a Link's href points at, without its query: "/products/7" for "/products/7?from=list". */
-function pathOf(href: ComponentProps<typeof Link>["href"]): string | null {
-  const raw = typeof href === "string" ? href : (href.pathname ?? null);
-  return raw === null ? null : (raw.split(/[?#]/)[0] ?? null);
+/** Where a Link goes, as a path and query: "/?category=outer", "/products/7". */
+function hrefOf(href: ComponentProps<typeof Link>["href"]): string | null {
+  if (typeof href === "string") return href.split("#")[0] ?? null;
+  if (!href.pathname) return null;
+  const query = href.query && typeof href.query === "object" ? new URLSearchParams(href.query as Record<string, string>).toString() : "";
+  return query ? `${href.pathname}?${query}` : href.pathname;
 }
 
 export function IntentLink({ onMouseEnter, onMouseLeave, onFocus, onTouchStart, prefetch, children, ...props }: ComponentProps<typeof Link>) {
@@ -53,7 +55,7 @@ export function IntentLink({ onMouseEnter, onMouseLeave, onFocus, onTouchStart, 
       }}
     >
       {children}
-      <LinkPending to={pathOf(props.href)} />
+      <LinkPending to={hrefOf(props.href)} />
     </Link>
   );
 }

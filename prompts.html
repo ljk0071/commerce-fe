@@ -61,7 +61,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
     <li><b>164</b><span>단위 테스트</span></li>
-    <li><b>193</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>197</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -429,6 +429,16 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>[Image #5] 기본 select box css가 적용되다보니 아마 같은 크기로 선언되어있어도 이렇게 옆에 있는 label과 차이가 나는것 처럼 보이는데, 이런 부분 다 수정좀 부탁해.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>원인은 두 가지였습니다. 모든 입력칸과 select가 iOS 확대를 막는 <code>max(1rem, 1em)</code>(16px)를 데스크톱에서도 써서 14px 라벨보다 컸고, Safari가 select와 검색칸에 자체 둥근 모양을 입혔습니다.</li><li>이제 컨트롤은 둘레 글자 크기를 이어받아 데스크톱에서는 라벨과 같은 14px입니다. 16px는 터치 화면(<code>pointer: coarse</code>)에만 적용하고, 그때는 폼 라벨도 16px로 올려 짝을 맞춥니다. select는 <code>appearance: none</code>에 글자색으로 그린 화살표를 달아 다른 입력칸과 같은 각진 1px 상자로 그립니다. 검색칸의 Safari 둥근 모양도 지웠습니다. select 값의 굵기도 라벨의 600을 이어받지 않게 400으로 고정했습니다.</li><li>modern-web-guidance의 branded-select-styling 가이드는 iOS 기본 휠 선택기를 쓰려면 <code>appearance: base-select</code>를 쓰지 말라고 합니다. 그래서 닫힌 모양만 바꾸고 목록은 OS 기본을 그대로 둡니다. Chromium과 WebKit에서 데스크톱과 휴대폰의 라벨·select 글자 크기를 재서 같은지 확인했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>E2E 193</li><li>캡처 45장 갱신</li></ul>
+    </article>
+    <article class="entry" id="p60">
+      <header><span class="no">#60</span><h3>뼈대 화면을 실제 레이아웃에 맞추기, 수량 select와 라벨 크기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>상세페이지 -&gt; 메인로고 클릭시 skeleton 모형이 안맞고, 리스트 -&gt; 상세 들어갈때 모형자체는 맞는데, 레이아웃 위치가 좀 안맞네. 스켈레톤에서 제품 설명 부분이 실제 렌더링보다 좀 더 높은데?
+
+그리고 select box 수정한거 확인해보니 너무 크다. 수량이라는 글자 높이에 맞게 수정해줘.
+
+그러면 수량 글자를 좀 키워줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>로고로 "/"에 갈 때 목록 뼈대가 뜨던 것을 고쳤습니다. 이동할 주소의 쿼리까지 보고, 필터 없는 "/"이면 배너 모양 뼈대(<code>HomeSkeleton</code>)를 그립니다.</li><li>상세 뼈대가 실제보다 높았던 이유는 이동 경로 줄과 정가 줄이 빠져 있었기 때문입니다. 이제 뼈대는 실제 페이지의 CSS 모듈(<code>page.module.css</code>, <code>home.module.css</code>, <code>ProductCard</code>, <code>ListToolbar</code>, <code>AddToCartForm</code>)을 그대로 씁니다. 글자 줄은 그 줄의 글자 크기로 <code>1lh</code> 높이를 차지하고 가운데에 막대만 그립니다. 뼈대의 사진·브랜드·배너 사진 위치가 실제와 2px 안쪽인지 e2e로 잽니다.</li><li>수량 select를 44px 컨트롤 높이에서 36px로 줄이고, "수량" 라벨과 select 글자를 16px로 키워 한 줄로 읽히게 했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 197</li><li>단위 164</li><li>캡처 45장 갱신</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

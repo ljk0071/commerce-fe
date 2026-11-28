@@ -3,17 +3,27 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { isNavigating, navigationTarget, subscribeNavigation } from "../navigation-progress";
-import { ListSkeleton, ProductSkeleton } from "./Skeletons";
+import { HomeSkeleton, ListSkeleton, ProductSkeleton } from "./Skeletons";
 
 /** A page that comes within this long shows no skeleton, so a fast move does not flash one. */
 const DELAY_MS = 200;
 
-/** The skeleton for a path, for the pages that have no loading.tsx of their own. */
-function skeletonFor(path: string) {
-  if (path === "/") return <ListSkeleton />;
-  if (/^\/products\/[^/]+$/.test(path)) return <ProductSkeleton />;
+/** "/" with no filter is the shop's front page (banner first); with a category, a search or a sort it is a list. */
+function isFrontPage(query: URLSearchParams) {
+  const sort = query.get("sort");
+  const page = query.get("page");
+  return !query.get("category") && !query.get("q") && (!sort || sort === "NEWEST") && (!page || page === "1");
+}
+
+/** The skeleton for an href, for the pages that have no loading.tsx of their own. */
+function skeletonFor(href: string) {
+  const url = new URL(href, "http://shop.invalid");
+  if (url.pathname === "/") return isFrontPage(url.searchParams) ? <HomeSkeleton /> : <ListSkeleton />;
+  if (/^\/products\/[^/]+$/.test(url.pathname)) return <ProductSkeleton />;
   return null;
 }
+
+const pathOf = (href: string) => new URL(href, "http://shop.invalid").pathname;
 
 /**
  * The page skeleton for a move to the product list or to a product, shown in place of the page being left.
@@ -26,7 +36,7 @@ function skeletonFor(path: string) {
 export function RouteSkeleton() {
   const pathname = usePathname();
   const target = useSyncExternalStore(subscribeNavigation, () => (isNavigating() ? navigationTarget() : null), () => null);
-  const leaving = target !== null && target !== pathname ? target : null;
+  const leaving = target !== null && pathOf(target) !== pathname ? target : null;
   const [shownFor, setShownFor] = useState<string | null>(null);
 
   useEffect(() => {

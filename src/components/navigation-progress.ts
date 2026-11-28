@@ -7,7 +7,7 @@ type Listener = () => void;
 
 const listeners = new Set<Listener>();
 let links = 0;
-/** Where the last link followed is going, as a path, for the page skeleton. */
+/** Where the last link followed is going, as a path and query, for the page skeleton. */
 let target: string | null = null;
 /** A form's navigation, which has no pending state of its own: cleared by the next URL, or given up on. */
 let form = false;
@@ -29,7 +29,7 @@ export function subscribeNavigation(listener: Listener) {
 export const isNavigating = () => links > 0 || form;
 export const navigationTarget = () => target;
 
-/** A link's navigation to the path `to` started. Call the function it returns when it ends. */
+/** A link's navigation to `to` (a path and query) started. Call the function it returns when it ends. */
 export function linkNavigationStarted(to: string | null) {
   links += 1;
   target = to;

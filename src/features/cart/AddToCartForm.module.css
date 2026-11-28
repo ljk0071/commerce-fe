@@ -4,30 +4,30 @@
   margin-block-start: 0.5rem;
 }
 
+/* 수량 and its select read as one line at 1rem: the label carries weight, the select the value. */
 .field {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
-/* The same square 1px box as every field; background-color only, so the global chevron stays. */
+/*
+ * The same square 1px box as every field, but compact: about the height of the 수량 label beside it rather
+ * than a full control, so the pair reads as one line. Still well over the 24px target (WCAG 2.5.8).
+ * background-color only, so the global chevron stays.
+ */
 .select {
-  min-block-size: var(--control-size);
-  min-inline-size: 7rem;
-  padding-block: 0.25rem;
-  padding-inline-start: 0.75rem;
+  block-size: 2.25rem;
+  min-inline-size: 6.5rem;
+  padding-block: 0;
+  padding-inline-start: 0.625rem;
+  line-height: 1;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background-color: var(--surface);
   font-weight: 400;
-}
-
-@media (pointer: coarse) {
-  .field {
-    font-size: var(--text-md);
-  }
 }
 
 .inCart {
