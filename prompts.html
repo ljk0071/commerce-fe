@@ -61,7 +61,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
     <li><b>165</b><span>단위 테스트</span></li>
-    <li><b>198</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>207</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -469,6 +469,108 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>장바구니 삭제에 체크박스 넣어서 bulk delete되게 해줘. main에서 바로 작업해.</p><p>흠 라운드 효과는 없애는게 나을거 같아. 그리고 전체 선택에는 체크박스 안보이게하고 이 버튼처럼 보이게 해.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>계약에 <code>removeCartItems</code>(<code>DELETE /cart/items?productId=…&amp;productId=…</code>)를 더했습니다. 단건 삭제를 여러 번 부르면 요청 사이에 화면이 중간 상태로 그려지고 일부만 실패할 수 있어서, 한 트랜잭션에서 모두 지우거나 하나도 지우지 않게 했습니다. 백엔드 가이드에 받는 법과 잠금 규칙을 적고, 계약 저장소에 커밋해 프론트엔드의 submodule 포인터를 올렸습니다.</li><li>각 줄에 체크박스를 두고, 위 줄에 "전체 선택" 버튼, "N개 중 M개 선택", "선택 삭제"를 놓았습니다. 체크박스는 <code>form</code> 속성으로 "선택 삭제" 폼에 속해서, 고른 id가 그 폼의 <code>productId</code> 값으로 함께 제출됩니다. 주문하기는 여전히 장바구니 전체를 주문하므로 처음에는 아무것도 고르지 않습니다.</li><li>요청에 따라 체크박스의 둥근 기본 모양을 지우고 다른 컨트롤처럼 각진 1px 상자로 그렸습니다. "전체 선택"은 상자 대신 "삭제"와 같은 보조 버튼으로 바꾸고, 모두 고르면 "전체 해제"가 되게 했습니다. 터치 영역은 44px로 두되 상자가 페이지 왼쪽 선과 사진 간격을 지키도록 여백을 당겼습니다.</li><li>목 서버에 같은 연산을 넣고 단위 테스트를 더했습니다. e2e는 고른 두 줄만 빠지는지, 아무것도 고르지 않으면 요청이 없는지, 전체 선택과 해제를 확인합니다. 커밋 전으로 남아 있던 이전 작업(#63)은 그 내용만 따로 먼저 커밋했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>단위 165</li><li>e2e 장바구니·주문·axe 117</li><li>WebKit 선택 삭제 통과</li><li>390·1280 라이트·다크 넘침 없음</li></ul>
+    </article>
+    <article class="entry" id="p66">
+      <header><span class="no">#66</span><h3>내장 브라우저에서 dev:all 띄우기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>내부 브라우저에서 select element 기능이 왜 안보이지?</p><p>dev:all로 띄워야하는데, 지금 제안에는 dev랑 start밖에 안보이네.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>패널이 아예 열려 있지 않았고, 프로젝트에 미리보기 설정이 없었습니다. 그래서 <code>.claude/launch.json</code>에 <code>npm run dev:all</code>을 포트 3000으로 등록했습니다.</li><li>처음 띄울 때 "포트가 이미 쓰이고 있다"며 실패했습니다. 원인은 <code>scripts/dev-all.ts</code>였습니다. 데스크톱 앱 미리보기는 <code>PORT</code>를 넣어 주는데, 스크립트가 이 env를 목 서버에도 그대로 넘겼습니다. 그러자 목 서버가 앱 포트를 먼저 잡고, <code>next dev</code>는 다음 포트로 밀려났습니다.</li><li>그래서 <code>PORT</code>는 <code>next dev</code>만 쓰게 하고, 목 서버 포트는 <code>API_BASE_URL</code>(기본 8080)에서 가져오게 고쳤습니다. 포트 점검과 터널 주소도 같은 앱 포트를 따릅니다. 기존처럼 <code>PORT</code> 없이 실행하면 결과가 전과 같습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>내장 브라우저 미리보기 기동</li><li>3000 앱·8080 목 리슨 확인</li></ul>
+    </article>
+    <article class="entry" id="p67">
+      <header><span class="no">#67</span><h3>수량 라벨 키우기, 비교 후 원래대로</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>(내장 브라우저에서 상품 상세의 "수량" 라벨을 선택하고) 이 글자 옆에 select박스 높이만큼 되게 키워줘.</p><p>글자도 키워줘</p><p>더 크면 좋겠는데.</p><p>(같은 줄을 선택하고) 아직 모잘라.</p><p>28로 해봐. 그리고변경전 최초는 몇이였지? 그걸 그대로 옆에 하나 놔바.</p><p>아... 원본이 낫네 미안 원본으로 롤백하자.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"수량" 라벨의 상자 높이는 글자 높이(약 25px)였고, 옆 select는 36px였습니다. 줄을 <code>align-items: stretch</code>로 바꾸고, 라벨을 flex로 만들어 글자를 세로 가운데에 두었습니다. 이제 라벨 상자가 select와 같은 높이가 되어, 줄 전체 높이 어디를 눌러도 select에 포커스가 갑니다.</li><li>이어서 글자도 키워 달라는 요청에, 라벨만 <code>--text-md</code>(16px)에서 <code>--text-lg</code>(18px)로 한 단계 올렸습니다. 상품명(h1)이 휴대폰에서 18px, 넓은 화면에서 20px이므로, 라벨이 상품명보다 커지지 않는 가장 큰 단계입니다. select 안의 값은 16px로 두었습니다.</li><li>더 크게 해 달라는 요청에 한 단계 더 올려 <code>--text-xl</code>(20px)로 정했습니다. 넓은 화면에서는 상품명과 같은 크기이고, 휴대폰에서는 상품명보다 2px 큽니다. 상자 높이는 계속 36px입니다.</li><li>그래도 작다고 해서 <code>--text-2xl</code>(22px)로 올렸습니다. 이 값은 디자인 토큰에서 페이지 제목에 쓰는 범위(18~22px)의 맨 위입니다. 그 위의 <code>--text-3xl</code>은 홈 배너 헤드라인 전용이라 쓰지 않았습니다.</li><li>요청에 따라 <code>--text-3xl</code>(28px)로 올렸습니다. 28px의 기본 줄 높이 때문에 줄과 select가 43px로 늘어나서, 라벨에 <code>line-height: 1</code>을 주어 36px로 되돌렸습니다.</li><li>처음 값은 16px(<code>--text-md</code>)이었습니다. 비교할 수 있도록 그 모습 그대로인 줄을 옆에 임시로 놓았습니다. 이 줄은 <code>name</code>이 없어서 제출되지 않고, <code>aria-hidden</code>과 <code>tabIndex={-1}</code>로 보조기기와 키보드 탐색에서 빠집니다. 크기를 정하면 지울 자리입니다.</li><li>나란히 놓고 보니 원래 모습이 낫다고 해서, 이번 항목에서 바꾼 것을 모두 되돌렸습니다. 라벨 규칙, <code>stretch</code>, 비교용 줄을 지워 라벨이 다시 16px, 상자 높이 약 25px입니다. 같은 CSS 파일에 이전부터 커밋 전으로 있던 rem→px 변경은 그대로 두었습니다. 직접 놓고 비교해 본 뒤에야 판단이 섰으니, 비교용 줄을 놓은 단계가 결정에 쓸모 있었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>롤백 후 라벨 16px · 약 25px</li><li>비교용 줄 제거 확인</li><li>ESLint 통과</li></ul>
+    </article>
+    <article class="entry" id="p68">
+      <header><span class="no">#68</span><h3>디자인 팁 세 가지, 인터페이스 스킬, 효과음</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>(아이콘 크기를 px 대신 1cap으로 정하고 baseline에 맞추라는 디자인 팁을 붙여 넣고) 내 제품 코드에 이 조언 적용할 부분 있으면 적용해줘.</p><p>Tip: type="number" hijacks your scroll. Use a text input with inputmode="decimal" instead 이것도.</p><p>https://github.com/jakubkrehel/skills 이 스킬도 설치 후 적용할 부분 있으면 적용 부탁해.</p><p>(간격은 rem 대신 px로 잠그고 rem은 글자에만 쓰라는 팁을 붙여 넣고) 이것도.</p><p>https://github.com/danielwh2/cuelume 이걸 추가해서 적절한 효과음을 추가해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>글자 옆 아이콘 두 곳(알림 상자, 필드 오류)의 눈대중 오프셋을 지우고 baseline에 cap 높이로 앉혔습니다. 1cap(약 10px)은 한글 옆에서 너무 작아 스크린숏으로 비교한 뒤 1.4cap(약 1em)으로 정했습니다. 획은 렌더 px로 고정해 일반 글자 옆 1.5px, 굵은 글자 옆 2px로 맞췄습니다. <code>type="number"</code> 입력칸은 하나도 없어 바꿀 곳이 없었습니다.</li><li>interfaces 스킬 16개를 내용(마크다운과 설정 파일뿐, 훅과 스크립트 없음)을 읽은 뒤 사용자 범위 플러그인으로 설치했습니다. 이번 변경과 겹치는 better-ui의 아이콘 크기·획 규칙과 better-accessibility의 글자 200% 규칙을 적용했습니다.</li><li>CSS의 간격, 칸 폭, 컨트롤 높이, 모서리 선언 264개를 px로 바꾸고 글자 크기만 rem으로 남겼습니다. 헤더 높이처럼 글자가 정하는 값은 rem으로 두는 예외를 DESIGN.md에 "The px Frame Rule"로 적었습니다. 글자를 200%로 키워 320px에서 확인하다가 장바구니와 주문서 요약이 1px 넘치는 것을 찾아, 요약 줄이 줄을 바꾸게 하고 분할 레이아웃 열을 <code>minmax(0, 1fr)</code>로 고정했습니다.</li><li>cuelume 0.2.10을 정확한 버전으로 넣고, 결과와 상태 전환에만 소리를 붙였습니다. 장바구니 담기 성공과 오류 토스트, 서버가 거절한 폼, 장바구니 삭제와 선택 삭제, 체크박스, 수량 −/+, 주문 취소 대화상자입니다. 모든 클릭과 페이지 이동에는 붙이지 않았습니다. 푸터에 "효과음" 켜고 끄기 버튼을 두고 선택은 이 브라우저에만 남깁니다.</li><li>Web Audio 소스의 <code>start()</code> 횟수를 세는 e2e로 체크박스가 소리를 내고, 끄면 조용하고, 새로 고쳐도 꺼진 채인지 확인했습니다. 같은 파일에 다른 세션의 작업(#66, #67)이 함께 있어 이번에는 커밋하지 않았습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>E2E 199</li><li>글자 200% 320·1280px 넘침 0</li><li>효과음 e2e</li></ul>
+    </article>
+    <article class="entry" id="p69">
+      <header><span class="no">#69</span><h3>효과음 되돌리기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 별로다 cuelume관련 부분은 다 제거해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>#68에서 넣은 효과음을 모두 걷어 냈습니다. cuelume 패키지, 소리 모듈, 푸터의 "효과음" 버튼, 토스트·폼·장바구니·주문 취소의 소리 호출과 <code>data-cuelume-*</code> 속성, 효과음 e2e, DESIGN.md의 Sound 절, README와 결정 기록의 해당 줄입니다.</li><li>같은 파일에 함께 들어간 px 변환과 아이콘 정렬은 그대로 두었습니다. 소리를 붙였던 파일들은 커밋된 내용과 같아졌고, 남은 차이는 이미지 <code>sizes</code>의 px 변환 하나입니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>E2E 198</li></ul>
+    </article>
+    <article class="entry" id="p70">
+      <header><span class="no">#70</span><h3>장바구니 삭제 페이드, 고른 정렬 밑줄</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>장바구니에서 지워질떄 애니메이션 효과가 있으면 좋겠어. fade out정도면 괜찮을거 같은데.</p><p>최신순 / 낮은 가격순 / 높은 가격순에서 focus색과 default색이 구분이 잘 안가네. 색은 그대로 쓰고 싶으니 다른 방법으로 구분이 잘가게 해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>삭제를 누르면 <code>useOptimistic</code>으로 그 줄에 <code>data-leaving</code>을 바로 붙여 0.2초 동안 투명하게 만들었습니다. 서버 응답과 페이드가 모두 끝난 뒤에 갱신된 장바구니를 그리므로 빠른 응답에도 페이드가 끊기지 않고, 실패하면 줄이 다시 나타납니다. 선택 삭제도 고른 줄들이 함께 사라집니다. 투명도만 움직이므로 동작 줄이기 설정에서도 그대로 둡니다.</li><li>고른 정렬은 아이보리 색만 바뀌는데, 그 색(낮에는 모래색)이 다른 정렬의 회색과 명도가 비슷했습니다. 색은 그대로 두고, 고른 카테고리 탭처럼 같은 색의 2px 밑줄을 글자 아래에 더했습니다. 굵기는 그대로라 줄 폭이 바뀌지 않고, 강제 색상 모드에서는 밑줄이 3px입니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>E2E 199</li><li>페이드 e2e 3회 반복</li></ul>
+    </article>
+    <article class="entry" id="p71">
+      <header><span class="no">#71</span><h3>상세에서 목록으로 돌아갈 때 보던 위치로</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 이거 상세 -&gt; 목록 갈떄, 내가 목록에서 있던 위치로 안가고 최상단으로 가네. 이 문제 수정좀.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>데스크톱과 모바일, 전체 상품과 카테고리 목록, 큐레이션 줄에서 상세로 갔다가 돌아오는 경우를 실제 개발 서버에서 재현했습니다. 브라우저 뒤로 가기는 모두 제자리로 돌아왔고, 상세의 이동 경로 링크("홈", 카테고리)만 새로 이동해서 맨 위로 갔습니다(2200px에서 0).</li><li>이동 경로 링크를 <code>ReturnLink</code>로 바꿨습니다. 바로 전 페이지가 그 링크의 목록(같은 카테고리, 검색 아님)이면 새로 이동하지 않고 뒤로 가므로, 모바일은 불러온 페이지와 위치를, 데스크톱은 브라우저의 스크롤 복원을 그대로 씁니다. 정렬과 페이지 번호는 보던 그대로 돌아갑니다. 상세로 바로 들어왔거나 다른 목록에서 왔거나 새 탭으로 열 때는 일반 링크입니다.</li><li>두 경우를 e2e로 더했습니다. 목록에서 연 상세의 "홈"은 불러온 두 페이지와 위치를 되찾고, 주소로 바로 연 상세의 "홈"은 목록 맨 위에서 엽니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>4경우 위치 일치</li><li>단위 165</li><li>E2E 201</li></ul>
+    </article>
+    <article class="entry" id="p72">
+      <header><span class="no">#72</span><h3>두 번째로 돌아올 때 예전 위치로 가는 문제</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>메인 -&gt; 첫줄에 있는거 상세 -&gt;메인 -&gt; 마지막 줄 상세 이렇게 하니 마지막줄로 안가고 첫줄로 가는데?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>말한 순서를 Chromium과 WebKit, 모바일과 데스크톱, 뒤로 가기와 "홈" 링크로 모두 재현했지만 화면 위치는 맞게 돌아왔습니다. 대신 모바일 목록이 위치를 목록 안을 누를 때만 저장한다는 것을 찾았습니다. 큐레이션 줄, 배너, 헤더로 떠나면 예전 방문의 위치가 남고, 돌아올 때 그 위치로 스크롤합니다. 브라우저의 자체 복원과 어느 쪽이 나중에 도느냐에 따라 결과가 갈려서 이 환경에서는 가려졌지만, 느린 개발 서버나 기기에서는 첫 줄로 돌아가는 증상과 맞습니다.</li><li>목록이 화면에 있는 동안에는 페이지 어디를 누르든 그때의 위치와 불러온 항목을 저장하게 바꿨습니다.</li><li>목록 카드로 다녀온 뒤 큐레이션 줄 카드로 떠나는 e2e를 더했습니다. 고치기 전 코드에서는 저장값이 예전 위치(2740)로 남아 실패했고, 고친 뒤에는 새 위치(797)가 저장되고 그 자리로 돌아옵니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>수정 전 실패 확인</li><li>단위 165</li><li>E2E 202</li></ul>
+    </article>
+    <article class="entry" id="p73">
+      <header><span class="no">#73</span><h3>느린 이동 뒤 뒤로 가기의 위치</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>시크릿모드로 키고 메인페이지 접근 후, 바로 화면 내리고 상세 들어간다음 뒤로가기하면 포지션 유지가 안돼.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>빈 브라우저, 하이드레이션 전 클릭, CPU와 네트워크 감속, 설치된 Chrome으로 재현해도 localhost에서는 위치가 유지됐습니다. 터널 주소에서 처음 재현됐습니다(1800에서 241, 304).</li><li>추적해 보니 뒤로 갈 때 서버 요청은 없고 스크롤이 한 번 241로 갔습니다. 원인은 상세로 가는 이동이 0.2초를 넘을 때입니다. <code>RouteSkeleton</code>이 목록을 짧은 뼈대로 바꾸면 스크롤이 잘리고, 그 뒤 주소가 바뀔 때 브라우저가 잘린 위치를 기록합니다. 모바일 목록이 1800으로 복원해도 브라우저의 복원이 나중에 덮었습니다.</li><li>스크롤 복원을 브라우저 대신 앱이 하도록 <code>ScrollMemory</code>를 더했습니다. 누르는 순간(뼈대가 뜨기 전), 뒤로·앞으로 가기 직전, 페이지를 닫을 때 위치를 저장하고, 그 주소가 다시 그려지면 복원합니다. 새로고침과 결제창에서 돌아오는 경우도 같습니다.</li><li>상세 응답을 0.8초 늦춰 뼈대가 반드시 뜨게 하는 e2e를 데스크톱과 모바일에 더했습니다. 고치기 전에는 237과 300으로 실패했고, 고친 뒤 3번 반복해 통과했습니다. 터널 주소로도 네 경우가 모두 제자리로 돌아왔습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>수정 전 실패 확인</li><li>터널 4경우 통과</li><li>단위 165</li><li>E2E 204</li></ul>
+    </article>
+    <article class="entry" id="p74">
+      <header><span class="no">#74</span><h3>뒤로 갈 때 사진 깜빡임</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>아 그리고 이거 뒤로가기할때 사진들 blink 하는것도 수정해줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>뒤로 가는 순간을 화면 녹화(CDP screencast)로 프레임별로 봤습니다. 첫 프레임에 사진 몇 장이 회색 바탕만 보이다가 다음 프레임에 나타났습니다. 사진은 이미 캐시에 있어 <code>complete</code>였고, 문제는 새로 만든 <code>&lt;img&gt;</code>를 <code>decoding="async"</code>로 그려서 디코딩이 한 프레임 늦는 것이었습니다.</li><li>Next 16의 Activity(이전 화면을 숨겨 두고 살려 두는 기능)는 <code>cacheComponents</code>로 데이터 패턴 전체를 옮겨야 해서 이번 범위에서 뺐습니다. 대신 뒤로·앞으로 가기 직후 1초 동안 그려지는 사진만 <code>decoding="sync"</code>로 그리게 했습니다. 처음 방문과 무한 스크롤은 그대로 async라 스크롤이 버벅이지 않습니다.</li><li>처음에는 효과가 없었습니다. 추적해 보니 라우터가 제 popstate 리스너보다 먼저 페이지를 그렸습니다. 리스너를 컴포넌트 effect가 아니라 모듈을 불러올 때 등록하도록 옮겨 라우터보다 먼저 돌게 했습니다. 이후 세 번 녹화 모두 첫 프레임부터 사진이 그려졌습니다.</li><li>처음 방문은 async, 뒤로 가서 다시 그린 사진은 sync인지 확인하는 e2e를 데스크톱과 모바일에 더했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>screencast 첫 프레임 3회</li><li>단위 165</li><li>E2E 206</li></ul>
+    </article>
+    <article class="entry" id="p75">
+      <header><span class="no">#75</span><h3>Safari에서 남은 사진 깜빡임</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>흠 그대론데? 내 생각엔 safari browser동작과 관련된거 같아 chrome은 안그래.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>WebKit으로 매 프레임 측정하고 연속 스크린숏을 찍었지만, 자동화 환경에서는 깜빡임이 보이지 않았습니다. 그래서 기기(iPhone과 Mac 둘 다), 뒤로 가는 방법(모든 방법), 모양(사진 칸만 잠깐 회색)을 물어 범위를 좁혔습니다.</li><li>원인을 <code>srcset</code>으로 봤습니다. <code>srcset</code>이 있으면 브라우저는 캐시에 있는 사진도 후보를 다시 고르는 비동기 단계를 거치고, <code>srcset</code> 없는 <code>src</code>는 문서가 이미 받은 이미지 목록(HTML 명세의 list of available images)에서 즉시 완료됩니다. 그래서 사진이 실제로 받은 파일(<code>currentSrc</code>)을 기억했다가, 뒤로·앞으로 가기로 다시 그릴 때는 그 파일 하나를 <code>src</code>로 넣게 했습니다. 처음 방문과 아직 화면에 나온 적 없는 사진은 그대로 <code>srcset</code>을 씁니다.</li><li>뒤로 간 직후 화면 안 사진이 <code>srcset</code> 없이 첫 순간부터 완료인지를 Chromium과 WebKit에서 확인했고, e2e에도 그 단언을 더했습니다. WebKit 프로젝트에서 쓸 수 없던 <code>mouse.wheel</code>을 <code>scrollTo</code>로 바꿔 뒤로 가기 테스트 16개가 두 엔진 모두에서 통과합니다. 실제 Safari 화면은 자동화로 볼 수 없어 사용자 확인이 필요하다고 밝혔습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>Chromium·WebKit 뒤로 가기 16</li><li>단위 165</li><li>E2E 206</li></ul>
+    </article>
+    <article class="entry" id="p76">
+      <header><span class="no">#76</span><h3>Safari 사례 기록</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>제대로 고쳐졌네 좋았어. safari specific이였으니 어디 적어놔 이 사례.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>docs/safari.md</code>를 새로 만들어 이번 사례를 적었습니다. 증상, 자동화(WebKit 매 프레임 측정, 연속 스크린숏)로 재현되지 않은 이유, <code>decoding="sync"</code>만으로는 안 된 이유, <code>srcset</code>과 list of available images라는 원인, 대응, 확인 방법, 비슷한 증상을 만났을 때 먼저 볼 것을 담았습니다.</li><li>DESIGN.md, 백엔드 가이드, e2e에 흩어져 있던 Safari 대응(헤더 숨김, iOS 입력 확대, 둥근 검색칸, 가장자리 스와이프, 자동 전화번호 링크, Apple 로그인 SameSite)을 같은 문서의 표로 모았습니다. 표의 각 줄은 코드에서 다시 확인했고, 스와이프 줄은 실제 구현에 맞게 고쳤습니다.</li><li>README의 문서 목록과 <code>docs/architecture.md</code>에서 이 문서로 연결했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>표 항목 코드 대조</li></ul>
+    </article>
+    <article class="entry" id="p77">
+      <header><span class="no">#77</span><h3>페이지 이동 폼, Safari 뒤로 가기의 상세 뼈대</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>페이지네이션에 처음, 끝 이동 버튼과 페이지 입력 버튼도 추가해줘.</p><p>뒤로가기를 할 때 간헐적으로 상세페이지 스켈레톤이 보였다가 목록으로 넘어가네. 이것도 safari에서만 그런거 같은데 추적해서 수정좀.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>페이지 번호 줄 양 끝에 "처음"과 "끝"을 더하고, 그 아래에 "페이지 [ ] / N 이동" GET 폼을 뒀습니다. 폼은 <code>hrefFor(2)</code>를 해석해 정렬, 카테고리, 검색어를 숨은 값으로 이어 가므로 상품 목록과 주문 내역에 같이 쓰입니다. 숨은 값을 페이지 칸 앞에 둬서 링크와 같은 주소 순서가 되게 했습니다. 입력칸은 앞서 받은 팁대로 <code>type="number"</code> 대신 숫자 키보드 텍스트 칸이고, 범위 밖 번호는 이동하지 않고 안내를 보입니다. 접근성 트리를 찍어 "끝 , 마지막 페이지"처럼 어색하게 읽히던 이름을 "끝 페이지", 입력칸 설명을 "전체 N페이지"로 고쳤습니다.</li><li>뒤로 갈 때 상세 뼈대 문제는 WebKit에서 뒤로 버튼, 앱 스와이프, "홈" 링크를 반복하며 앱 안 상태를 기록했고, 앱은 한 번도 뼈대를 그리지 않았습니다. 보인 것은 Safari 뒤로 가기 제스처가 띄우는 이전 화면의 스크린숏이었습니다. 목록에서 상세로 가는 이동이 느리면 <code>RouteSkeleton</code>이 목록 자리에 상세 뼈대를 그린 채 주소가 바뀌어, 그 화면이 목록의 스크린숏으로 남았습니다.</li><li>Apple WebKit(Safari와 iOS의 모든 브라우저)에서는 떠나는 페이지를 뼈대로 바꾸지 않고 흐려진 채 두게 했습니다. Chromium의 뼈대 위치 테스트는 그대로 두고 WebKit에서는 이유를 적어 건너뛰며, WebKit 전용으로 뼈대 없이 흐려진 페이지가 남는지 보는 테스트를 더했습니다. 이 사례를 <code>docs/safari.md</code>에 두 번째로 적었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>E2E 205 통과 · 브라우저별 건너뜀 4</li><li>WebKit 목록·이동 19</li></ul>
+    </article>
+    <article class="entry" id="p78">
+      <header><span class="no">#78</span><h3>이동 뼈대를 모든 브라우저에서 빼기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>두번째 뭘 고쳤다는거야 그래서?</p><p>그 코드가 딱 뭐지?</p><p>흠 뺄거면 상세페이지 스켈레톤은 다른 브라우저도 다 빼는게 나을거 같아.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>앞선 수정이 무엇이었는지 순서대로 다시 설명하고, 바뀐 코드 줄(<code>isNavigating() &amp;&amp; !snapshots</code>)을 보여 줬습니다.</li><li>상세 뼈대를 모두 빼기로 하면서, 같은 문제가 상세에서 홈·목록으로 갈 때의 뼈대에도 남는다는 점을 물었고, 이동 뼈대를 전부 빼기로 정했습니다.</li><li><code>RouteSkeleton</code>과 그것만 쓰던 상세·홈·목록 뼈대, CSS, 이동 목적지를 기억하던 코드, Safari 판별 코드를 지웠습니다. 상품 목록과 상세로 가는 동안에는 떠나는 페이지가 흐려진 채 남습니다. 장바구니와 주문 화면의 <code>loading.tsx</code> 뼈대는 주소가 바뀐 뒤에 그려지므로 그대로 뒀습니다.</li><li>뼈대 위치와 표시를 재던 테스트 3개를 지우고, 느린 이동에서 흐려진 페이지가 남고 뼈대가 없는지 보는 테스트를 모든 브라우저 테스트로 바꿨습니다. 브라우저별로 건너뛰는 테스트가 없어졌습니다. DESIGN.md, <code>docs/safari.md</code>, 구조 문서를 고쳤습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>E2E 203</li><li>WebKit 목록·이동 19</li></ul>
+    </article>
+    <article class="entry" id="p79">
+      <header><span class="no">#79</span><h3>뒤로 갈 때 접힌 헤더의 깜빡임</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>상세 -&gt; 목록으로 갈 때 우리 접어둔 헤더가 깜빡이네. 밑에 부분이 쪼끔 나왔다가 바로 들어가. 이것도 수정좀.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>뒤로 간 직후 매 프레임 헤더 아래쪽 끝의 위치를 쟀습니다. 위치 복원은 한 번의 점프인데 헤더가 이를 아래로 스크롤한 것으로 보고 0.32초 전환으로 미끄러져, 161px이 보였다가 18~19프레임에 걸쳐 올라갔습니다(WebKit, Chrome 모두).</li><li><code>ScrollMemory</code>가 복원하는 동안 <code>html[data-scroll-restoring]</code>을 붙여 헤더 전환을 끄게 했습니다. 그래도 Chrome은 scroll-state 쿼리가 한 프레임 늦게 답해 1프레임 보였습니다. 그래서 떠날 때 헤더가 숨어 있었는지를 위치와 함께 저장했다가, 숨어 있던 경우에만 점프한 그 프레임부터 숨기게 했습니다. 보이던 헤더를 억지로 숨기면 원래 규칙이 이어받을 때 다시 내려올 수 있어서입니다.</li><li>수정 전후를 규칙을 껐다 켜며 비교했고, 숨김·보임 두 경우 모두 30프레임 내내 떠날 때 상태 그대로였습니다. 20프레임 동안 헤더가 떠날 때와 같은 상태인지 보는 e2e를 데스크톱·모바일, Chromium·WebKit에 더했습니다.</li><li>전체 테스트에서 사진 깜빡임 테스트가 실패했습니다. 하이드레이션 전에 다 받은 사진은 <code>onLoad</code>가 불리지 않아 받은 파일이 기록되지 않았습니다. 마운트할 때 이미 받은 사진도 기록하게 고쳤고, 3번 반복해 통과했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>헤더 30프레임 측정</li><li>단위 165</li><li>E2E 205</li><li>WebKit 목록·이동 21</li></ul>
+    </article>
+    <article class="entry" id="p80">
+      <header><span class="no">#80</span><h3>다녀올 때마다 조금씩 내려가는 스크롤</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>흠 깜빡임은 없는데, 헤더 길이 때문인지 상세 -&gt; 목록 이걸 반복하면 스크롤이 자꾸 조금씩 내려가네?</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>네 번 다녀오며 위치를 쟀더니 데스크톱만 매번 정확히 23px씩 내려갔고(1800, 1823, 1846, 1869), 모바일은 그대로였습니다. 저장값은 1800으로 맞았고, 스크롤 함수를 감싸 보니 복원 코드도 1800으로 보냈습니다. 그 뒤 아무 코드도 부르지 않았는데 1823이 된 것은 브라우저의 스크롤 앵커링이었습니다. 헤더 높이 때문은 아니었습니다.</li><li>원인은 홈 큐레이션 줄의 이전·다음 버튼이었습니다. 줄 길이를 잰 뒤에야 그려지는데 제목 줄보다 높아서, 나타나는 순간 그 아래가 23px 밀리고 앵커링이 위치를 따라 내렸습니다. 이 버튼은 48em부터라 데스크톱에서만 생겼습니다.</li><li>버튼을 처음부터 <code>visibility: hidden</code>으로 그려 자리를 잡게 했습니다. JS 없는 사용자에게 동작 안 하는 버튼을 보이지 않는다는 원래 의도는 지키고, 첫 방문의 레이아웃 이동도 함께 사라집니다.</li><li>세 번 다녀와도 위치가 1800인지 보는 e2e를 데스크톱과 모바일에 더했습니다. 고치기 전 코드에서는 1823으로 실패했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>수정 전 실패 확인</li><li>단위 165</li><li>E2E 207</li></ul>
+    </article>
+    <article class="entry" id="p81">
+      <header><span class="no">#81</span><h3>캐치프레이즈 바꾸기</h3><time datetime="2026-11-28">2026-11-28</time></header>
+      <blockquote class="prompt"><p>캐치프레이즈를 바꾸고 싶은데 기분 좋은 첫마디, 여기서부터. -&gt; 기분 좋은 시작, 만들어 드릴게요. 이렇게 해봐.</p><p>아 만들어 드릴게요보다 준비해둘게요. 가 나은듯</p><p>시작 -&gt; 하루 이렇게 바꾸자.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>캐치프레이즈를 "기분 좋은 하루, 준비해둘게요."로 바꿨습니다. 세 번에 걸쳐 다듬은 끝입니다("만들어 드릴게요" → "준비해둘게요", "시작" → "하루"). 문구는 <code>src/lib/brand.ts</code>의 <code>MOTTO</code> 한 곳에만 있어서 메타 설명("기분 좋은 하루, 준비해둘게요. 옷과 잡화를 파는 데모 상점")과 워드마크 아래 작은 글자가 함께 바뀝니다.</li><li>새 문구는 상점 이름 "첫마디"를 품지 않아, 이름은 워드마크가 맡고 본문에는 쓰지 않는다는 규칙과도 맞습니다. "하루"는 옷을 입은 날 하루가 기분 좋게 흘러가기를 바라는 PRODUCT.md의 뜻과 이어집니다. 길이는 예전 문구보다 한 글자 짧아 좁은 휴대폰에서도 자리가 그대로입니다.</li><li>"준비해둘게요"는 원칙 표기인 "준비해 둘게요"를 붙여 쓴 허용형입니다(한글 맞춤법 제47항). 브랜드 문구라 붙여 쓴 리듬을 살렸습니다.</li><li>DESIGN.md의 캐치프레이즈 설명과 PRODUCT.md의 뜻풀이를 새 문구에 맞게 고쳤습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 165</li><li>prompts.html 검사</li></ul>
+    </article>
+    <article class="entry" id="p82">
+      <header><span class="no">#82</span><h3>백엔드가 꺼졌을 때 두 번 나오던 오류 화면</h3><time datetime="2026-11-29">2026-11-29</time></header>
+      <blockquote class="prompt"><p>(백엔드를 끈 채 "페이지를 불러오지 못했습니다"가 위아래로 두 번 나온 화면을 붙이고) 앱을 안키면 에러가 좀 잘못 나오는것 같아. 왜 같은 내용이 두개나 나오지? 그리고 에러일 경우에는 중앙에 나오면 좋겠어. 이 작업을 opencode에서 좀 하다가 말았으니 이어서 마무리해주고, 커밋안된거 많은데 다 잘 쪼개서 커밋좀 해줘. 사용량 한도가 초기화되면 알아서 다시 작업을 시작해.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>백엔드를 끈 개발 서버를 Playwright로 열어 재현했습니다. 처음 열 때는 하나였고, 오류 화면의 "상품 목록으로"처럼 클라이언트 이동이 실패하면 둘이 됐습니다. 두 번째는 <code>body</code> 바로 아래, 즉 <code>@modal</code> 슬롯 자리였습니다. Next가 루트 <code>error.tsx</code>를 루트 레이아웃의 모든 슬롯(<code>children</code>, <code>@modal</code>)에 주기 때문입니다.</li><li>opencode가 남긴 수정은 CSS로 <code>body &gt; .status</code>를 숨기는 방식이었습니다. 화면에서는 가려지지만 DOM에 같은 오류와 <code>id="content"</code>가 두 번 남습니다. <code>@modal/error.tsx</code>도 시험했지만 슬롯 바깥에서 던져진 오류라 잡지 못했습니다. 그래서 레이아웃이 <code>{modal}</code>을 <code>ModalSlot</code> context로 감싸고, 루트 <code>error.tsx</code>는 그 안에서는 아무것도 그리지 않게 했습니다. 로그인 모달은 그대로 열립니다.</li><li>오류 화면을 헤더와 푸터 사이 한가운데에 가운데 맞춤으로 세웠습니다. 본문(<code>main</code>)을 세로 flex로 두고 오류 블록이 <code>margin-block: auto</code>로 남은 높이의 가운데에 섭니다. 루트 레이아웃까지 실패할 때 쓰는 <code>global-error.tsx</code>도 창 가운데로 맞췄습니다.</li><li>쌓여 있던 미커밋 변경(#66~#81)을 항목별로 나눠 커밋했습니다. 한 파일에 여러 항목이 섞인 곳(px 변환과 장바구니 페이드가 같은 hunk에 있는 CSS, 여러 항목의 테스트가 든 <code>e2e/product-list.spec.ts</code>, <code>decisions.tsv</code>의 행)은 줄 단위로 골라 스테이징했습니다. 순서는 dev:all 포트, px 단위, 장바구니 페이드, 정렬 밑줄, 이동 경로 복귀, 모바일 목록 저장, 스크롤 복원과 헤더, 큐레이션 버튼, Safari 사진, 페이지 이동 폼, 이동 뼈대 제거, 캐치프레이즈, 오류 화면입니다.</li><li>Playwright는 서버 쪽 fetch 실패를 흉내 낼 수 없어 이번 경우는 e2e로 넣지 않고, 백엔드를 끈 개발 서버에서 데스크톱과 iPhone 13 다크로 확인했습니다. DESIGN.md에 Error page 절을, 결정 기록에 이유를 남겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>수정 전 h1 2개 → 1개</li><li>단위 165</li><li>E2E 207</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
