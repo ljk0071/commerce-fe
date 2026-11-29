@@ -91,28 +91,28 @@ typography:
     lineHeight: 1.45
 rounded:
   cut: "0"
-  soft: "0.125rem"
+  soft: "2px"
   pill: "50%"
 spacing:
   hairline: "1px"
-  page-inline: "clamp(1rem, 0.5rem + 2.5vw, 2rem)"
-  page-width: "80rem"
-  summary: "22rem"
+  page-inline: "clamp(16px, 8px + 2.5vw, 32px)"
+  page-width: "1280px"
+  summary: "352px"
   target: "24px"
   target-touch: "44px"
-  control: "2.75rem"
-  control-large: "3rem"
-  control-compact: "2.5rem"
+  control: "44px"
+  control-large: "48px"
+  control-compact: "40px"
   header: "7.5rem"
   header-desktop: "6.5rem"
-  grid-column-gap: "0.75rem"
-  grid-row-gap: "2rem"
+  grid-column-gap: "12px"
+  grid-row-gap: "32px"
 components:
   button:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "0.5rem 1.25rem"
+    padding: "8px 20px"
     height: "{spacing.control}"
   button-hover:
     backgroundColor: "{colors.photo-ground}"
@@ -122,7 +122,7 @@ components:
     textColor: "{colors.paper}"
     typography: "{typography.control}"
     rounded: "{rounded.soft}"
-    padding: "0.5rem 1.25rem"
+    padding: "8px 20px"
     height: "{spacing.control-large}"
     width: "100%"
   button-disabled:
@@ -132,7 +132,7 @@ components:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "0.5rem 0.75rem"
+    padding: "8px 12px"
     height: "{spacing.control}"
   product-card:
     backgroundColor: "{colors.page}"
@@ -152,32 +152,32 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.meta}"
     rounded: "{rounded.soft}"
-    padding: "0.1875rem 0.5rem"
+    padding: "3px 8px"
   notice:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "0.75rem 0.875rem"
+    padding: "12px 14px"
   summary-box:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "1.125rem"
+    padding: "18px"
   form-sheet:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "1.125rem"
+    padding: "18px"
   toast:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
     rounded: "{rounded.soft}"
-    padding: "0.75rem 0.75rem 0.75rem 1rem"
+    padding: "12px 12px 12px 16px"
   dialog:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.soft}"
-    padding: "1.25rem"
+    padding: "20px"
   site-header:
     backgroundColor: "{colors.page}"
     textColor: "{colors.ink}"
@@ -189,7 +189,7 @@ components:
     backgroundColor: "{colors.page}"
     textColor: "{colors.muted}"
     typography: "{typography.meta}"
-    padding: "1.25rem"
+    padding: "20px"
   category-link:
     textColor: "{colors.muted}"
     typography: "{typography.body}"
@@ -226,7 +226,7 @@ components:
 - 상품 사진 칸은 4:5, 옅은 회색 바탕, 테두리·그림자·둥근 모서리 없음.
 - 면을 가르는 것은 1px 선이고, 칠해진 판은 화면의 결정 버튼(검정)과 현재 페이지 번호(아이보리)뿐이다.
 - 상품 카드는 사진 / 브랜드 / 상품명 / [할인율 + 판매가] / 정가 취소선 순서다. 배지는 없다.
-- PC 목록 4열(1280px), 모바일 2열. 열 간격 0.75rem, 행 간격 2rem.
+- PC 목록 4열(1280px), 모바일 2열. 열 간격 12px, 행 간격 32px.
 - 모바일 상품 상세는 화면 아래 고정 구매 바 하나로 끝난다.
 - 그림자는 대화상자(취소 확인, 로그인 창)에만 있다.
 
@@ -281,23 +281,25 @@ components:
 ### Named Rules
 **The rem Only Rule.** 글자 크기는 `--text-*` 램프의 rem 값만 쓴다. px 글자 크기는 쓰지 않고, 터치 화면의 입력칸만 iOS 확대를 막기 위해 `max(1rem, 1em)`을 쓴다.
 
+**The px Frame Rule.** 간격, 여백, 칸 폭, 컨트롤 높이, 모서리, 그림자는 px로 잠근다. 브라우저 확대는 페이지 전체를 키우고, OS 글자 크기 설정은 글자만 키워야 하기 때문이다. 글자가 커져도 틀은 그대로이고 글자는 그 안에서 줄을 바꾼다. 글자를 담는 칸은 `block-size`가 아니라 `min-block-size`를 써서 글자가 커지면 따라 늘어난다. 예외는 높이가 글자에서 나오는 값(`--header-size`, `--bottom-bar`, 토스트와 구매 바를 피하는 `scroll-padding-block-end`)과 한글 글 폭(`.blurb`의 36rem)이다. 이 값들은 글자를 따라야 하므로 rem으로 둔다. 미디어 쿼리는 em, 컨테이너 쿼리는 rem 그대로 둔다.
+
 **The Quiet Weight Rule.** 굵게는 브랜드, 가격, 제목, 결정 버튼, 그리고 지금 고른 것에만 쓴다. 상품명과 본문은 400이다. 강조가 흔해지면 뜻을 잃는다.
 
 ## Spacing and Layout
 
-- `--page-inline`: `clamp(1rem, 0.5rem + 2.5vw, 2rem)`. 헤더, 본문, 푸터, 모바일 구매 바가 같은 왼쪽 선에서 시작한다.
-- `--page-width`: 80rem. 본문, 헤더, 푸터의 최대 폭이다.
-- 상품 격자: 모바일 2열, 48em부터 3열, 64em부터 4열. 열 간격 0.75rem, 행 간격 2rem(64em부터 2.25rem).
-- 홈 첫 화면: 배너, 큐레이션 줄 둘, "전체 상품" 목록을 `clamp(2.25rem, 1.5rem + 2vw, 3.25rem)` 간격으로 쌓는다. 배너가 있는 화면에서는 "전체 상품"이 h2(18px)이고, 필터가 걸린 목록에서는 같은 자리가 h1(22px)이다.
-- 상품 상세: 사진 칸은 48em 미만에서 1:1, 48em부터 4:5다. 모바일에서 브랜드·상품명·가격이 고정 구매 바 위 첫 화면에 들어오게 하려는 것이다. 48em부터 사진 55%, 구매 열 45%, 사이 3.5rem이고 설명은 그 아래 전체 폭에서 60ch로 자른다.
-- 장바구니, 주문서, 주문 상세: 60em부터 본문과 22rem 요약으로 갈라지고 요약은 sticky다(`--header-size` + 1.5rem).
+- `--page-inline`: `clamp(16px, 8px + 2.5vw, 32px)`. 헤더, 본문, 푸터, 모바일 구매 바가 같은 왼쪽 선에서 시작한다.
+- `--page-width`: 1280px. 본문, 헤더, 푸터의 최대 폭이다.
+- 상품 격자: 모바일 2열, 48em부터 3열, 64em부터 4열. 열 간격 12px, 행 간격 32px(64em부터 36px).
+- 홈 첫 화면: 배너, 큐레이션 줄 둘, "전체 상품" 목록을 `clamp(36px, 24px + 2vw, 52px)` 간격으로 쌓는다. 배너가 있는 화면에서는 "전체 상품"이 h2(18px)이고, 필터가 걸린 목록에서는 같은 자리가 h1(22px)이다.
+- 상품 상세: 사진 칸은 48em 미만에서 1:1, 48em부터 4:5다. 모바일에서 브랜드·상품명·가격이 고정 구매 바 위 첫 화면에 들어오게 하려는 것이다. 48em부터 사진 55%, 구매 열 45%, 사이 56px이고 설명은 그 아래 전체 폭에서 60ch로 자른다.
+- 장바구니, 주문서, 주문 상세: 60em부터 본문과 352px 요약으로 갈라지고 요약은 sticky다(`--header-size` + 24px).
 - 터치 대상은 기본 24px, `pointer: coarse`에서 44px이다. 결정 버튼은 48px(`--control-large`), 입력칸과 보조 버튼은 44px(`--control-size`), 헤더 검색칸과 페이지 번호는 40px(`--control-compact`)이다.
-- `--header-size`는 7.5rem(48em부터 6.5rem)이고 `scroll-padding-block-start`와 sticky 요약의 기준이다. 모바일이 더 큰 것은 헤더가 세 줄로 쌓이기 때문이다.
+- `--header-size`는 7.5rem(48em부터 6.5rem)이고 `scroll-padding-block-start`와 sticky 요약의 기준이다. 모바일이 더 큰 것은 헤더가 세 줄로 쌓이기 때문이다. 헤더 높이는 글자가 정하므로 px로 잠그지 않고 rem으로 둔다(The px Frame Rule의 예외).
 
 ## Components
 
 ### Buttons
-두 가지뿐이다. 주 버튼은 검정 바탕 흰 글자(`.primary`)이고 화면의 결정 하나를 진다. 보조 버튼은 흰 바탕에 1px control-line 테두리다. 모서리는 0.125rem이고, 누르는 동안 0.98배로 줄어든다(동작 줄이기 설정에서는 전환 없이 바로). 되돌릴 수 없는 결정만 장미 빨강 판(`.danger`)을 쓴다. 주문 취소는 장미 빨강 "주문 취소"가 확인 대화상자를 열고, 되돌릴 수 없다는 문장을 읽은 뒤 누르는 "주문 취소하기"도 같은 판이다. 같은 화면의 "결제하기"는 검정 주 버튼이라 두 판은 색으로 갈린다. 버튼 묶음에는 제목도 접근 가능한 이름도 두지 않는다. "결제하기"와 "주문 취소"가 스스로 무엇인지 말하고, 버튼 두 개를 랜드마크로 묶으면 스크린리더의 영역 목록에 쓸모없는 항목만 하나 늘어난다. 확인 대화상자는 열릴 때 안전한 "돌아가기"에 포커스를 두지만, 탭이나 클릭으로 열었으면 첫 키 입력 전까지 포커스 링을 그리지 않는다.
+두 가지뿐이다. 주 버튼은 검정 바탕 흰 글자(`.primary`)이고 화면의 결정 하나를 진다. 보조 버튼은 흰 바탕에 1px control-line 테두리다. 모서리는 2px이고, 누르는 동안 0.98배로 줄어든다(동작 줄이기 설정에서는 전환 없이 바로). 되돌릴 수 없는 결정만 장미 빨강 판(`.danger`)을 쓴다. 주문 취소는 장미 빨강 "주문 취소"가 확인 대화상자를 열고, 되돌릴 수 없다는 문장을 읽은 뒤 누르는 "주문 취소하기"도 같은 판이다. 같은 화면의 "결제하기"는 검정 주 버튼이라 두 판은 색으로 갈린다. 버튼 묶음에는 제목도 접근 가능한 이름도 두지 않는다. "결제하기"와 "주문 취소"가 스스로 무엇인지 말하고, 버튼 두 개를 랜드마크로 묶으면 스크린리더의 영역 목록에 쓸모없는 항목만 하나 늘어난다. 확인 대화상자는 열릴 때 안전한 "돌아가기"에 포커스를 두지만, 탭이나 클릭으로 열었으면 첫 키 입력 전까지 포커스 링을 그리지 않는다.
 
 로그아웃 상태에서 헤더의 "장바구니"와 "주문 내역"은 `/login?next=…`로 가는 링크이고, 앱 안에서 따라가면 로그인 창이 지금 페이지 위에 열린다(`app/@modal/(.)login` 가로채기 라우트). 창은 제목 아래에 왜 로그인이 필요한지("장바구니를 보려면 로그인해 주세요.")를 먼저 말하고, 로그인하면 가려던 페이지로 간다. Esc, 바깥 클릭, 닫기 버튼, 뒤로 가기는 원래 페이지로 돌려놓는다. 주소를 직접 열거나 서버가 보낸 경우에는 전체 로그인 페이지가 그대로 나온다. 로그아웃 상태에서 "장바구니 담기"를 누르면 상품과 수량을 10분짜리 httpOnly 쿠키(`pending_add`)에 맡기고, 주소를 바꾸지 않는 같은 모양의 로그인 창(`InlineLoginDialog`)을 상품 페이지 위에 연다. 로그인(비밀번호, 회원가입, 소셜)이 끝나는 순간 그 상품을 담고 같은 상품 페이지로 돌아온다. 그리고 로그인 상태에서 담을 때와 같은 토스트("장바구니에 N개를 담았습니다." + 장바구니 보기)가 뜬다. 확인 메시지는 한 번 읽고 지우는 쿠키(`cart_added`)로 다음 렌더에 넘긴다. 로그인은 뒤로 가기 기록을 남기지 않는다. 창을 닫고 나중에 다른 경로로 로그인하면 맡겨 둔 담기는 버린다.
 
@@ -308,7 +310,7 @@ components:
 필터 없는 "/"에서만 목록 위에 선다. 눈썹 글자(12px 700, brand-ivory) / 헤드라인(28px 700, 48em부터 32px, 그 화면의 h1) / 한 줄 소개(회색, 최대 36rem) / 밑줄 친 검정 링크 순으로 글이 먼저 오고, 그 아래 사진이 온다. 사진은 실제 카탈로그 상품 사진 3장이고 캐러셀이 아니라 고정 격자다. 48em 미만은 1:1 큰 사진 하나와 4:5 작은 사진 둘, 48em부터는 높이 `clamp(22rem, 42vw, 32rem)`인 가로 띠에 큰 사진이 왼쪽 2/3를 세로로 차지하고 작은 사진 둘이 오른쪽에 쌓인다. 사진 위에는 아무것도 얹지 않고, 배너 전체가 `::after`로 넓힌 링크 하나다(이름은 "아우터 전체 보기"). 큰 사진만 eager에 fetchpriority high이고 나머지는 lazy다.
 
 ### Curated row
-배너 아래 가로로 스크롤하는 줄이다. 제목(18px 700)과 선택적 "전체 보기" 링크를 1px 선이 받치고, 그 아래 같은 ProductCard가 한 줄로 놓인다. 칸 너비는 `clamp(8.5rem, 42vw, 14rem)`이라 휴대폰에서 두 장 반, 데스크톱에서 다섯 장이 보인다. 줄은 `overflow-x: auto`, `scroll-snap-type: inline proximity`, `overscroll-behavior-x: contain`을 쓰는 브라우저 기본 스크롤러다. 자동으로 넘어가지 않고 점(marker)도 없다. 48em부터 제목 줄 오른쪽에 이전·다음 버튼이 붙고, 끝에 닿으면 꺼지며 포커스가 반대쪽 버튼으로 간다. 스크롤바는 숨기고, 카드의 포커스 링이 잘리지 않도록 줄에 0.375rem 안쪽 여백과 같은 크기의 `scroll-padding-inline`을 준다. 동작 줄이기 설정이 아니면 버튼이 움직이는 스크롤만 부드럽다.
+배너 아래 가로로 스크롤하는 줄이다. 제목(18px 700)과 선택적 "전체 보기" 링크를 1px 선이 받치고, 그 아래 같은 ProductCard가 한 줄로 놓인다. 칸 너비는 `clamp(136px, 42vw, 224px)`라 휴대폰에서 두 장 반, 데스크톱에서 다섯 장이 보인다. 줄은 `overflow-x: auto`, `scroll-snap-type: inline proximity`, `overscroll-behavior-x: contain`을 쓰는 브라우저 기본 스크롤러다. 자동으로 넘어가지 않고 점(marker)도 없다. 48em부터 제목 줄 오른쪽에 이전·다음 버튼이 붙고, 끝에 닿으면 꺼지며 포커스가 반대쪽 버튼으로 간다. 버튼은 줄 길이를 잰 뒤에 보이지만, 그 전에도 보이지 않는 채 자리를 차지한다. 나중에 나타나면서 제목 줄이 커지면 그 아래가 밀려, 뒤로 가기로 복원한 위치가 다녀올 때마다 23px씩 내려갔다. 스크롤바는 숨기고, 카드의 포커스 링이 잘리지 않도록 줄에 0.375rem 안쪽 여백과 같은 크기의 `scroll-padding-inline`을 준다. 동작 줄이기 설정이 아니면 버튼이 움직이는 스크롤만 부드럽다.
 
 ### Price block
 `src/features/products/Price.tsx` 하나가 카드와 상세의 가격을 모두 그린다. 할인율은 백엔드가 준 `discountRate`를 그대로 찍고, 프론트엔드는 `listPrice`와 `price`로 다시 계산하지 않는다. 정가는 `<del>`로 쓰고, 숨긴 글자 "할인율"과 "정가"가 스크린리더에 뜻을 전한다. 정가는 `flex-basis: 100%`로 다음 줄에 떨어지므로 두 줄 모두 판매가가 먼저 읽힌다.
@@ -337,7 +339,7 @@ components:
 
 메뉴, 상품 카드, 주문 카드, 정렬, 페이지 번호, 이동 경로는 `IntentLink`다. 포인터가 0.3초(`HOVER_DWELL_MS`) 머물거나, 키보드 포커스가 오거나, 손가락이 닿으면 그 페이지를 데이터까지 미리 받는다. 포인터가 스쳐 지나가기만 하면 아무것도 받지 않는다. Next.js의 prefetch는 프로덕션 빌드에서만 돌고 `next dev`에서는 돌지 않는다.
 
-주문 내역 한 줄은 넓은 화면에서 금액을 폭 6.5rem의 오른쪽 정렬 칸에 둔다. 그래서 금액 길이가 달라도 상태 칩의 자리가 줄마다 같다.
+주문 내역 한 줄은 넓은 화면에서 금액을 폭 104px의 오른쪽 정렬 칸에 둔다. 그래서 금액 길이가 달라도 상태 칩의 자리가 줄마다 같다.
 
 ### Mobile buying bar
 48em 미만에서 상품 상세의 제출 줄이 흐름을 떠나 화면 아래에 고정된다. 버튼은 같은 `<form>` 안에 있으므로 고른 수량이 그대로 제출된다. 바는 `--bottom-bar: 4rem`을 걸어 토스트가 바를 피해 올라오게 하고, `scroll-padding-block-end`로 포커스된 컨트롤이 바에 가리지 않게 한다. 페이지는 바 높이만큼 아래 여백을 둔다.
@@ -358,7 +360,7 @@ components:
 
 - `--ease-out`: `cubic-bezier(0.16, 1, 0.3, 1)`. 토스트와 뒤로가기 띠에 쓴다.
 - 버튼 누름: 0.98배, 100ms. 동작 줄이기 설정에서는 전환 없이 바로 바뀐다.
-- 토스트: 0.2초 동안 흐려지며 1rem 올라온다. 동작 줄이기 설정에서는 흐려지기만 한다.
+- 토스트: 0.2초 동안 흐려지며 16px 올라온다. 동작 줄이기 설정에서는 흐려지기만 한다.
 - 헤더 숨김: 0.32초 동안 `cubic-bezier(0.3, 0, 0.2, 1)`로 `translate: 0 -100%`. 처음과 끝이 부드러워 미끄러지는 게 보인다. 동작 줄이기 설정에서는 전환 없이 사라진다.
 - 링크 대기 표시와 Spinner는 0.8초에 한 바퀴 돌고, 동작 줄이기 설정에서는 6초로 느려진다.
 
@@ -375,8 +377,8 @@ components:
 
 소셜 로그인 버튼과 토스 결제위젯은 각 회사 가이드의 모양을 따르고 이 체계의 색, 모서리, 글자 크기로 다시 칠하지 않는다. `.impeccable/config.json`의 `ignoreValues`에 그 값들이 이유와 함께 적혀 있다.
 
-- Google: 가이드 색(#ffffff/#747775/#1f1f1f 라이트, #131314/#8e918f/#e3e3e3 다크), 0.5rem 모서리.
-- Apple: 가이드 색(검정과 흰색, 테마로 뒤바뀜), 0.5rem 모서리.
-- 네이버: #03a94d, 0.5rem 모서리, 1.1875rem 굵은 흰 글자.
+- Google: 가이드 색(#ffffff/#747775/#1f1f1f 라이트, #131314/#8e918f/#e3e3e3 다크), 8px 모서리.
+- Apple: 가이드 색(검정과 흰색, 테마로 뒤바뀜), 8px 모서리.
+- 네이버: #03a94d, 8px 모서리, 1.1875rem 굵은 흰 글자.
 - 토스 결제위젯: iframe 안은 토스 SDK가 그린다. 위젯 자리만 이 체계를 따르고, 위젯이 라이트 전용이라 슬롯에 `color-scheme: light`와 흰 바탕을 준다.
 - Pretendard: SIL OFL 1.1. npm 패키지에서 자체 호스팅하며 고지는 README에 있다.

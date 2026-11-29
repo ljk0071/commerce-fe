@@ -1,10 +1,10 @@
 .actions {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .dialog {
-  max-inline-size: min(24rem, calc(100% - 2rem));
+  max-inline-size: min(384px, calc(100% - 32px));
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -27,8 +27,8 @@
 
 .dialogBody {
   display: grid;
-  gap: 0.75rem;
-  padding: 1.25rem;
+  gap: 12px;
+  padding: 20px;
 }
 
 .dialogBody h3 {
@@ -37,8 +37,8 @@
 
 .dialogButtons {
   display: grid;
-  gap: 0.5rem;
-  margin-block-start: 0.5rem;
+  gap: 8px;
+  margin-block-start: 8px;
 }
 
 @media (min-width: 48em) {

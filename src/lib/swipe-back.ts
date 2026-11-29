@@ -119,12 +119,12 @@ function createEdgePeel() {
   band.style.cssText =
     "position:fixed;inset:0;z-index:200;display:none;translate:-100% 0;pointer-events:none;" +
     "background:var(--bg);border-inline-end:1px solid var(--line);" +
-    "box-shadow:0.25rem 0 1.5rem -0.5rem rgb(0 0 0 / 0.25)";
+    "box-shadow:4px 0 24px -8px rgb(0 0 0 / 0.25)";
   const chevron = document.createElement("span");
   chevron.textContent = "\u2039";
   // Rides the band's leading edge, at the height of the finger.
   chevron.style.cssText =
-    "position:absolute;right:0.875rem;translate:0 -50%;font:400 1.5rem/1 var(--font-sans);color:var(--fg-muted)";
+    "position:absolute;right:14px;translate:0 -50%;font:400 1.5rem/1 var(--font-sans);color:var(--fg-muted)";
   band.append(chevron);
   document.body.append(band);
 

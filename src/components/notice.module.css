@@ -4,9 +4,9 @@
  */
 .notice {
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -14,10 +14,25 @@
   font-size: var(--text-base);
 }
 
+/*
+ * On the first line's baseline and sized from the capital height, so the mark tracks the message at any text size
+ * or fallback font. 1.4cap (about 1em), not 1cap: Hangul stands taller than Latin capitals, and a circle reads
+ * smaller than a letter of the same height. The stroke is set in rendered pixels to match the regular-weight
+ * message (1.5px), not scaled down from the 24-unit grid; the exclamation dot stays a little heavier.
+ */
 .notice > svg {
   flex: none;
-  margin-block-start: 0.18em;
-  font-size: var(--text-lg);
+  inline-size: auto;
+  block-size: 1.4cap;
+}
+
+.notice > svg > * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+
+.notice > svg > :last-child {
+  stroke-width: 2px;
 }
 
 .notice > :not(svg) {
@@ -34,5 +49,5 @@
 
 .body {
   display: grid;
-  gap: 0.5rem;
+  gap: 8px;
 }

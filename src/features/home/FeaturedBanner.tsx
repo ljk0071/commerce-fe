@@ -25,14 +25,14 @@ export function FeaturedBanner({ banner }: { banner: HomeBanner }) {
           <ProductImage
             image={banner.lead.thumbnail}
             alt=""
-            sizes="(min-width: 64em) 52rem, (min-width: 48em) 62vw, 100vw"
+            sizes="(min-width: 64em) 832px, (min-width: 48em) 62vw, 100vw"
             priority
             className={styles.photo}
           />
         </div>
         {banner.supporting.map((product) => (
           <div key={product.id} className={styles.frame}>
-            <ProductImage image={product.thumbnail} alt="" sizes="(min-width: 64em) 26rem, (min-width: 48em) 30vw, 46vw" className={styles.photo} />
+            <ProductImage image={product.thumbnail} alt="" sizes="(min-width: 64em) 416px, (min-width: 48em) 30vw, 46vw" className={styles.photo} />
           </div>
         ))}
       </div>

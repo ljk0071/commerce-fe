@@ -4,7 +4,8 @@
  */
 .layout {
   display: grid;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
 
 .items,
@@ -16,14 +17,14 @@
 .decide {
   display: grid;
   align-content: start;
-  gap: 0.875rem;
+  gap: 14px;
 }
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 352px;
     align-items: start;
-    column-gap: 3rem;
+    column-gap: 48px;
   }
 
   .layout > :not(.decide) {
@@ -34,6 +35,6 @@
     grid-column: 2;
     grid-row: 1 / span 3;
     position: sticky;
-    inset-block-start: calc(var(--header-size) + 1.5rem);
+    inset-block-start: calc(var(--header-size) + 24px);
   }
 }

@@ -2,9 +2,9 @@
 .status {
   display: grid;
   justify-items: start;
-  gap: 0.875rem;
-  max-inline-size: 40rem;
-  padding-block: 2rem 1rem;
+  gap: 14px;
+  max-inline-size: 640px;
+  padding-block: 32px 16px;
 }
 
 .lead {
@@ -19,8 +19,8 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-block-start: 0.5rem;
+  gap: 10px;
+  margin-block-start: 8px;
 }
 
 .loading {

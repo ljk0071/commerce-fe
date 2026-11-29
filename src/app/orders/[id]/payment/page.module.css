@@ -1,18 +1,18 @@
 .page {
   display: grid;
-  gap: 1.25rem;
+  gap: 20px;
 }
 
 .layout {
   display: grid;
-  gap: 1.5rem;
+  gap: 24px;
   align-items: start;
 }
 
 .summary {
   display: grid;
-  gap: 0.75rem;
-  padding-block: 1rem;
+  gap: 12px;
+  padding-block: 16px;
   border-block: 1px solid var(--line);
 }
 
@@ -26,14 +26,14 @@
 
 .totals {
   display: grid;
-  gap: 0.5rem;
+  gap: 8px;
   margin: 0;
 }
 
 .totals > div {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .totals dt {
@@ -50,7 +50,7 @@
 
 .grand {
   align-items: baseline;
-  padding-block-start: 0.75rem;
+  padding-block-start: 12px;
   border-block-start: 1px solid var(--line);
 }
 
@@ -67,13 +67,13 @@
 .unpayable {
   display: grid;
   justify-items: start;
-  gap: 1rem;
-  max-inline-size: 40rem;
+  gap: 16px;
+  max-inline-size: 640px;
 }
 
 @media (min-width: 60em) {
   .layout {
-    grid-template-columns: 20rem minmax(0, 1fr);
-    column-gap: 3rem;
+    grid-template-columns: 320px minmax(0, 1fr);
+    column-gap: 48px;
   }
 }

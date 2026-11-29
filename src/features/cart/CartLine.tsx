@@ -70,7 +70,7 @@ export function CartLine({ item, selectFormId, selected, onSelect }: { item: Car
         />
       </span>
       <div className={styles.frame}>
-        <ProductImage image={item.thumbnail} alt="" sizes="5.5rem" className={styles.image} />
+        <ProductImage image={item.thumbnail} alt="" sizes="88px" className={styles.image} />
       </div>
       <div className={styles.body}>
         <h2 className={styles.name}>

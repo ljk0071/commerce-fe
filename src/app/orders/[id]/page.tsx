@@ -93,7 +93,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               {order.lines.map((line) => (
                 <li key={line.productId} className={styles.line}>
                   <div className={styles.frame}>
-                    <ProductImage image={line.thumbnail} alt="" sizes="4rem" className={styles.thumb} />
+                    <ProductImage image={line.thumbnail} alt="" sizes="64px" className={styles.thumb} />
                   </div>
                   <div>
                     <p className={styles.lineName}>{line.name}</p>

@@ -4,8 +4,8 @@ import type { HomeShelf } from "./curation";
 import { ShelfControls } from "./ShelfControls";
 import styles from "./home.module.css";
 
-/** The widths a shelf card takes: a little under half a phone, 14rem on a desktop. */
-const SHELF_SIZES = "(min-width: 64em) 14rem, (min-width: 48em) 13rem, 42vw";
+/** The widths a shelf card takes: a little under half a phone, 224px on a desktop. */
+const SHELF_SIZES = "(min-width: 64em) 224px, (min-width: 48em) 208px, 42vw";
 
 /**
  * One curated row. The row itself is a native scroller with scroll snap, so touch, the scroll wheel and the

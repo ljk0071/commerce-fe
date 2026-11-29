@@ -5,7 +5,7 @@ import { Price } from "./Price";
 import styles from "./ProductCard.module.css";
 
 /** Four across at 1280px, three from 48em, two on a phone. */
-const GRID_SIZES = "(min-width: 64em) 19rem, (min-width: 48em) 31vw, 46vw";
+const GRID_SIZES = "(min-width: 64em) 304px, (min-width: 48em) 31vw, 46vw";
 
 interface ProductCardProps {
   product: ProductSummary;

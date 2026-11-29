@@ -2,8 +2,8 @@
 .summary {
   display: grid;
   align-content: start;
-  gap: 0.875rem;
-  padding: 1.125rem;
+  gap: 14px;
+  padding: 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -11,14 +11,16 @@
 
 .rows {
   display: grid;
-  gap: 0.5rem;
+  gap: 8px;
   margin: 0;
 }
 
+/* At a large text size the amount drops under its label instead of pushing the box wider. */
 .rows > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 16px;
 }
 
 .rows dt {
@@ -33,8 +35,8 @@
 
 .total {
   align-items: baseline;
-  margin-block-start: 0.25rem;
-  padding-block-start: 0.75rem;
+  margin-block-start: 4px;
+  padding-block-start: 12px;
   border-block-start: 1px solid var(--line);
 }
 

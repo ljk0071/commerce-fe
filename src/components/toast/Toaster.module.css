@@ -14,15 +14,15 @@
 .toast {
   overflow: hidden;
   position: fixed;
-  inset: auto 0 calc(max(1rem, env(safe-area-inset-bottom, 0px)) + var(--bottom-bar, 0rem)) 0;
+  inset: auto 0 calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--bottom-bar, 0px)) 0;
   margin-inline: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: 8px 16px;
   inline-size: fit-content;
-  max-inline-size: min(28rem, calc(100% - 2 * var(--page-inline)));
-  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  max-inline-size: min(448px, calc(100% - 2 * var(--page-inline)));
+  padding: 12px 12px 12px 16px;
   border: 1px solid var(--fg);
   border-radius: var(--radius);
   background: var(--fg);
@@ -47,7 +47,7 @@
 }
 
 .message {
-  flex: 1 1 10rem;
+  flex: 1 1 160px;
   font-weight: 600;
 }
 
@@ -62,7 +62,7 @@
 .close {
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
-  padding: 0.25rem 0.625rem;
+  padding: 4px 10px;
   border: 1px solid color-mix(in oklab, var(--on-fg) 55%, transparent);
   border-radius: var(--radius);
   background: none;
@@ -126,12 +126,12 @@
   }
 
   .toast:not(:popover-open) {
-    translate: 0 1rem;
+    translate: 0 16px;
   }
 
   .toast:popover-open {
     @starting-style {
-      translate: 0 1rem;
+      translate: 0 16px;
     }
   }
 }

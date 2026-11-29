@@ -8,10 +8,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
   min-block-size: var(--control-size);
   min-inline-size: var(--target-size);
-  padding: 0.5rem 1.25rem;
+  padding: 8px 20px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);

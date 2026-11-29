@@ -2,7 +2,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem 0.75rem;
+  gap: 32px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,6 +17,6 @@
 @media (min-width: 64em) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2.25rem 0.75rem;
+    gap: 36px 12px;
   }
 }

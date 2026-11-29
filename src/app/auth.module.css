@@ -1,9 +1,9 @@
 /* A single task: one narrow column that starts at the same left edge as every other page. */
 .page {
   display: grid;
-  gap: 1.125rem;
-  max-inline-size: 28rem;
-  padding-block: 0.5rem 2rem;
+  gap: 18px;
+  max-inline-size: 448px;
+  padding-block: 8px 32px;
 }
 
 .lead {

@@ -1,6 +1,6 @@
 .group {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
   min-inline-size: 0;
 }
 
@@ -10,13 +10,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 8px 16px;
 }
 
 .pick {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .count {
@@ -27,7 +27,7 @@
 
 /* The same secondary button as a line's "삭제". */
 .action {
-  padding-inline: 0.875rem;
+  padding-inline: 14px;
 }
 
 .action[aria-disabled="true"] {
@@ -48,7 +48,7 @@
   place-items: center;
   inline-size: var(--target-size);
   block-size: var(--target-size);
-  margin-inline: calc((1.125rem - var(--target-size)) / 2);
+  margin-inline: calc((18px - var(--target-size)) / 2);
   cursor: pointer;
 }
 
@@ -57,8 +57,8 @@
   appearance: none;
   display: grid;
   place-content: center;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
+  inline-size: 18px;
+  block-size: 18px;
   margin: 0;
   border: 1px solid var(--line-strong);
   border-radius: 0;
@@ -72,12 +72,12 @@
 
 .box input::after {
   content: "";
-  inline-size: 0.3125rem;
-  block-size: 0.625rem;
+  inline-size: 5px;
+  block-size: 10px;
   border: solid var(--on-fg);
   border-width: 0 2px 2px 0;
   rotate: 45deg;
-  translate: 0 -0.0625rem;
+  translate: 0 -1px;
   opacity: 0;
 }
 

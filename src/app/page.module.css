@@ -1,13 +1,13 @@
 /* The front page stacks the banner, the curated rows and the full list; a filtered list is the list alone. */
 .page {
   display: grid;
-  gap: clamp(2.25rem, 1.5rem + 2vw, 3.25rem);
+  gap: clamp(36px, 24px + 2vw, 52px);
 }
 
 .list {
   display: grid;
-  gap: 1rem;
-  scroll-margin-block-start: calc(var(--header-size) + 1rem);
+  gap: 16px;
+  scroll-margin-block-start: calc(var(--header-size) + 16px);
 }
 
 /* On the front page the list is a section under the banner's headline, so its title is set like a row's. */

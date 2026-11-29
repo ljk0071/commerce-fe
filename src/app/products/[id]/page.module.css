@@ -1,11 +1,11 @@
 .page {
   display: grid;
-  gap: 1.25rem;
+  gap: 20px;
 }
 
 .layout {
   display: grid;
-  gap: 1.25rem;
+  gap: 20px;
 }
 
 /* On a phone the photos run off the edge and snap; from 48em they stack down the left column. */
@@ -13,7 +13,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 86%;
-  gap: 0.5rem;
+  gap: 8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -43,7 +43,7 @@
 .buy {
   display: grid;
   align-content: start;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .brand {
@@ -59,9 +59,9 @@
 
 .facts {
   display: grid;
-  gap: 0.375rem;
-  margin: 0.75rem 0 0.25rem;
-  padding-block-start: 0.875rem;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding-block-start: 14px;
   border-block-start: 1px solid var(--line);
   color: var(--fg-muted);
   font-size: var(--text-sm);
@@ -69,12 +69,12 @@
 
 .facts > div {
   display: flex;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .facts dt {
   flex: none;
-  min-inline-size: 4rem;
+  min-inline-size: 64px;
 }
 
 .facts dd {
@@ -83,30 +83,30 @@
 
 .description {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
   max-inline-size: 60ch;
-  padding-block-start: 1.25rem;
+  padding-block-start: 20px;
   border-block-start: 1px solid var(--line);
 }
 
 /* Room under the page for the fixed buying bar, so the last line is never behind it. */
 @media (max-width: 47.9375em) {
   .page {
-    padding-block-end: 3.5rem;
+    padding-block-end: 56px;
   }
 }
 
 @media (min-width: 48em) {
   .layout {
     grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
-    column-gap: 3.5rem;
+    column-gap: 56px;
     align-items: start;
   }
 
   .gallery {
     grid-auto-flow: row;
     grid-auto-columns: auto;
-    gap: 0.75rem;
+    gap: 12px;
     overflow: visible;
   }
 
@@ -119,6 +119,6 @@
   }
 
   .description {
-    padding-block-start: 2rem;
+    padding-block-start: 32px;
   }
 }

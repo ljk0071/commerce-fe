@@ -3,9 +3,9 @@
  * frame as the cancel confirm. On a phone it takes the width less a margin and scrolls inside itself.
  */
 .dialog {
-  inline-size: min(26rem, calc(100% - 2rem));
-  max-block-size: calc(100dvh - 2rem);
-  padding: 1.25rem;
+  inline-size: min(416px, calc(100% - 32px));
+  max-block-size: calc(100dvh - 32px);
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -24,16 +24,16 @@
 
 .body {
   display: grid;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .body > h2 {
-  padding-inline-end: 2.5rem;
+  padding-inline-end: 40px;
   font-size: var(--text-lg);
 }
 
 .reason {
-  margin-block-start: -0.5rem;
+  margin-block-start: -8px;
 }
 
 .demo {
@@ -44,8 +44,8 @@
 /* Last in the tab order, first to the eye: the X sits in the corner across from the title. */
 .close {
   position: absolute;
-  inset-block-start: 0.75rem;
-  inset-inline-end: 0.75rem;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
   display: inline-grid;
   place-items: center;
   inline-size: var(--control-compact);

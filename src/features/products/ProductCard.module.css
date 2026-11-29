@@ -2,14 +2,14 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: 0.1875rem;
+  gap: 3px;
   block-size: 100%;
 }
 
 /* The photo's frame: 4:5, a pale ground while it loads, square corners and no outline of its own. */
 .frame {
   position: relative;
-  margin-block-end: 0.625rem;
+  margin-block-end: 10px;
   aspect-ratio: 4 / 5;
   background: var(--sunken);
 }

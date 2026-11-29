@@ -59,12 +59,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
         >
           {mainImage ? (
             <div className={styles.frame}>
-              <ProductImage image={mainImage} sizes="(min-width: 48em) 40rem, 100vw" priority className={styles.image} />
+              <ProductImage image={mainImage} sizes="(min-width: 48em) 640px, 100vw" priority className={styles.image} />
             </div>
           ) : null}
           {moreImages.map((image) => (
             <div key={image.url} className={styles.frame}>
-              <ProductImage image={image} sizes="(min-width: 48em) 40rem, 100vw" className={styles.image} />
+              <ProductImage image={image} sizes="(min-width: 48em) 640px, 100vw" className={styles.image} />
             </div>
           ))}
         </div>
