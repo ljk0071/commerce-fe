@@ -129,4 +129,35 @@ test.describe("mobile product list", () => {
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThan(40);
     await expect(page.locator(`#all-products a[href="${href}"]`)).toBeInViewport();
   });
+
+  test("mobile: the 홈 crumb on a detail opened from the list returns to where the list was", async ({ page }) => {
+    await page.goto("/");
+    const perPage = await firstPageCount(page);
+    await scrollToBottom(page);
+    await expect(cards(page)).toHaveCount(perPage * 2);
+    const target = cards(page).nth(perPage + 2).getByRole("link");
+    await target.scrollIntoViewIfNeeded();
+    const href = await target.getAttribute("href");
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await target.click();
+    await expect(page).toHaveURL(href!);
+    await page.getByRole("navigation", { name: "이동 경로" }).getByRole("link", { name: "홈", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(cards(page)).toHaveCount(perPage * 2);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollY - 40);
+    await expect(page.locator(`#all-products a[href="${href}"]`)).toBeInViewport();
+  });
+
+  test("mobile: the 홈 crumb on a detail opened directly opens the list from the top", async ({ page }) => {
+    await page.goto("/");
+    const href = await cards(page).first().getByRole("link").getAttribute("href");
+    await page.goto(href!);
+    await page.getByRole("navigation", { name: "이동 경로" }).getByRole("link", { name: "홈", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(cards(page).first()).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
 });

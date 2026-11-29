@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { recordUrl } from "@/lib/previous-url";
 import { formNavigationEnded, isNavigating, subscribeNavigation } from "./navigation-progress";
 
 /**
@@ -15,9 +16,11 @@ export function NavigationProgress() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
 
-  // The URL changing is the end of a search's navigation, which has no pending state of its own.
+  // The URL changing is the end of a search's navigation, which has no pending state of its own. It is also
+  // where the page left behind is noted, for links back to the product list (ReturnLink).
   useEffect(() => {
     formNavigationEnded();
+    recordUrl(search ? `${pathname}?${search}` : pathname);
   }, [pathname, search]);
 
   useEffect(() => {
