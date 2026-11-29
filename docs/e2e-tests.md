@@ -12,6 +12,7 @@
 `e2e/product-list.spec.ts`
 
 - `desktop: page 2 link changes the URL and the products`
+- `desktop: 처음, 끝 and the page field move between pages and keep the sort`
 - `desktop: an unknown category and a page past the end show an empty list`
 - `mobile: scrolling loads pages 2 and 3 without duplicate product ids`
 - `mobile: 더 보기 button loads the next page`

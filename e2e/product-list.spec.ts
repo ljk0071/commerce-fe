@@ -32,6 +32,33 @@ test.describe("desktop product list", () => {
     expect(secondPage.filter((id) => firstPage.includes(id))).toEqual([]);
   });
 
+  test("desktop: 처음, 끝 and the page field move between pages and keep the sort", async ({ page }) => {
+    await page.goto("/?sort=PRICE_ASC&page=2");
+    const pages = page.getByRole("navigation", { name: "페이지" });
+    const field = pages.getByRole("textbox", { name: "페이지" });
+    const last = pages.getByRole("link", { name: "끝 페이지" });
+    const totalPages = Number(new URL((await last.getAttribute("href"))!, "http://shop.invalid").searchParams.get("page"));
+    expect(totalPages).toBeGreaterThanOrEqual(3);
+    await expect(field).toHaveAccessibleDescription(`전체 ${totalPages}페이지`);
+
+    await expect(pages.getByRole("link", { name: "처음 페이지" })).toHaveAttribute("href", "/?sort=PRICE_ASC");
+    await last.click();
+    await expect(page).toHaveURL(new RegExp(`sort=PRICE_ASC&page=${totalPages}$`));
+    await expect(pages.getByRole("link", { name: `${totalPages} 페이지` })).toHaveAttribute("aria-current", "page");
+    await expect(last).toHaveCount(0);
+
+    await field.fill("3");
+    await pages.getByRole("button", { name: "이동" }).click();
+    await expect(page).toHaveURL(/sort=PRICE_ASC&page=3$/);
+    await expect(pages.getByRole("link", { name: "3 페이지" })).toHaveAttribute("aria-current", "page");
+
+    // A number past the last page stays here and says why.
+    await field.fill(String(totalPages + 5));
+    await pages.getByRole("button", { name: "이동" }).click();
+    await expect.poll(() => field.evaluate((input: HTMLInputElement) => input.validationMessage)).toBe(`1에서 ${totalPages} 사이의 페이지 번호를 넣어 주세요.`);
+    await expect(page).toHaveURL(/sort=PRICE_ASC&page=3$/);
+  });
+
   test("desktop: an unknown category and a page past the end show an empty list", async ({ page }) => {
     await page.goto("/?category=no-such-category");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("없는 카테고리");

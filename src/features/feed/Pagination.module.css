@@ -1,3 +1,10 @@
+/* The page links on one row, the page-number form centred under them. */
+.pagination {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
 .pagination ul {
   display: flex;
   flex-wrap: wrap;
@@ -57,6 +64,42 @@
 .gap {
   color: var(--fg-muted);
   padding-inline: 4px;
+}
+
+/* "페이지 [  ] / 12 이동": the same square 1px field as every input, sized for four digits. */
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-muted);
+  font-size: var(--text-base);
+}
+
+.jumpInput {
+  inline-size: 64px;
+  min-block-size: max(40px, var(--target-size));
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.jumpInput::placeholder {
+  color: var(--fg-muted);
+  opacity: 1;
+}
+
+.jumpTotal {
+  font-variant-numeric: tabular-nums;
+}
+
+.jump .step {
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 @media (forced-colors: active) {
