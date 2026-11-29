@@ -9,8 +9,8 @@ import { linkNavigationStarted } from "./navigation-progress";
  * with data-link-pending, so CSS can show the link as chosen at once (a category, a sort, a page number), and
  * it tells the page to dim (navigation-progress). Nothing is added beside the link's text, so nothing around it moves.
  */
-export function LinkPending({ to }: { to: string | null }) {
+export function LinkPending() {
   const { pending } = useLinkStatus();
-  useEffect(() => (pending ? linkNavigationStarted(to) : undefined), [pending, to]);
+  useEffect(() => (pending ? linkNavigationStarted() : undefined), [pending]);
   return <span hidden data-link-pending={pending ? "" : undefined} />;
 }

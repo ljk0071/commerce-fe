@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
 import { NavigationProgress } from "@/components/NavigationProgress";
-import { RouteSkeleton } from "@/components/skeletons/RouteSkeleton";
 import { ScrollMemory } from "@/components/ScrollMemory";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
@@ -48,7 +47,6 @@ export default async function RootLayout({ children, modal }: LayoutProps<"/">) 
         </Suspense>
         <SiteHeader />
         <main className={styles.main}>
-          <RouteSkeleton />
           {children}
         </main>
         {modal}

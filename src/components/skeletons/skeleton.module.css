@@ -57,57 +57,8 @@
   font-size: var(--text-xs);
 }
 
-.price {
-  font-size: var(--text-base);
-}
-
-/* The product page's name (.buy > h1) and its large price. */
-.productName {
-  font-size: var(--text-lg);
-  line-height: 1.35;
-}
-
-.bigPrice {
-  font-size: var(--text-xl);
-}
-
-/* The trail above a product: one line as tall as its links' target. */
-.crumbs {
-  display: flex;
-  align-items: center;
-  min-block-size: var(--target-size);
-}
-
-/* The banner link's room: its class sets the margin and the height; the bar sits inside. */
-.ctaRoom {
-  position: static;
-}
-
-.field {
-  inline-size: 7rem;
-}
-
-/* The product page's one plate. On a phone it lives in the fixed bar at the bottom, outside the column. */
-.decision {
-  block-size: var(--control-large);
-}
-
-@media (max-width: 47.9375em) {
-  .decision {
-    display: none;
-  }
-}
-
 @media (min-width: 48em) {
   .h1 {
-    font-size: var(--text-2xl);
-  }
-
-  .productName {
-    font-size: var(--text-xl);
-  }
-
-  .bigPrice {
     font-size: var(--text-2xl);
   }
 }

@@ -43,6 +43,12 @@
 - `home: moving focus along a curated row scrolls it sideways`
 - `home: the row's next and previous buttons scroll it and disable at the ends`
 
+## 다른 페이지로 기다리기
+
+`e2e/navigation-feedback.spec.ts`
+
+- `nav: a slow move to another page keeps the page being left, dimmed, with no skeleton in its place`
+
 ## iOS 뒤로가기 제스처
 
 `e2e/swipe-back.spec.ts`

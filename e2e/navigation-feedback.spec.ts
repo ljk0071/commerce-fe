@@ -58,7 +58,7 @@ test.describe("desktop", () => {
     await expect(page).toHaveURL(/sort=PRICE_ASC/);
   });
 
-  test("nav: moving from a product to the front page shows the front page's skeleton in place of the product", async ({ page }) => {
+  test("nav: a slow move to another page keeps the page being left, dimmed, with no skeleton in its place", async ({ page }) => {
     await page.goto("/");
     await page.locator('#all-products ul[role="list"] article h2 a').first().click();
     await expect(page).toHaveURL(/\/products\/\d+$/);
@@ -66,49 +66,12 @@ test.describe("desktop", () => {
 
     await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();
 
-    await expect(page.locator("main [data-route-skeleton]")).toBeVisible();
-    await expect(page.locator("main").getByRole("status")).toHaveText("불러오는 중");
+    // Safari's back gesture shows the page as last painted when it was left, so that must still be the product.
+    await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
+    await expect(page.locator("main").getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator("main [data-route-skeleton]")).toHaveCount(0);
     await expect(page.locator("#all-products")).toBeVisible();
-  });
-});
-
-test.describe("skeleton geometry", () => {
-  test.use(DESKTOP);
-
-  /** The top edge of the first element matching selector inside main, in page pixels. */
-  const top = (page: Page, selector: string) =>
-    page.locator("main").locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY));
-
-  test("nav: a product's skeleton puts the photo and the buying column where the product puts them", async ({ page }) => {
-    await page.goto("/?sort=PRICE_ASC");
-    await slowPages(page, 2500);
-    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-    const skeleton = page.locator("main [data-route-skeleton]");
-    await expect(skeleton).toBeVisible();
-    const frame = await top(page, "[data-route-skeleton] [class*=frame]");
-    const brand = await top(page, "[data-route-skeleton] [class*=brand]");
-
-    await expect(page).toHaveURL(/\/products\/\d+$/);
-    await expect(skeleton).toHaveCount(0);
-    expect(Math.abs((await top(page, "[class*=frame]")) - frame)).toBeLessThanOrEqual(2);
-    expect(Math.abs((await top(page, "[class*=brand]")) - brand)).toBeLessThanOrEqual(2);
-  });
-
-  test("nav: the front page's skeleton puts the banner photos where the banner puts them", async ({ page }) => {
-    await page.goto("/");
-    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
-    await slowPages(page, 2500);
-    await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();
-    const skeleton = page.locator("main [data-route-skeleton]");
-    await expect(skeleton).toBeVisible();
-    const photos = await top(page, "[data-route-skeleton] [class*=lead]");
-
-    await expect(page).toHaveURL(/\/$/);
-    await expect(skeleton).toHaveCount(0);
-    expect(Math.abs((await top(page, "[class*=lead]")) - photos)).toBeLessThanOrEqual(2);
   });
 });
 
