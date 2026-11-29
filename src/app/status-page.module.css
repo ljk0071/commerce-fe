@@ -7,6 +7,22 @@
   padding-block: 32px 16px;
 }
 
+/*
+ * The error page stands in the middle of what the header leaves, so the answer to a failed page reads as one
+ * quiet thing rather than a line at the top of an empty column.
+ */
+.centered {
+  margin-block: auto;
+  align-content: center;
+  justify-items: center;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.centered .actions {
+  justify-content: center;
+}
+
 .lead {
   font-size: var(--text-md);
 }

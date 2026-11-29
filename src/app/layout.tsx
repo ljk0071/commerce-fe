@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
+import { ModalSlot } from "@/components/ModalSlot";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { ScrollMemory } from "@/components/ScrollMemory";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -49,7 +50,7 @@ export default async function RootLayout({ children, modal }: LayoutProps<"/">) 
         <main className={styles.main}>
           {children}
         </main>
-        {modal}
+        <ModalSlot>{modal}</ModalSlot>
         <footer className={styles.footer}>
           <p>이 상점은 데모입니다. 실제로 결제되거나 배송되지 않습니다.</p>
           <p>

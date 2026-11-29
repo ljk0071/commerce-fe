@@ -4,6 +4,9 @@
   max-inline-size: var(--page-width);
   margin-inline: auto;
   padding: 24px var(--page-inline) 64px;
+  /* A column, so a page that has little to say (the error page) can sit in the middle of what the header leaves. */
+  display: flex;
+  flex-direction: column;
 }
 
 /* The page closes on a hairline and two quiet lines. */
