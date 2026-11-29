@@ -2,7 +2,7 @@ import type { FeedState } from "./feedReducer";
 
 /**
  * Keeps a mobile list's loaded items and scroll position across a detail-page visit.
- * A snapshot is saved when the user clicks inside the list, and read back only when the list
+ * A snapshot is saved on any click while the list is on the page, and read back only when the list
  * mounts because of a browser back or forward traversal to the same URL.
  */
 

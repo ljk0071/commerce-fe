@@ -19,6 +19,7 @@
 - `mobile: a failed page load shows an alert and 다시 시도 recovers`
 - `mobile: back from a product detail restores loaded items and scroll position`
 - `mobile: the 홈 crumb on a detail opened from the list returns to where the list was`
+- `mobile: leaving from a shelf after a list visit saves the new spot, not the old one`
 - `mobile: the 홈 crumb on a detail opened directly opens the list from the top`
 
 ## 홈 첫 화면: 기획전 배너와 큐레이션 줄

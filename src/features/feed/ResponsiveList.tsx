@@ -68,6 +68,18 @@ export function ResponsiveList<T extends Identified>({
     if (restored) window.scrollTo(0, restored.scrollY);
   }, [restored]);
 
+  // Save on any click on the page, not only inside the list: a shelf card, the banner or the header also leave
+  // the page, and a snapshot left from an earlier visit would otherwise bring the list back to that old spot.
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+  useEffect(() => {
+    const save = () => saveSnapshot(latest.current, window.scrollY);
+    document.addEventListener("click", save, { capture: true });
+    return () => document.removeEventListener("click", save, { capture: true });
+  }, []);
+
   useEffect(() => {
     if (status !== "loading") return;
     const controller = new AbortController();
@@ -111,10 +123,7 @@ export function ResponsiveList<T extends Identified>({
   if (items.length === 0) return <>{empty}</>;
 
   return (
-    <div
-      className={styles.root}
-      onClickCapture={() => saveSnapshot(state, window.scrollY)}
-    >
+    <div className={styles.root}>
       <a href={`#${endId}`} className={`visually-hidden ${styles.skip}`}>
         {noun} 목록 건너뛰기
       </a>

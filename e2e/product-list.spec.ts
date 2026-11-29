@@ -150,6 +150,35 @@ test.describe("mobile product list", () => {
     await expect(page.locator(`#all-products a[href="${href}"]`)).toBeInViewport();
   });
 
+  test("mobile: leaving from a shelf after a list visit saves the new spot, not the old one", async ({ page }) => {
+    const savedScrollY = () =>
+      page.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((name) => name.startsWith("feed:"));
+        return key ? (JSON.parse(sessionStorage.getItem(key) ?? "null") as { scrollY: number }).scrollY : null;
+      });
+    await page.goto("/");
+    const listCard = cards(page).nth(6).getByRole("link");
+    await listCard.scrollIntoViewIfNeeded();
+    await listCard.click();
+    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    const listSpot = await savedScrollY();
+
+    const shelfCard = page.locator('main section:not(#all-products) a[href^="/products/"]').first();
+    await shelfCard.scrollIntoViewIfNeeded();
+    const shelfSpot = await page.evaluate(() => window.scrollY);
+    expect(Math.abs(shelfSpot - (listSpot ?? 0))).toBeGreaterThan(200);
+    await shelfCard.click();
+    await expect(page).toHaveURL(/\/products\/\d+$/);
+    expect(await savedScrollY()).toBe(shelfSpot);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(shelfSpot + 40);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - shelfSpot)).toBeLessThan(40);
+  });
+
   test("mobile: the 홈 crumb on a detail opened directly opens the list from the top", async ({ page }) => {
     await page.goto("/");
     const href = await cards(page).first().getByRole("link").getAttribute("href");
