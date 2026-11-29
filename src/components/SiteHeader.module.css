@@ -68,6 +68,7 @@
 .wordmark {
   position: relative;
   grid-area: brand;
+  justify-self: start;
   display: inline-grid;
   align-content: center;
   justify-items: start;
@@ -247,8 +248,13 @@
 }
 
 @media (min-width: 48em) {
+  /*
+   * The two sides share what the search leaves equally, so the search sits on the header's centre line however
+   * wide the wordmark and the account links are. A side never goes below its content: on a width too narrow for
+   * both, the search keeps its size and moves off centre rather than squeezing the links.
+   */
   .top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     grid-template-areas: "brand search util";
     column-gap: 32px;
     padding-block: 12px;

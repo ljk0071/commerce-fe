@@ -572,6 +572,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>백엔드를 끈 개발 서버를 Playwright로 열어 재현했습니다. 처음 열 때는 하나였고, 오류 화면의 "상품 목록으로"처럼 클라이언트 이동이 실패하면 둘이 됐습니다. 두 번째는 <code>body</code> 바로 아래, 즉 <code>@modal</code> 슬롯 자리였습니다. Next가 루트 <code>error.tsx</code>를 루트 레이아웃의 모든 슬롯(<code>children</code>, <code>@modal</code>)에 주기 때문입니다.</li><li>opencode가 남긴 수정은 CSS로 <code>body &gt; .status</code>를 숨기는 방식이었습니다. 화면에서는 가려지지만 DOM에 같은 오류와 <code>id="content"</code>가 두 번 남습니다. <code>@modal/error.tsx</code>도 시험했지만 슬롯 바깥에서 던져진 오류라 잡지 못했습니다. 그래서 레이아웃이 <code>{modal}</code>을 <code>ModalSlot</code> context로 감싸고, 루트 <code>error.tsx</code>는 그 안에서는 아무것도 그리지 않게 했습니다. 로그인 모달은 그대로 열립니다.</li><li>오류 화면을 헤더와 푸터 사이 한가운데에 가운데 맞춤으로 세웠습니다. 본문(<code>main</code>)을 세로 flex로 두고 오류 블록이 <code>margin-block: auto</code>로 남은 높이의 가운데에 섭니다. 루트 레이아웃까지 실패할 때 쓰는 <code>global-error.tsx</code>도 창 가운데로 맞췄습니다.</li><li>쌓여 있던 미커밋 변경(#66~#81)을 항목별로 나눠 커밋했습니다. 한 파일에 여러 항목이 섞인 곳(px 변환과 장바구니 페이드가 같은 hunk에 있는 CSS, 여러 항목의 테스트가 든 <code>e2e/product-list.spec.ts</code>, <code>decisions.tsv</code>의 행)은 줄 단위로 골라 스테이징했습니다. 순서는 dev:all 포트, px 단위, 장바구니 페이드, 정렬 밑줄, 이동 경로 복귀, 모바일 목록 저장, 스크롤 복원과 헤더, 큐레이션 버튼, Safari 사진, 페이지 이동 폼, 이동 뼈대 제거, 캐치프레이즈, 오류 화면입니다.</li><li>Playwright는 서버 쪽 fetch 실패를 흉내 낼 수 없어 이번 경우는 e2e로 넣지 않고, 백엔드를 끈 개발 서버에서 데스크톱과 iPhone 13 다크로 확인했습니다. DESIGN.md에 Error page 절을, 결정 기록에 이유를 남겼습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>수정 전 h1 2개 → 1개</li><li>단위 165</li><li>E2E 207</li></ul>
     </article>
+    <article class="entry" id="p83">
+      <header><span class="no">#83</span><h3>헤더 검색칸을 정중앙에</h3><time datetime="2026-11-29">2026-11-29</time></header>
+      <blockquote class="prompt"><p>헤더에 검색박스 정중앙에 위치하게해줘</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>48em 이상 헤더 줄은 <code>auto minmax(0, 1fr) auto</code> 그리드였습니다. 검색칸은 가운데 칸의 가운데에 섰지만, 워드마크 칸(61px)과 계정 링크 칸의 폭이 달라 화면 중앙보다 68px 왼쪽에 있었습니다.</li><li>양옆 칸을 <code>minmax(max-content, 1fr)</code>로 바꿔 남은 폭을 똑같이 나누게 하고, 검색은 가운데 <code>auto</code> 칸에 두었습니다. 그래서 검색칸 크기(248px)는 그대로이고, 링크 문구가 바뀌거나 로그아웃 버튼이 와도 중앙이 맞습니다. 양쪽 칸은 내용보다 좁아지지 않아서, 폭이 모자라면 링크를 누르는 대신 검색칸이 중앙에서 비켜납니다.</li><li>워드마크 칸이 넓어지면서 홈 링크의 누르는 영역이 빈칸까지 퍼지지 않게 워드마크를 <code>justify-self: start</code>로 두었습니다. DESIGN.md의 Site header 설명에 이 규칙을 적었습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>중앙 오차 −68px → 0px</li><li>768·900·1024·1280·1600px 겹침 없음</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
