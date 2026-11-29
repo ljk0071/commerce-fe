@@ -17,6 +17,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // next dev prints each backend call the server makes (pages, server actions, /bff routes) with its full URL,
+  // status and time, so a backend run beside it can be followed from the terminal. Development only.
+  logging: {
+    fetches: { fullUrl: true },
+  },
   allowedDevOrigins: tunnelHostname ? [tunnelHostname] : [],
   experimental: {
     serverActions: { allowedOrigins: tunnelHostname ? [tunnelHostname] : [] },

@@ -578,6 +578,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>48em 이상 헤더 줄은 <code>auto minmax(0, 1fr) auto</code> 그리드였습니다. 검색칸은 가운데 칸의 가운데에 섰지만, 워드마크 칸(61px)과 계정 링크 칸의 폭이 달라 화면 중앙보다 68px 왼쪽에 있었습니다.</li><li>양옆 칸을 <code>minmax(max-content, 1fr)</code>로 바꿔 남은 폭을 똑같이 나누게 하고, 검색은 가운데 <code>auto</code> 칸에 두었습니다. 그래서 검색칸 크기(248px)는 그대로이고, 링크 문구가 바뀌거나 로그아웃 버튼이 와도 중앙이 맞습니다. 양쪽 칸은 내용보다 좁아지지 않아서, 폭이 모자라면 링크를 누르는 대신 검색칸이 중앙에서 비켜납니다.</li><li>워드마크 칸이 넓어지면서 홈 링크의 누르는 영역이 빈칸까지 퍼지지 않게 워드마크를 <code>justify-self: start</code>로 두었습니다. DESIGN.md의 Site header 설명에 이 규칙을 적었습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>중앙 오차 −68px → 0px</li><li>768·900·1024·1280·1600px 겹침 없음</li></ul>
     </article>
+    <article class="entry" id="p84">
+      <header><span class="no">#84</span><h3>백엔드 호출을 터미널에서 보기</h3><time datetime="2026-11-29">2026-11-29</time></header>
+      <blockquote class="prompt"><p>지금 이 nextjs csr모드로 설정좀 해줘</p><p>(목적을 묻자 "API 호출 확인용"을 고름)</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>완전한 CSR(정적 export)로 바꾸면 server action 4개, route handler 5개, <code>proxy.ts</code>, rewrites를 걷어 내야 합니다. 로그인 토큰도 Next 서버만 읽는 httpOnly 쿠키에서 브라우저 쪽으로 옮겨야 해서 사실상 다시 짜는 일입니다. 그래서 바꾸기 전에 목적을 물었고, 직접 만드는 백엔드의 요청과 응답을 보고 싶다는 답을 받았습니다.</li><li>구조는 그대로 두고 <code>next.config.ts</code>에 <code>logging.fetches.fullUrl</code>을 켰습니다. 이제 <code>next dev</code> 터미널에 페이지, server action, <code>/bff</code> 라우트가 부른 백엔드 요청이 전체 URL, 상태 코드, 걸린 시간과 함께 찍힙니다. 개발 모드에서만 동작합니다.</li><li>확인할 때 사용자가 띄워 둔 3000번 서버의 출력은 볼 수 없었습니다. 그래서 저장소 복사본을 목 서버에 붙여 3201번에 띄웠고, 첫 화면과 <code>/bff/products?page=2</code>를 요청해 로그를 확인한 뒤 지웠습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>첫 화면 백엔드 호출 4건 로그</li><li>/bff 호출 1건 로그</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
