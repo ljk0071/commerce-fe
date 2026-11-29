@@ -18,6 +18,10 @@
 - `mobile: end-of-list message appears after the last page`
 - `mobile: a failed page load shows an alert and 다시 시도 recovers`
 - `mobile: back from a product detail restores loaded items and scroll position`
+- `desktop: back after a slow move to a detail returns to the spot left`
+- `mobile: back after a slow move to a detail returns to the spot left`
+- `desktop: back puts the header as it was when the list was left, from the first frame`
+- `mobile: back puts the header as it was when the list was left, from the first frame`
 - `mobile: the 홈 crumb on a detail opened from the list returns to where the list was`
 - `mobile: leaving from a shelf after a list visit saves the new spot, not the old one`
 - `mobile: the 홈 crumb on a detail opened directly opens the list from the top`

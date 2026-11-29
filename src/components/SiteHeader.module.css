@@ -32,6 +32,19 @@
   }
 }
 
+/*
+ * Back or forward puts the page where it was in one jump (ScrollMemory). The header takes its state for that
+ * spot at once; sliding there would show its lower edge for a moment and pull it away. If it was out of view
+ * when the page was left, it is hidden in the frame of the jump ("hidden"), until the rules above take over.
+ */
+:global(html[data-scroll-restoring]) .header {
+  transition: none;
+}
+
+:global(html[data-scroll-restoring="hidden"]) .header:not(:focus-within) {
+  translate: 0 -100%;
+}
+
 .top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

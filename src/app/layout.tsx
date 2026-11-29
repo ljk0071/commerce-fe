@@ -5,6 +5,7 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { RouteSkeleton } from "@/components/skeletons/RouteSkeleton";
+import { ScrollMemory } from "@/components/ScrollMemory";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
 import { Toaster } from "@/components/toast/Toaster";
@@ -43,6 +44,7 @@ export default async function RootLayout({ children, modal }: LayoutProps<"/">) 
         {/* It reads the query to know when a search has landed; static pages such as 404 render it on the client. */}
         <Suspense fallback={null}>
           <NavigationProgress />
+          <ScrollMemory />
         </Suspense>
         <SiteHeader />
         <main className={styles.main}>

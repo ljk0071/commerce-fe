@@ -45,6 +45,92 @@ test.describe("desktop product list", () => {
   });
 });
 
+for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const) {
+  test.describe(`${name} back after a slow move`, () => {
+    test.use(device);
+
+    test(`${name}: back after a slow move to a detail returns to the spot left`, async ({ page }) => {
+      // As on next dev or a slow connection: no product page waits in the prefetch cache, and the move itself
+      // takes long enough that the list is left dimmed for a while.
+      await page.route(/\/products\/\d+/, async (route) => {
+        if (route.request().headers()["next-router-prefetch"]) return route.abort();
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return route.continue();
+      });
+      await page.goto("/");
+      await page.evaluate(() => window.scrollTo(0, 1800));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1500);
+      const scrollY = await page.evaluate(() => window.scrollY);
+      const card = page.locator('#all-products a[href^="/products/"]').filter({ visible: true });
+      let target = card.first();
+      for (const link of await card.all()) {
+        const box = await link.boundingBox();
+        if (box && box.y > 150 && box.y < 600) {
+          target = link;
+          break;
+        }
+      }
+      await target.click();
+      // The list stays, dimmed, while the product page is on its way.
+      await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
+      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.unroute(/\/products\/\d+/);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollY - 40);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThan(40);
+    });
+
+    test(`${name}: back puts the header as it was when the list was left, from the first frame`, async ({ page }) => {
+      await page.goto("/");
+      const listLinks = page.locator('#all-products ul[role="list"] article h2 a');
+      await expect(listLinks.first()).toBeVisible();
+      // Down the list the way a reader goes there, so the header slides away as it does for them. Chrome hides it
+      // on a real scroll (scroll-state query); Safari's script hides it on any scroll, and mobile WebKit has no wheel.
+      if (name === "desktop" && test.info().project.name !== "webkit") {
+        await page.mouse.move(640, 400);
+        for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 300);
+      } else {
+        for (let y = 300; y <= 1800; y += 300) await page.evaluate((top) => window.scrollTo(0, top), y);
+      }
+      await page.waitForTimeout(600);
+      const headerHidden = () => page.evaluate(() => (document.querySelector("header")?.getBoundingClientRect().bottom ?? 1) <= 0);
+      const hiddenWhenLeft = await headerHidden();
+      let target = listLinks.first();
+      for (const link of await listLinks.all()) {
+        const box = await link.boundingBox();
+        if (box && box.y > 150 && box.y < 600) {
+          target = link;
+          break;
+        }
+      }
+      await target.click();
+      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.evaluate(() => {
+        const frames: boolean[] = [];
+        (window as unknown as { headerFrames: boolean[] }).headerFrames = frames;
+        addEventListener("popstate", () => {
+          const tick = () => {
+            if (document.querySelector("#all-products")) frames.push((document.querySelector("header")?.getBoundingClientRect().bottom ?? 1) <= 0);
+            if (frames.length < 20) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      });
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      await expect.poll(() => page.evaluate(() => (window as unknown as { headerFrames: boolean[] }).headerFrames.length)).toBe(20);
+      // No frame where it shows its edge and slides away, or hides and comes back.
+      const frames = await page.evaluate(() => (window as unknown as { headerFrames: boolean[] }).headerFrames);
+      expect(frames.every((hidden) => hidden === hiddenWhenLeft)).toBe(true);
+    });
+  });
+}
+
 test.describe("mobile product list", () => {
   test.use(MOBILE);
 
