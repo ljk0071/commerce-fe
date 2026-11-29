@@ -13,6 +13,9 @@ const tunnelName = process.env.TUNNEL_NAME ?? "commerce-fe-dev";
 const withMock = process.env.MOCK !== "0";
 const tunnelEnv = tunnelHostname ? { TUNNEL_HOSTNAME: tunnelHostname } : {};
 const env = { ...process.env, ...tunnelEnv, API_BASE_URL: apiBaseUrl };
+// PORT is next dev's port (the desktop app's preview sets it). The mock takes its port from API_BASE_URL, not PORT.
+const appPort = Number(process.env.PORT ?? 3000);
+const mockEnv = { ...env, PORT: new URL(apiBaseUrl).port || "8080" };
 
 function portInUse(port: number) {
   return new Promise<boolean>((resolve) => {
@@ -23,7 +26,7 @@ function portInUse(port: number) {
   });
 }
 
-const ports = withMock ? [3000, 8080] : [3000];
+const ports = withMock ? [appPort, Number(mockEnv.PORT)] : [appPort];
 const busy = (await Promise.all(ports.map(async (port) => ((await portInUse(port)) ? port : null)))).filter((port) => port !== null);
 if (busy.length > 0) {
   console.error(`Port ${busy.join(", ")} is in use. Run "npm run dev:stop" to stop an earlier dev:all or dev:tunnel:fe, or free the port.`);
@@ -31,10 +34,10 @@ if (busy.length > 0) {
 }
 
 const children: ChildProcess[] = [spawn("npx", ["next", "dev"], { stdio: "inherit", env })];
-if (withMock) children.push(spawn(process.execPath, ["mock-server/server.ts"], { stdio: "inherit", env }));
+if (withMock) children.push(spawn(process.execPath, ["mock-server/server.ts"], { stdio: "inherit", env: mockEnv }));
 if (tunnelHostname) {
   children.push(
-    spawn("cloudflared", ["tunnel", "--no-autoupdate", "run", "--url", "http://localhost:3000", tunnelName], { stdio: "inherit" }),
+    spawn("cloudflared", ["tunnel", "--no-autoupdate", "run", "--url", `http://localhost:${appPort}`, tunnelName], { stdio: "inherit" }),
   );
   console.log(`\n  Tunnel: https://${tunnelHostname}\n`);
 }
