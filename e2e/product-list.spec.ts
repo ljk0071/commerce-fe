@@ -154,6 +154,34 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
         expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(1800);
       }
     });
+
+    test(`${name}: photos redrawn by back decode with the first frame, so they do not blink`, async ({ page }) => {
+      const decodings = () =>
+        page.evaluate(() => [...new Set([...document.querySelectorAll("main img")].map((img) => img.getAttribute("decoding")))]);
+      await page.goto("/");
+      // A first visit decodes off the main thread, so scrolling never waits on a photo.
+      expect(await decodings()).toEqual(["async"]);
+      await page.locator('#all-products a[href^="/products/"]').first().click();
+      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator("#all-products img").first()).toBeVisible();
+      expect(await decodings()).toEqual(["sync"]);
+      // A photo shown before comes back as the file it showed, with no srcset to pick again, so it is complete
+      // at once (Safari painted the grey ground for a frame while it re-picked a srcset candidate).
+      const onScreen = await page.evaluate(() =>
+        [...document.querySelectorAll("main img")]
+          .filter((img) => {
+            const box = img.getBoundingClientRect();
+            return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+          })
+          .map((img) => ({ srcset: img.getAttribute("srcset"), complete: (img as HTMLImageElement).complete })),
+      );
+      expect(onScreen.length).toBeGreaterThan(0);
+      expect(onScreen.every((img) => !img.srcset && img.complete)).toBe(true);
+    });
   });
 }
 

@@ -76,12 +76,18 @@
 
 ### 상세에서 뒤로 가기
 
-모바일에서 상품 상세로 갔다가 뒤로 오면, 그때까지 불러온 상품과 스크롤 위치가 그대로 돌아온다.
+상품 상세로 갔다가 뒤로 오면 떠난 자리로 돌아온다. 모바일은 그때까지 불러온 상품도 그대로 돌아온다.
 
-- 목록 안을 누르면 리듀서 상태와 `scrollY`를 `sessionStorage`의 `feed:<listKey>`에 저장한다.
+- 스크롤 복원은 브라우저에 맡기지 않는다. `ScrollMemory`가 `history.scrollRestoration = "manual"`로 두고 직접 한다. 브라우저는 페이지를 떠나는 순간의 위치를 그 순간의 화면 기준으로 기록한다. 떠나는 페이지 자리에 이동 뼈대를 그리던 때는 위치가 뼈대 높이로 잘려, 개발 서버나 느린 연결에서 뒤로 가면 맨 위 근처로 갔다. 이동 뼈대는 이제 없지만, 떠날 때 위치를 직접 잡아 두는 편이 화면 상태와 상관없이 확실하다.
+- `ScrollMemory`는 누르는 순간, 뒤로·앞으로 가기 직전, `pagehide`에 지금 URL의 `scrollY`를 `sessionStorage`의 `scroll:<url>`에 저장한다. 뒤로·앞으로 가기로 그 URL이 다시 그려지면 그 값으로 스크롤한다. 새로고침과 다른 사이트(토스 결제창)에서 돌아온 경우도 같다.
+- 위치를 복원한 뒤 위쪽 무언가가 커지면 브라우저의 스크롤 앵커링이 보이던 내용을 붙잡느라 위치를 그만큼 옮기고, 그 값이 다음에 저장되어 다녀올 때마다 쌓인다. 홈 큐레이션 줄의 이전·다음 버튼(`ShelfControls`)이 마운트 뒤에 나타나 데스크톱에서 23px씩 내려갔다. 그래서 그 버튼은 처음부터 `visibility: hidden`으로 자리를 차지한다. 클라이언트에서 늦게 나타나는 것은 목록 위에 두지 않거나 자리를 미리 잡아 둔다.
+- 헤더도 떠날 때 모습대로 돌아온다. 위치를 저장할 때 헤더가 숨어 있었으면 `:hidden`을 붙여 저장하고(`1800:hidden`), 복원하는 동안 `html[data-scroll-restoring]`이 헤더의 0.32초 전환을 끈다. 숨어 있었으면 값이 `hidden`이라 점프한 그 프레임부터 헤더를 숨긴다. Chrome의 scroll-state 쿼리는 위치가 바뀐 다음 프레임에 답하므로, 이게 없으면 한 프레임 보였다가 사라진다. 두 프레임 뒤 속성을 떼면 원래 규칙(Chrome은 쿼리, Safari는 `HidingHeader`)이 이어받는다.
+- 모바일 목록은 페이지 어디를 누르든 리듀서 상태와 `scrollY`를 `feed:<listKey>`에 저장한다. 목록 안만 볼 때는 큐레이션 줄이나 배너로 떠나면 예전 방문의 값이 남았다.
 - `popstate`를 캡처 단계에서 듣고 돌아온 URL을 기억한다. React는 popstate 안의 라우터 갱신을 동기로 그리므로 라우터보다 먼저 들어야 한다.
 - 목록이 마운트될 때 돌아온 URL이 지금 URL과 같으면 저장한 상태로 리듀서를 시작하고 그 위치로 스크롤한다. 링크를 눌러 새로 온 경우에는 첫 페이지부터 시작한다.
-- E2E 테스트 `mobile: back from a product detail restores loaded items and scroll position`이 이 동작을 확인한다.
+- 상세의 이동 경로 링크("홈", 카테고리)는 바로 전 페이지가 그 목록이면 뒤로 가기로 동작한다(`ReturnLink`).
+- 뒤로·앞으로 가기는 페이지를 새 `<img>`로 다시 그린다. `srcset`이 있으면 브라우저는 캐시에 있는 사진도 후보를 다시 고른 뒤 쓰고, Safari는 그동안 한두 프레임 회색 바탕을 그린다. 그래서 `ProductImage`는 사진이 실제로 받은 파일(`currentSrc`)을 기억해 두었다가, 뒤로·앞으로 가기 직후 1초 동안(`ScrollMemory`의 `isTraversing()`) 그 파일 하나를 `srcset` 없는 `src`로 넣는다. 문서가 이미 받은 `src`는 HTML 명세의 list of available images로 즉시 완료되므로 첫 프레임에 그려진다. 디코딩도 그 동안만 `sync`다. 처음 방문과 화면에 나온 적 없는 사진은 `srcset`과 async 그대로다. popstate 리스너는 모듈을 불러올 때 등록해서 라우터의 리스너보다 먼저 돈다. 컴포넌트의 effect에서 등록하면 라우터가 먼저 페이지를 그린다. Safari에서만 보였던 사례라 [safari.md](safari.md)에 경위를 적었다.
+- E2E 테스트 `mobile: back from a product detail restores loaded items and scroll position`, `desktop: back after a slow move to a detail returns to the spot left`, `mobile: back after a slow move to a detail returns to the spot left`가 이 동작을 확인한다.
 
 ## 주문과 멱등성
 

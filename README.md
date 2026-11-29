@@ -7,6 +7,7 @@ AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](
 - API 계약: [contract/openapi.yaml](contract/openapi.yaml). `contract/`는 백엔드 저장소와 함께 쓰는 commerce-contract 저장소의 submodule이다. 계약을 바꾸는 순서는 [contract/README.md](contract/README.md)에 있다.
 - 구조와 상태 기계: [docs/architecture.md](docs/architecture.md)
 - E2E 테스트 목록: [docs/e2e-tests.md](docs/e2e-tests.md)
+- Safari에서만 다르게 동작한 것: [docs/safari.md](docs/safari.md)
 - 디자인 체계: [DESIGN.md](DESIGN.md)
 
 본문 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1)를 npm 패키지에서 자체 호스팅한다. 상품 사진은 Unsplash 라이선스 사진이며 작가 목록은 앱의 `/credits` 화면에 있다.
