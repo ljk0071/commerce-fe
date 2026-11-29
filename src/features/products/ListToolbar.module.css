@@ -39,14 +39,25 @@
 }
 
 /*
- * The chosen sort is the signature ivory at the same weight as the others, so the row never changes width.
+ * The chosen sort is the signature ivory and underlined 2px in the same colour, like the chosen category tab.
+ * The ivory alone sits too close to the grey of the others in lightness, so the line carries the difference;
+ * the weight stays the same, so the row never changes width.
  * The one just pressed shows as chosen at once, while the list is on the way, and the old one lets go.
  */
 .sort[aria-current="page"],
 .sort:has([data-link-pending]) {
   color: var(--brand);
+  text-decoration: underline 2px var(--brand);
+  text-underline-offset: 6px;
 }
 
 .sorts:has([data-link-pending]) .sort[aria-current="page"]:not(:has([data-link-pending])) {
   color: var(--fg-muted);
+  text-decoration: none;
+}
+
+@media (forced-colors: active) {
+  .sort[aria-current="page"] {
+    text-decoration-thickness: 3px;
+  }
 }
