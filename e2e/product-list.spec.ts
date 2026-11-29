@@ -128,6 +128,32 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       const frames = await page.evaluate(() => (window as unknown as { headerFrames: boolean[] }).headerFrames);
       expect(frames.every((hidden) => hidden === hiddenWhenLeft)).toBe(true);
     });
+
+    test(`${name}: going to a detail and back again and again leaves the list where it was`, async ({ page }) => {
+      await page.goto("/");
+      const listLinks = page.locator('#all-products ul[role="list"] article h2 a');
+      await expect(listLinks.first()).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 1800));
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(1800);
+      for (let trip = 0; trip < 3; trip++) {
+        let target = listLinks.first();
+        for (const link of await listLinks.all()) {
+          const box = await link.boundingBox();
+          if (box && box.y > 150 && box.y < 600) {
+            target = link;
+            break;
+          }
+        }
+        await target.click();
+        await expect(page).toHaveURL(/\/products\/\d+$/);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+        // Nothing above the list may grow after the position is put back (the shelf buttons once did, by 23px).
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(1800);
+      }
+    });
   });
 }
 

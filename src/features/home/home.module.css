@@ -200,6 +200,11 @@
     gap: 4px;
   }
 
+  /* Holding their place before the row is measured, so the title row is as tall from the first paint. */
+  .controls[data-unmeasured] {
+    visibility: hidden;
+  }
+
   .slot {
     flex-basis: 208px;
   }

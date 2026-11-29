@@ -20,6 +20,8 @@
 - `mobile: back from a product detail restores loaded items and scroll position`
 - `desktop: back after a slow move to a detail returns to the spot left`
 - `mobile: back after a slow move to a detail returns to the spot left`
+- `desktop: going to a detail and back again and again leaves the list where it was`
+- `mobile: going to a detail and back again and again leaves the list where it was`
 - `desktop: back puts the header as it was when the list was left, from the first frame`
 - `mobile: back puts the header as it was when the list was left, from the first frame`
 - `mobile: the 홈 crumb on a detail opened from the list returns to where the list was`

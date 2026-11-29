@@ -36,7 +36,9 @@ function step(track: HTMLElement, direction: 1 | -1) {
  * from the track's real scroll position, so a swipe and a click leave the buttons saying the same thing.
  */
 export function ShelfControls({ trackId, title }: { trackId: string; title: string }) {
-  // null until the track has been measured, so a reader without JavaScript never sees two dead buttons.
+  // null until the track has been measured. The buttons are drawn from the first render but kept invisible
+  // until then, so a reader without JavaScript never sees two dead buttons, and their arrival does not make the
+  // title row taller: that pushed the page down after a restored scroll, a little more on every back.
   const [ends, setEnds] = useState<{ start: boolean; end: boolean } | null>(null);
   const previous = useRef<HTMLButtonElement>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -78,15 +80,13 @@ export function ShelfControls({ trackId, title }: { trackId: string; title: stri
     if (track) step(track, direction);
   };
 
-  if (!ends) return null;
-
   return (
-    <div className={styles.controls}>
+    <div className={styles.controls} data-unmeasured={ends ? undefined : ""}>
       <button
         ref={previous}
         type="button"
         className={styles.control}
-        disabled={ends.start}
+        disabled={ends?.start ?? true}
         aria-label={`${title} 이전 상품`}
         onClick={() => scroll(-1)}
       >
@@ -96,7 +96,7 @@ export function ShelfControls({ trackId, title }: { trackId: string; title: stri
         ref={next}
         type="button"
         className={styles.control}
-        disabled={ends.end}
+        disabled={ends?.end ?? true}
         aria-label={`${title} 다음 상품`}
         onClick={() => scroll(1)}
       >
