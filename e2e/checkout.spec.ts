@@ -146,6 +146,9 @@ test("cart: ticked lines are removed together by 선택 삭제", async ({ page, 
   await main.getByRole("checkbox", { name: `${third.name} 선택`, exact: true }).check();
   await expect(main).toContainText("3개 중 2개 선택");
   await remove.click();
+  // The two ticked lines fade together before they leave; the unticked one stays as it is.
+  await expect(main.locator("article[data-leaving]")).toHaveCount(2);
+  await expect(main.getByRole("article").filter({ hasText: second.name })).not.toHaveAttribute("data-leaving");
 
   await expect(main.getByRole("article")).toHaveCount(1);
   await expect(main.getByRole("article")).toContainText(second.name);
@@ -159,6 +162,22 @@ test("cart: ticked lines are removed together by 선택 삭제", async ({ page, 
   await main.getByRole("button", { name: "전체 선택" }).click();
   await remove.click();
   await expect(main.getByText("장바구니가 비어 있습니다.")).toBeVisible();
+});
+
+test("cart: a line removed with 삭제 fades out, then leaves", async ({ page, context, request }) => {
+  const user = await createUser(request);
+  await signIn(context, user);
+  const product = await findProduct(request, (item) => item.stockQuantity >= 20);
+  await putInCart(request, user, product.id, 1);
+
+  await page.goto("/cart");
+  const line = page.getByRole("main").getByRole("article");
+  await expect(line).not.toHaveAttribute("data-leaving");
+  await page.getByRole("button", { name: `삭제 ${product.name}` }).click();
+
+  await expect(line).toHaveAttribute("data-leaving", "true");
+  await expect.poll(() => line.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(0.5);
+  await expect(page.getByRole("main").getByText("장바구니가 비어 있습니다.")).toBeVisible();
 });
 
 test.describe.serial("stock limits", () => {

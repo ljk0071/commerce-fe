@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useOptimistic, useState } from "react";
 import { announce } from "@/components/announce";
 import { BusyLabel } from "@/components/BusyLabel";
 import buttonStyles from "@/components/button.module.css";
@@ -11,6 +11,7 @@ import { IDLE, type FormState } from "@/lib/form-state";
 import { removeSelectedFromCart } from "./actions";
 import { CartLine } from "./CartLine";
 import styles from "./CartLines.module.css";
+import { whileFading } from "./fade";
 
 /**
  * The cart's lines with a tick box each, and the bar above them that ticks them all and removes the ticked ones
@@ -25,8 +26,10 @@ export function CartLines({ items, listClassName }: { items: CartItem[]; listCla
   const all = selected.length === items.length;
   const none = selected.length === 0;
 
+  const [leaving, markLeaving] = useOptimistic<ReadonlySet<string>>(new Set());
   const [state, removeAction, pending] = useActionState(async (previous: FormState, formData: FormData) => {
-    const result = await removeSelectedFromCart(previous, formData);
+    markLeaving(new Set(formData.getAll("productId").map(String)));
+    const result = await whileFading(removeSelectedFromCart(previous, formData));
     if (result.status === "success") {
       setTicked(new Set());
       announce(result.message);
@@ -88,6 +91,7 @@ export function CartLines({ items, listClassName }: { items: CartItem[]; listCla
               selectFormId={formId}
               selected={ticked.has(item.productId)}
               onSelect={(on) => tick(item.productId, on)}
+              leaving={leaving.has(String(item.productId))}
             />
           </li>
         ))}

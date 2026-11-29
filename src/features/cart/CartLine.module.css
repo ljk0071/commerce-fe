@@ -5,10 +5,20 @@
   padding-block: 20px;
   border-block-end: 1px solid var(--line);
   container-type: inline-size;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .line[aria-busy="true"] {
   opacity: 0.85;
+}
+
+/*
+ * A removed line fades out over 200ms (FADE_MS in fade.ts) before it leaves the list. Only opacity moves, so it
+ * stays under reduced motion too; a failed removal fades the line back in.
+ */
+.line[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The tick box lines up with the photo's top edge, under the bar's "전체 선택" box. */

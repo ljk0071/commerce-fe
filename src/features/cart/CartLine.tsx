@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useOptimistic } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon, MinusIcon, PlusIcon } from "@/components/icons";
@@ -13,6 +13,7 @@ import { IDLE, type FormState } from "@/lib/form-state";
 import { removeFromCart, updateCartQuantity } from "./actions";
 import styles from "./CartLine.module.css";
 import selectStyles from "./CartLines.module.css";
+import { whileFading } from "./fade";
 
 function announced(action: (previous: FormState, formData: FormData) => Promise<FormState>) {
   return async (previous: FormState, formData: FormData) => {
@@ -43,11 +44,17 @@ type Selection = {
   selectFormId: string;
   selected: boolean;
   onSelect: (selected: boolean) => void;
+  /** True while "선택 삭제" is removing this line, so it fades with the others. */
+  leaving?: boolean;
 };
 
-export function CartLine({ item, selectFormId, selected, onSelect }: { item: CartItem } & Selection) {
+export function CartLine({ item, selectFormId, selected, onSelect, leaving = false }: { item: CartItem } & Selection) {
   const [quantityState, quantityAction, quantityPending] = useActionState(changeQuantity, IDLE);
-  const [removeState, removeAction, removePending] = useActionState(removeAndRefocus, IDLE);
+  const [removing, markRemoving] = useOptimistic(false);
+  const [removeState, removeAction, removePending] = useActionState(async (previous: FormState, formData: FormData) => {
+    markRemoving(true);
+    return whileFading(removeAndRefocus(previous, formData));
+  }, IDLE);
   const error = [quantityState, removeState].find((state) => state.status === "error");
   const atMin = item.quantity <= 1;
   const atMax = item.quantity >= item.maxQuantity;
@@ -57,7 +64,7 @@ export function CartLine({ item, selectFormId, selected, onSelect }: { item: Car
   const busy = quantityPending || removePending;
 
   return (
-    <article className={styles.line} aria-busy={busy || undefined}>
+    <article className={styles.line} aria-busy={busy || undefined} data-leaving={removing || leaving || undefined}>
       <span className={`${selectStyles.box} ${styles.select}`}>
         <input
           type="checkbox"
