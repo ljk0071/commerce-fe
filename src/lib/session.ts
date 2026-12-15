@@ -1,34 +1,66 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
+import type { BackendCookies, Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { safeLoginHref } from "@/lib/safe-next";
-import { SESSION_COOKIE } from "@/lib/session-cookie";
+import { SESSION_COOKIE, XSRF_COOKIE } from "@/lib/session-cookie";
 
-export async function getSessionToken(): Promise<string | undefined> {
-  return (await cookies()).get(SESSION_COOKIE)?.value;
+/*
+ * The browser never calls the backend; this server does, on its behalf. So the backend's cookies (the session
+ * id and the CSRF token) live on this origin under the backend's names and attributes: each backend call sends
+ * them as the browser would (credentials() in lib/api/client.ts), and the Set-Cookie of login, signup and logout
+ * is stored back here (keepBackendCookies).
+ */
+
+/** The backend's cookies as this browser sent them. */
+export async function backendCookies(): Promise<BackendCookies> {
+  const jar = await cookies();
+  return { sessionId: jar.get(SESSION_COOKIE)?.value, xsrfToken: jar.get(XSRF_COOKIE)?.value };
 }
 
-export async function startSession(token: string, expiresInSeconds: number): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: expiresInSeconds,
-  });
+/** The browser's backend session, or undefined when it holds none. Holding one does not mean the backend still accepts it. */
+export async function getSession(): Promise<Session | undefined> {
+  const { sessionId, xsrfToken } = await backendCookies();
+  return sessionId === undefined ? undefined : { sessionId, xsrfToken };
 }
 
-export async function endSession(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+/**
+ * Stores the backend's Set-Cookie on this origin with the backend's attributes, as a browser talking to the
+ * backend would. Returns what the browser holds afterwards, for later calls in the same action (the cookie store
+ * does not read back what it was just given). Only a Server Action or a route handler may call it: a page cannot
+ * set cookies.
+ */
+export async function keepBackendCookies(response: Response, held: BackendCookies): Promise<BackendCookies> {
+  const jar = await cookies();
+  const now = { ...held };
+  // NextResponse parses Set-Cookie into the same objects cookies().set takes. When a name comes twice (Spring
+  // deletes the old CSRF token, then sets the new one), the last one wins, as in a browser.
+  for (const cookie of new NextResponse(null, { headers: response.headers }).cookies.getAll()) {
+    jar.set(cookie);
+    // Spring deletes SESSION with Max-Age=0 and XSRF-TOKEN with an Expires in 1970, both with an empty value.
+    const deleted = cookie.value === "" || cookie.maxAge === 0 || (cookie.expires !== undefined && new Date(cookie.expires).getTime() <= Date.now());
+    const value = deleted ? undefined : cookie.value;
+    if (cookie.name === SESSION_COOKIE) now.sessionId = value;
+    if (cookie.name === XSRF_COOKIE) now.xsrfToken = value;
+  }
+  return now;
 }
 
-/** Runs fn with the session token. No session, or a token the backend rejects, sends the user to login and back to returnTo. */
-export async function withSession<T>(returnTo: string, fn: (token: string) => Promise<T>): Promise<T> {
-  const token = await getSessionToken();
-  if (!token) redirect(safeLoginHref(returnTo));
+/** Deletes the backend's cookies here, for a logout the backend could not be told about. Its session then times out unused. */
+export async function forgetSession(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(XSRF_COOKIE);
+}
+
+/** Runs fn with the session. No session, or one the backend no longer accepts, sends the user to login and back to returnTo. */
+export async function withSession<T>(returnTo: string, fn: (session: Session) => Promise<T>): Promise<T> {
+  const session = await getSession();
+  if (!session) redirect(safeLoginHref(returnTo));
   try {
-    return await fn(token);
+    return await fn(session);
   } catch (error) {
     if (error instanceof ApiError && error.code === "UNAUTHORIZED") redirect(safeLoginHref(returnTo));
     throw error;

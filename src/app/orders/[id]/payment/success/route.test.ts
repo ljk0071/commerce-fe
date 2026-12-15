@@ -3,7 +3,10 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/session", () => ({ withSession: (_returnTo: string, fn: (token: string) => unknown) => fn("session-token") }));
+vi.mock("@/lib/session", () => ({
+  withSession: (_returnTo: string, fn: (session: { sessionId: string; xsrfToken: string }) => unknown) =>
+    fn({ sessionId: "session-id", xsrfToken: "xsrf-token" }),
+}));
 
 type Received = { method?: string; url?: string; headers: IncomingMessage["headers"]; body: unknown };
 let received: Received[] = [];
@@ -53,7 +56,8 @@ describe("GET /orders/[id]/payment/success", () => {
       url: "/api/v1/orders/31/payment/confirm",
       body: { paymentKey: "tgen_20261124abc", tossOrderId: "20261124-000031-abcdefgh", amount: 32_700 },
     });
-    expect(received[0]!.headers.authorization).toBe("Bearer session-token");
+    expect(received[0]!.headers.cookie).toBe("SESSION=session-id; XSRF-TOKEN=xsrf-token");
+    expect(received[0]!.headers["x-xsrf-token"]).toBe("xsrf-token");
     expect(received[0]!.headers["idempotency-key"]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 

@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 로그아웃
+         * @description 현재 세션을 끝내고 `SESSION`과 `XSRF-TOKEN` 쿠키를 지운다. 로그인하지 않았거나 이미 끝난 세션이어도 204다(멱등).
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/oauth2/authorization/{provider}": {
         parameters: {
             query?: never;
@@ -73,7 +93,7 @@ export interface paths {
          * @description 제공자가 사용자를 돌려보내는 주소다. Spring Security `oauth2Login`의 기본 경로와 같다. Apple은 form_post를 쓰므로 POST로 온다.
          *     백엔드는 제공자 code를 교환하고 사용자를 찾거나 만든 뒤, 1회용 로그인 코드를 발급해 프론트엔드로 302 리다이렉트한다.
          *     성공 시 `/auth/oauth/callback?code={1회용 코드}`로, 실패 시 `/auth/oauth/callback?error={OAuthErrorCode}`로 보낸다. Location은 프론트엔드 상대 경로나 프론트엔드 origin의 절대 URL이다(Spring ForwardedHeaderFilter는 상대 경로를 절대 URL로 바꾼다).
-         *     1회용 코드는 60초 안에 한 번만 쓸 수 있다. 액세스 토큰을 URL에 싣지 않으려고 이렇게 한다.
+         *     1회용 코드는 60초 안에 한 번만 쓸 수 있다. 세션을 URL로 넘기지 않으려고 이렇게 한다.
          */
         get: operations["oauthCallback"];
         put?: never;
@@ -98,8 +118,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 소셜 로그인 1회용 코드를 토큰으로 교환
-         * @description Next.js 서버가 콜백에서 받은 1회용 코드를 액세스 토큰으로 바꾼다. 같은 코드를 두 번 쓰거나 60초가 지나면 400 OAUTH_CODE_INVALID.
+         * 소셜 로그인 1회용 코드로 로그인
+         * @description Next.js 서버가 콜백에서 받은 1회용 코드로 로그인 세션을 만든다. 성공하면 새 `SESSION`과 `XSRF-TOKEN` 쿠키가 온다. 같은 코드를 두 번 쓰거나 60초가 지나면 400 OAUTH_CODE_INVALID.
          *     binding이 코드 발급 때 묶은 값과 다르면 400 OAUTH_CODE_INVALID이고, 그 코드는 폐기한다.
          *     그래서 공격자가 자기 계정으로 받은 코드를 피해자 브라우저에 열게 해도 피해자는 공격자 계정으로 로그인되지 않는다.
          */
@@ -479,10 +499,8 @@ export interface components {
             email: string;
             password: string;
         };
+        /** @description 로그인한 사용자. 세션은 Set-Cookie로 온다 */
         AuthResponse: {
-            accessToken: string;
-            /** @description 초 단위 유효 시간 */
-            expiresIn: number;
             user: components["schemas"]["UserResponse"];
         };
         CartItemResponse: {
@@ -629,7 +647,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "NOT_FOUND" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "UNSUPPORTED_REQUEST" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON 경로. 예 shippingAddress.phone */
             field: string;
@@ -673,8 +691,17 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description code: UNAUTHORIZED. 토큰이 없거나 만료됨 */
+        /** @description code: UNAUTHORIZED. 세션 쿠키가 없거나, 세션이 만료되었거나, 비밀번호 변경이나 탈퇴로 세션이 끝남 */
         Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description code: FORBIDDEN. X-XSRF-TOKEN 헤더가 없거나 XSRF-TOKEN 쿠키와 다름 */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -731,7 +758,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 가입 완료, 바로 로그인된 상태의 토큰을 준다 */
+            /** @description 가입 완료. 바로 로그인된 상태이고 새 `SESSION`과 `XSRF-TOKEN` 쿠키가 온다 */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -741,6 +768,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
             /** @description code: EMAIL_TAKEN */
             409: {
                 headers: {
@@ -765,7 +793,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 로그인 성공 */
+            /** @description 로그인 성공. 새 `SESSION`과 `XSRF-TOKEN` 쿠키가 온다. 로그인 전의 세션 id는 쓸 수 없게 된다 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -784,6 +812,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 로그아웃 완료 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     startOAuthLogin: {
@@ -890,6 +938,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            403: components["responses"]["Forbidden"];
         };
     };
     getMe: {
@@ -1031,6 +1080,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     setCartItem: {
@@ -1059,6 +1109,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -1084,6 +1135,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listOrders: {
@@ -1147,6 +1199,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description code: CART_EMPTY 또는 OUT_OF_STOCK */
             409: {
                 headers: {
@@ -1212,6 +1265,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description code: ORDER_NOT_PAYABLE */
             409: {
@@ -1253,6 +1307,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description code: ORDER_NOT_PAYABLE 또는 PAYMENT_REJECTED */
             409: {
@@ -1295,6 +1350,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description code: ORDER_NOT_CANCELLABLE */
             409: {

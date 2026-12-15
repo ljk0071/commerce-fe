@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API_BASE_URL, APP_URL, USES_MOCK } from "./env";
+import { xsrfToken } from "./support";
 
 const PROVIDERS = [
   { id: "google", link: "Google로 로그인", formPost: false },
@@ -135,7 +136,7 @@ test.describe("through the mock consent page", () => {
 
     await expect(victimPage).toHaveURL("/login?error=OAUTH_FAILED");
     await failedAlert(victimPage);
-    expect((await victim.cookies()).map((cookie) => cookie.name)).not.toContain("session");
+    expect((await victim.cookies()).map((cookie) => cookie.name)).not.toContain("SESSION");
     await attacker.close();
     await victim.close();
   });
@@ -177,7 +178,11 @@ test("oauth: the proxy passes a form POST callback and returns the backend's red
 });
 
 test("oauth: the token exchange refuses an unknown code with 400 OAUTH_CODE_INVALID", async ({ request }) => {
-  const response = await request.post(`${API_BASE_URL}/api/v1/auth/oauth/token`, { data: { code: "not-a-real-code", binding: BINDING } });
+  const xsrf = await xsrfToken(request);
+  const response = await request.post(`${API_BASE_URL}/api/v1/auth/oauth/token`, {
+    headers: { "X-XSRF-TOKEN": xsrf },
+    data: { code: "not-a-real-code", binding: BINDING },
+  });
 
   expect(response.status()).toBe(400);
   expect(((await response.json()) as { code: string }).code).toBe("OAUTH_CODE_INVALID");

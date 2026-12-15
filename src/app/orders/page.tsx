@@ -16,7 +16,7 @@ function ordersHref(page: number) {
 
 export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
   const page = parseUiPage((await searchParams).page);
-  const orders = await withSession(ordersHref(page), (token) => listOrders(token, page));
+  const orders = await withSession(ordersHref(page), (session) => listOrders(session, page));
   return (
     <div className={styles.page}>
       <PageHeading>주문 내역</PageHeading>

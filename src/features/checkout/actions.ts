@@ -30,7 +30,7 @@ export async function placeOrder(_previous: FormState, formData: FormData): Prom
 
   let order: Order;
   try {
-    order = await withSession("/checkout", (token) => createOrder(token, idempotencyKey, address));
+    order = await withSession("/checkout", (session) => createOrder(session, idempotencyKey, address));
   } catch (error) {
     if (error instanceof ApiError) return failure(error, values);
     throw error;

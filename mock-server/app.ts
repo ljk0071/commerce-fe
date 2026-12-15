@@ -1,9 +1,10 @@
 // Mock Commerce API: a node:http handler that implements every operation in contract/openapi.yaml on in-memory state.
-// The social login browser paths live in oauth.ts; Toss Payments calls go through toss.ts.
+// Like the backend it keeps a server session behind the SESSION cookie and checks the XSRF-TOKEN cookie against the
+// X-XSRF-TOKEN header on unsafe methods. The social login browser paths live in oauth.ts; Toss Payments calls go through toss.ts.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
-import { BINDING, createOAuth } from './oauth.ts';
+import { BINDING, cookie, createOAuth } from './oauth.ts';
 import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
 import { check, type FieldError, type Rule, type Shape } from './validate.ts';
@@ -15,7 +16,11 @@ type Action = Schemas['OrderResponse']['allowedActions'][number];
 
 export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway };
 
-const TOKEN_TTL_SECONDS = 86_400;
+/** The backend's server.servlet.session.timeout: a session ends after 30 minutes without a request. */
+const SESSION_IDLE_MS = 30 * 60_000;
+const SESSION_COOKIE = 'SESSION';
+const XSRF_COOKIE = 'XSRF-TOKEN';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 const FREE_SHIPPING_FROM = 50_000;
 const SHIPPING_FEE = 3_000;
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
@@ -106,7 +111,8 @@ const notPayable = (o: Order) => new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATU
 const rejected = ({ code, message }: TossFailure) => new ApiError(409, 'PAYMENT_REJECTED', message, undefined, code);
 
 type Req = { params: Record<string, string>; query: URLSearchParams; headers: IncomingHttpHeaders; body: string; now: Date; user: () => User };
-type Reply = { status: number; body: unknown };
+/** cookies are Set-Cookie values; a reply without a body (204) has body undefined. */
+type Reply = { status: number; body: unknown; cookies?: string[] };
 type Route = (r: Req) => Reply | Promise<Reply>;
 const ok = (body: unknown): Reply => ({ status: 200, body });
 
@@ -222,9 +228,16 @@ const toOrderSummary = (o: Order): Schemas['OrderSummaryResponse'] => ({
   lineCount: o.lines.length,
 });
 
-function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}) {
+function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string | string[]> = {}) {
+  if (status === 204) return void res.writeHead(status, headers).end();
   res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body), ...headers }).end(body);
 }
+
+const newToken = () => randomBytes(32).toString('base64url');
+/** The CSRF cookie as CookieCsrfTokenRepository writes it: readable by scripts, so it is not HttpOnly. */
+const xsrfCookie = (value: string) => `${XSRF_COOKIE}=${value}; Path=/; SameSite=Lax`;
+const sessionCookie = (value: string) => `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax`;
+const expired = (name: string) => `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${name === SESSION_COOKIE ? '; HttpOnly' : ''}; SameSite=Lax`;
 
 async function readBody(req: IncomingMessage): Promise<string> {
   req.setEncoding('utf8');
@@ -238,7 +251,7 @@ export function createApp(options: AppOptions = {}) {
   const toss = options.toss ?? createFakeToss(now);
   const db = seed();
   const products = new Map(db.products.map((p) => [p.id, p]));
-  const sessions = new Map<string, { user: User; expiresAt: number }>();
+  const sessions = new Map<string, { user: User; lastAccessedAt: number }>();
   const carts = new Map<number, Map<number, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
   const customerKeys = new Map<number, string>();
@@ -289,13 +302,20 @@ export function createApp(options: AppOptions = {}) {
     return { items, itemCount: items.reduce((sum, item) => sum + item.quantity, 0), ...totals(items), freeShippingThreshold: won(FREE_SHIPPING_FROM) };
   }
 
-  function issueToken(user: User, at: Date): Schemas['AuthResponse'] {
-    const accessToken = randomBytes(32).toString('base64url');
-    sessions.set(accessToken, { user, expiresAt: at.getTime() + TOKEN_TTL_SECONDS * 1000 });
-    return { accessToken, expiresIn: TOKEN_TTL_SECONDS, user: toUser(user) };
+  /**
+   * What the backend's login does: the session the browser had, if any, is dropped and a new one with a new id holds
+   * the user (no session fixation), and the CSRF token changes. The body is the user; the session travels in cookies.
+   */
+  function logIn(r: Req, user: User, status = 200): Reply {
+    const previous = cookie(r.headers, SESSION_COOKIE);
+    if (previous !== undefined) sessions.delete(previous);
+    const id = newToken();
+    sessions.set(id, { user, lastAccessedAt: r.now.getTime() });
+    const body: Schemas['AuthResponse'] = { user: toUser(user) };
+    return { status, body, cookies: [sessionCookie(id), xsrfCookie(newToken())] };
   }
 
-  const oauth = createOAuth(db.users, issueToken);
+  const oauth = createOAuth(db.users);
 
   const findUser = (email: string) => db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
@@ -333,20 +353,27 @@ export function createApp(options: AppOptions = {}) {
       if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입된 이메일입니다.');
       const user: User = { id: db.users.length + 1, email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
       db.users.push(user);
-      return { status: 201, body: issueToken(user, r.now) };
+      return logIn(r, user, 201);
     },
 
     'POST /auth/login': (r) => {
       const body = parseBody(r, LOGIN);
       const user = findUser(body.email);
       if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.');
-      return ok(issueToken(user, r.now));
+      return logIn(r, user);
     },
 
     'POST /auth/oauth/token': (r) => {
-      const auth = oauth.exchange(parseBody(r, OAUTH_TOKEN), r.now);
-      if (!auth) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
-      return ok(auth);
+      const user = oauth.exchange(parseBody(r, OAUTH_TOKEN), r.now);
+      if (!user) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
+      return logIn(r, user);
+    },
+
+    // Idempotent: no session, or one already ended, is also 204.
+    'POST /auth/logout': (r) => {
+      const id = cookie(r.headers, SESSION_COOKIE);
+      if (id !== undefined) sessions.delete(id);
+      return { status: 204, body: undefined, cookies: [expired(SESSION_COOKIE), expired(XSRF_COOKIE)] };
     },
 
     'GET /me': (r) => ok(toUser(r.user())),
@@ -506,6 +533,7 @@ export function createApp(options: AppOptions = {}) {
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    let issuedXsrf: string | undefined;
     try {
       const body = await readBody(req);
       if (!url.pathname.startsWith('/api/v1/')) {
@@ -514,24 +542,35 @@ export function createApp(options: AppOptions = {}) {
         return send(res, page.status, page.headers['content-type'] ?? 'text/plain', page.body, page.headers);
       }
 
+      // Every API answer to a browser without a CSRF cookie gives it one, as csrf.spa() does, so a GET is enough to get a token.
+      if (cookie(req.headers, XSRF_COOKIE) === undefined) issuedXsrf = xsrfCookie(newToken());
       if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
       if (Math.random() < failRate) throw new ApiError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      // Double submit, checked before anything else like Spring's CsrfFilter: login and signup need it too.
+      const xsrf = cookie(req.headers, XSRF_COOKIE);
+      if (!SAFE_METHODS.has(req.method ?? 'GET') && (!xsrf || req.headers['x-xsrf-token'] !== xsrf)) {
+        throw new ApiError(403, 'FORBIDDEN', '요청을 확인할 수 없습니다. 새로 고친 뒤 다시 시도해 주세요.');
+      }
 
       const at = now();
       expireOverdueOrders(at);
-      for (const route of table) {
-        const match = route.method === req.method ? route.pattern.exec(url.pathname) : null;
-        if (!match) continue;
-        const user = () => {
-          const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
-          const session = token === undefined ? undefined : sessions.get(token);
-          if (!session || session.expiresAt <= at.getTime()) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
-          return session.user;
-        };
-        const reply = await route.handle({ params: match.groups ?? {}, query: url.searchParams, headers: req.headers, body, now: at, user });
-        return send(res, reply.status, 'application/json', JSON.stringify(reply.body));
+      const matches = table.filter((route) => route.pattern.test(url.pathname));
+      const route = matches.find((candidate) => candidate.method === req.method);
+      if (!route) {
+        if (matches.length > 0) throw new ApiError(405, 'UNSUPPORTED_REQUEST', '지원하지 않는 요청입니다.');
+        throw notFound('요청한 주소를 찾을 수 없습니다.');
       }
-      throw notFound('요청한 주소를 찾을 수 없습니다.');
+      const user = () => {
+        const id = cookie(req.headers, SESSION_COOKIE);
+        const session = id === undefined ? undefined : sessions.get(id);
+        if (!session || at.getTime() - session.lastAccessedAt >= SESSION_IDLE_MS) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+        session.lastAccessedAt = at.getTime();
+        return session.user;
+      };
+      const params = route.pattern.exec(url.pathname)?.groups ?? {};
+      const reply = await route.handle({ params, query: url.searchParams, headers: req.headers, body, now: at, user });
+      const cookies = [...(issuedXsrf && !reply.cookies?.some((c) => c.startsWith(`${XSRF_COOKIE}=`)) ? [issuedXsrf] : []), ...(reply.cookies ?? [])];
+      return send(res, reply.status, 'application/json', JSON.stringify(reply.body), cookies.length > 0 ? { 'set-cookie': cookies } : {});
     } catch (error) {
       if (!(error instanceof ApiError)) console.error(error);
       const e = error instanceof ApiError ? error : new ApiError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
@@ -545,7 +584,7 @@ export function createApp(options: AppOptions = {}) {
         ...(e.tossCode && { tossCode: e.tossCode }),
         ...(e.errors && { errors: e.errors }),
       };
-      send(res, e.status, 'application/problem+json', JSON.stringify(problem));
+      send(res, e.status, 'application/problem+json', JSON.stringify(problem), issuedXsrf ? { 'set-cookie': [issuedXsrf] } : {});
     }
   }
 

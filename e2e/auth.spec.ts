@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { API_BASE_URL } from "./env";
 import { createUser, findProduct, getCartViaApi } from "./support";
 
 test("auth: logged out, 장바구니 담기 opens the login dialog; logging in adds the item and confirms it on the product page, as a logged-in add does", async ({ page, request }) => {
@@ -110,4 +111,30 @@ test("auth: signup from a protected page signs in and returns there", async ({ p
 
   await expect(page).toHaveURL("/cart");
   await expect(page.getByText("장바구니가 비어 있습니다.")).toBeVisible();
+});
+
+test("auth: login keeps the backend's session cookies as the backend set them, and logout ends the session and deletes them", async ({ page, request }) => {
+  const user = await createUser(request);
+  await page.goto("/login");
+  await page.getByLabel("이메일").fill(user.email);
+  await page.locator("#current-password").fill(user.password);
+  await page.getByRole("button", { name: "로그인", exact: true }).click();
+  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+
+  const cookies = await page.context().cookies();
+  const session = cookies.find((cookie) => cookie.name === "SESSION")!;
+  // AU-09: HttpOnly, SameSite=Lax, Path=/ and no Max-Age; the CSRF token is not HttpOnly.
+  expect(session).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", expires: -1 });
+  expect(cookies.find((cookie) => cookie.name === "XSRF-TOKEN")).toMatchObject({ httpOnly: false, sameSite: "Lax", path: "/" });
+  // The session is a new one, not the one the signup started.
+  expect(decodeURIComponent(session.value)).not.toBe(user.session);
+
+  // AU-08: the header's 로그아웃 is a POST with the CSRF token, so it reaches the backend.
+  await page.getByRole("button", { name: "로그아웃" }).click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toBeVisible();
+  const left = (await page.context().cookies()).map((cookie) => cookie.name);
+  expect(left).not.toContain("SESSION");
+  expect(left).not.toContain("XSRF-TOKEN");
+  const me = await request.get(`${API_BASE_URL}/api/v1/me`, { headers: { Cookie: `SESSION=${decodeURIComponent(session.value)}` } });
+  expect(me.status()).toBe(401);
 });

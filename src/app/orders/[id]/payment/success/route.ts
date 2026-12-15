@@ -10,6 +10,8 @@ const seeOther = (location: string) => new Response(null, { status: 303, headers
 /**
  * Toss's successUrl. It asks the backend to confirm the payment and sends the browser on: to the order on 200,
  * to the fail page with the backend's code and message otherwise. The backend checks amount and order id.
+ * Toss sends the browser here from its own site, so this GET sends the CSRF token without an Origin to check; what
+ * guards it is that the backend confirms only a payment Toss authenticated for this order and amount.
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/orders/[id]/payment/success">) {
   const orderId = parseId((await ctx.params).id);
@@ -19,8 +21,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/orders/[id]/
 
   const idempotencyKey = await confirmIdempotencyKey(query.paymentKey);
   try {
-    await withSession(`${request.nextUrl.pathname}${request.nextUrl.search}`, (token) =>
-      confirmPayment(token, orderId, idempotencyKey, query),
+    await withSession(`${request.nextUrl.pathname}${request.nextUrl.search}`, (session) =>
+      confirmPayment(session, orderId, idempotencyKey, query),
     );
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

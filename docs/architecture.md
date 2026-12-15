@@ -16,9 +16,9 @@
 - 브라우저는 백엔드를 직접 부르지 않는다. 그래서 백엔드에 CORS 설정이 필요 없다.
 - 화면은 Server Component가 그린다. 장바구니, 주문, 취소, 로그인 같은 변경은 Server Action이 처리한다. 모바일에서 다음 페이지를 받을 때만 브라우저가 `/bff/products`, `/bff/orders` Route Handler를 부른다.
 - 결제는 토스페이먼츠 결제위젯이 맡는다. `/orders/{id}/payment`가 서버에서 `startPaymentCheckout`을 부르고, 클라이언트 컴포넌트(`src/features/payment/PaymentWidget.tsx`)가 `@tosspayments/tosspayments-sdk`로 위젯을 그린다. 토스는 결제창 뒤 `/orders/{id}/payment/success` Route Handler나 `/orders/{id}/payment/fail` 화면으로 돌려보내고, Route Handler가 백엔드 `confirmPayment`를 부른다. 브라우저가 이 앱 밖에서 받는 것은 토스 SDK 스크립트와 위젯 iframe뿐이다. 시크릿 키와 승인 API 호출은 백엔드에만 있다.
-- `src/proxy.ts`는 `session` 쿠키가 없는 `/cart`, `/checkout`, `/orders` 요청을 `/login?next=...`로 보낸다. `next`는 같은 사이트 경로만 받는다(`src/lib/safe-next.ts`).
-- 로그인 토큰은 Next.js가 httpOnly 쿠키 `session`에 저장한다. 클라이언트 JavaScript는 토큰을 읽을 수 없다.
-- 소셜 로그인만 브라우저가 백엔드 경로에 간다. `next.config.ts`의 rewrite가 `/oauth2/*`와 `/login/oauth2/*`를 백엔드로 프록시하므로 주소는 프론트엔드 도메인 그대로다. `/auth/oauth/{provider}`가 `next`를 쿠키에 넣고 흐름을 시작하고, `/auth/oauth/callback`이 1회용 코드를 `session` 쿠키로 바꾼다(`src/app/auth/oauth/`).
+- `src/proxy.ts`는 `SESSION` 쿠키가 없는 `/cart`, `/checkout`, `/orders` 요청을 `/login?next=...`로 보낸다. `next`는 같은 사이트 경로만 받는다(`src/lib/safe-next.ts`).
+- 로그인은 백엔드의 서버 세션이다. 백엔드가 주는 `SESSION`(httpOnly)과 `XSRF-TOKEN` 쿠키를 Next.js가 이 도메인에 백엔드 속성 그대로 저장하고(`src/lib/session.ts`), 백엔드를 부를 때마다 두 쿠키와 `X-XSRF-TOKEN` 헤더를 붙인다(`src/lib/api/client.ts`의 `credentials`). 상태를 바꾸는 요청은 Server Action에서만 보낸다. Next.js가 Server Action의 `Origin`을 검사하므로, CSRF 토큰을 헤더로 옮겨 붙여도 다른 사이트가 그 요청을 시킬 수 없다. 예외는 두 GET 라우트다. 소셜 로그인 콜백은 binding으로, 토스 successUrl은 토스가 인증한 결제만 승인된다는 점으로 막는다.
+- 소셜 로그인만 브라우저가 백엔드 경로에 간다. `next.config.ts`의 rewrite가 `/oauth2/*`와 `/login/oauth2/*`를 백엔드로 프록시하므로 주소는 프론트엔드 도메인 그대로다. `/auth/oauth/{provider}`가 `next`를 쿠키에 넣고 흐름을 시작하고, `/auth/oauth/callback`이 1회용 코드로 로그인 세션을 만든다(`src/app/auth/oauth/`).
 - 백엔드 응답은 `src/lib/api/`에서만 받는다. 타입은 `npm run gen:api`가 계약 파일에서 만든다. 화면 코드는 생성된 타입만 쓴다.
 - 오류 응답은 `Problem`의 `code`로 분기한다. `detail` 문장은 사용자에게 그대로 보여 줄 수 있다.
 

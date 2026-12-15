@@ -6,7 +6,10 @@ export type FieldError = components["schemas"]["FieldError"];
 const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   VALIDATION_FAILED: "입력한 내용을 다시 확인해 주세요.",
   UNAUTHORIZED: "로그인이 필요합니다.",
+  FORBIDDEN: "요청을 확인할 수 없습니다. 새로 고친 뒤 다시 시도해 주세요.",
   NOT_FOUND: "요청한 정보를 찾을 수 없습니다.",
+  CONFLICT: "다른 곳에서 먼저 변경되었습니다. 새로 고친 뒤 다시 시도해 주세요.",
+  UNSUPPORTED_REQUEST: "지원하지 않는 요청입니다.",
   INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
   EMAIL_TAKEN: "이미 가입된 이메일입니다.",
   OUT_OF_STOCK: "재고가 부족합니다.",
@@ -40,10 +43,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The backend's default code for each status (BACKEND_GUIDE, 오류 응답). */
 function codeForStatus(status: number): ErrorCode {
-  if (status === 401) return "UNAUTHORIZED";
-  if (status === 404) return "NOT_FOUND";
   if (status === 400) return "VALIDATION_FAILED";
+  if (status === 401) return "UNAUTHORIZED";
+  if (status === 403) return "FORBIDDEN";
+  if (status === 404) return "NOT_FOUND";
+  if (status === 405 || status === 406 || status === 415) return "UNSUPPORTED_REQUEST";
+  if (status === 409) return "CONFLICT";
   return "INTERNAL_ERROR";
 }
 

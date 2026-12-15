@@ -19,7 +19,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const [{ id }, { paid }] = await Promise.all([params, searchParams]);
   const orderId = parseId(id);
   if (orderId === null) notFound();
-  const order = await withSession(`/orders/${orderId}`, (token) => getOrder(token, orderId));
+  const order = await withSession(`/orders/${orderId}`, (session) => getOrder(session, orderId));
   if (!order) notFound();
   const address = order.shippingAddress;
 

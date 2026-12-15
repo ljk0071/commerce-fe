@@ -48,7 +48,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 const sameBinding = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function cookie(headers: IncomingHttpHeaders, name: string): string | undefined {
+export function cookie(headers: IncomingHttpHeaders, name: string): string | undefined {
   for (const part of (headers.cookie ?? '').split(';')) {
     const [key, ...value] = part.trim().split('=');
     if (key === name) return value.join('=');
@@ -110,7 +110,7 @@ function consentPage(provider: Provider, redirectUri: string, state: string): st
 `;
 }
 
-export function createOAuth(users: User[], issueToken: (user: User, at: Date) => Schemas['AuthResponse']) {
+export function createOAuth(users: User[]) {
   const states = new Map<string, { provider: Provider; binding: string; expiresAt: number }>();
   const loginCodes = new Map<string, { user: User; binding: string; expiresAt: number }>();
 
@@ -185,11 +185,11 @@ export function createOAuth(users: User[], issueToken: (user: User, at: Date) =>
       return callback(provider, method === 'POST' ? new URLSearchParams(body) : url.searchParams, headers, at);
     },
 
-    /** Spends a single-use login code. Returns undefined for an unknown, used or expired code, or one issued for another binding. Any try burns the code. */
-    exchange({ code, binding }: Schemas['OAuthTokenRequest'], at: Date): Schemas['AuthResponse'] | undefined {
+    /** Spends a single-use login code and returns whom it signs in. Undefined for an unknown, used or expired code, or one issued for another binding. Any try burns the code. */
+    exchange({ code, binding }: Schemas['OAuthTokenRequest'], at: Date): User | undefined {
       const entry = loginCodes.get(code);
       loginCodes.delete(code);
-      return entry && entry.expiresAt > at.getTime() && sameBinding(entry.binding, binding) ? issueToken(entry.user, at) : undefined;
+      return entry && entry.expiresAt > at.getTime() && sameBinding(entry.binding, binding) ? entry.user : undefined;
     },
   };
 }

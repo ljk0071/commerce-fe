@@ -3,7 +3,7 @@ import { logout } from "@/features/auth/actions";
 import { listCategories } from "@/lib/api/catalog";
 import { safeLoginHref } from "@/lib/safe-next";
 import { MOTTO } from "@/lib/brand";
-import { getSessionToken } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { HeaderCategories } from "./HeaderCategories";
 import { HeaderSearch } from "./HeaderSearch";
 import { HidingHeader } from "./HidingHeader";
@@ -11,8 +11,8 @@ import { NavLink } from "./NavLink";
 import styles from "./SiteHeader.module.css";
 
 export async function SiteHeader() {
-  const [token, categories] = await Promise.all([
-    getSessionToken(),
+  const [session, categories] = await Promise.all([
+    getSession(),
     // A page such as 로그인 does not need the catalog, so an unreachable backend costs the menu, not the page.
     listCategories().catch(() => []),
   ]);
@@ -34,13 +34,13 @@ export async function SiteHeader() {
           <ul role="list">
             <li>
               {/* Logged out, these open the login dialog over this page, and go on to the page after login. */}
-              <NavLink href={token ? "/cart" : safeLoginHref("/cart")}>장바구니</NavLink>
+              <NavLink href={session ? "/cart" : safeLoginHref("/cart")}>장바구니</NavLink>
             </li>
             <li>
-              <NavLink href={token ? "/orders" : safeLoginHref("/orders")}>주문 내역</NavLink>
+              <NavLink href={session ? "/orders" : safeLoginHref("/orders")}>주문 내역</NavLink>
             </li>
             <li>
-              {token ? (
+              {session ? (
                 <form action={logout}>
                   <button type="submit" className={styles.navButton}>
                     로그아웃

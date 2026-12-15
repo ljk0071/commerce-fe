@@ -59,9 +59,9 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <p class="lead">백엔드(Spring Boot + Kotlin)는 제가 직접 만들고, 프론트엔드는 AI 에이전트에게 맡겼습니다. 이 페이지는 제가 보낸 프롬프트 원문과 그에 따라 에이전트가 한 일, 그리고 검증 결과를 시간순으로 정리한 기록입니다.</p>
 
   <ul class="stats" aria-label="현재 검증 수치">
-    <li><b>19</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>165</b><span>단위 테스트</span></li>
-    <li><b>207</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>21</b><span>API operation (OpenAPI 3.1)</span></li>
+    <li><b>173</b><span>단위 테스트</span></li>
+    <li><b>209</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -583,6 +583,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>지금 이 nextjs csr모드로 설정좀 해줘</p><p>(목적을 묻자 "API 호출 확인용"을 고름)</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>완전한 CSR(정적 export)로 바꾸면 server action 4개, route handler 5개, <code>proxy.ts</code>, rewrites를 걷어 내야 합니다. 로그인 토큰도 Next 서버만 읽는 httpOnly 쿠키에서 브라우저 쪽으로 옮겨야 해서 사실상 다시 짜는 일입니다. 그래서 바꾸기 전에 목적을 물었고, 직접 만드는 백엔드의 요청과 응답을 보고 싶다는 답을 받았습니다.</li><li>구조는 그대로 두고 <code>next.config.ts</code>에 <code>logging.fetches.fullUrl</code>을 켰습니다. 이제 <code>next dev</code> 터미널에 페이지, server action, <code>/bff</code> 라우트가 부른 백엔드 요청이 전체 URL, 상태 코드, 걸린 시간과 함께 찍힙니다. 개발 모드에서만 동작합니다.</li><li>확인할 때 사용자가 띄워 둔 3000번 서버의 출력은 볼 수 없었습니다. 그래서 저장소 복사본을 목 서버에 붙여 3201번에 띄웠고, 첫 화면과 <code>/bff/products?page=2</code>를 요청해 로그를 확인한 뒤 지웠습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>첫 화면 백엔드 호출 4건 로그</li><li>/bff 호출 1건 로그</li></ul>
+    </article>
+    <article class="entry" id="p85">
+      <header><span class="no">#85</span><h3>토큰 로그인을 서버 세션과 CSRF로 바꾸기</h3><time datetime="2026-12-15">2026-12-15</time></header>
+      <blockquote class="prompt"><p>(백엔드 저장소에서 계약을 쿠키 세션과 CSRF로 고친 뒤, 프론트엔드 반영을 사용자 몫으로 남기자) 직접 하셔야 할 것 전부 너가 할 수 있는것들인데? 너가 하고 알려줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>백엔드가 액세스 토큰 대신 Redis 서버 세션(<code>SESSION</code> 쿠키)과 CSRF 토큰(<code>XSRF-TOKEN</code> 쿠키, <code>X-XSRF-TOKEN</code> 헤더)을 쓰게 바뀐 계약(<code>logout</code> 추가, <code>AuthResponse { user }</code>, 오류 코드 3개 추가)을 submodule로 받고 타입을 다시 만들었습니다.</li><li>브라우저는 여전히 백엔드를 직접 부르지 않습니다. Next.js가 백엔드의 두 쿠키를 이 도메인에 백엔드 속성 그대로 저장하고(<code>keepBackendCookies</code>), 부를 때마다 두 쿠키와 CSRF 헤더를 붙입니다(<code>credentials</code>). 로그인 전에 CSRF 토큰이 없으면 계약대로 GET 한 번으로 받습니다. 로그인한 같은 액션에서 담기를 이어 할 수 있게, 새 세션 값은 쿠키 저장소에서 다시 읽지 않고 함수가 돌려줍니다.</li><li>CSRF 헤더를 서버가 붙이므로 상태를 바꾸는 요청은 Next.js가 Origin을 검사하는 Server Action에서만 보냅니다. 예외인 두 GET 라우트(소셜 로그인 콜백, 토스 successUrl)는 각각 binding과 토스 인증으로 막힌다는 점을 코드와 구조 문서에 적었습니다.</li><li>로그아웃은 이제 백엔드 세션을 끝냅니다. 백엔드에 닿지 못해도 이 브라우저의 쿠키는 지웁니다.</li><li>목 서버도 백엔드처럼 바꿨습니다. 세션 id 교체, CSRF 토큰 교체, 30분 유휴 만료, 이중 제출 검사(403 <code>FORBIDDEN</code>), 로그아웃 204, 405 <code>UNSUPPORTED_REQUEST</code>입니다. 결제 기한과 세션 만료가 같은 30분이라, 기한 지난 주문 테스트는 다시 로그인하는 흐름으로 고쳤습니다.</li><li>실제 Spring 백엔드에 붙여 보니 CSRF 쿠키를 지울 때 <code>Max-Age=0</code> 없이 1970년 <code>Expires</code>만 보냈습니다. 그래서 빈 값이나 지난 만료도 삭제로 보게 고쳤습니다. 로그인, 쿠키 속성, 로그아웃 e2e가 실제 백엔드에서도 통과했습니다.</li><li>쿠키 속성과 로그아웃을 확인하는 e2e를 더했습니다. 기획 문서(AU-01·04·07·08·09·12), 구조 문서, PRODUCT.md를 세션 기준으로 고쳤습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>단위 173</li><li>E2E 209</li><li>실제 백엔드 인증 e2e 3</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

@@ -2,14 +2,14 @@
 id: auth
 title: 회원가입과 로그인
 status: ready
-api: [signup, login, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
+api: [signup, login, logout, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
 spec: none
 properties: []
 ---
 
 # 회원가입과 로그인
 
-구매자가 이메일이나 Google, Apple, 네이버 계정으로 가입하고 로그인해 장바구니와 주문을 쓴다. Next.js 서버가 백엔드의 `accessToken`을 httpOnly 쿠키 `session`에 저장한다. 브라우저 JavaScript는 토큰을 읽지 못한다. 로그아웃 API는 없다. 로그아웃은 쿠키를 지운다.
+구매자가 이메일이나 Google, Apple, 네이버 계정으로 가입하고 로그인해 장바구니와 주문을 쓴다. 로그인은 백엔드의 서버 세션이다. Next.js 서버가 백엔드의 `SESSION`(httpOnly)과 `XSRF-TOKEN` 쿠키를 이 도메인에 그대로 저장하고, 백엔드를 부를 때 두 쿠키와 `X-XSRF-TOKEN` 헤더를 붙인다. 브라우저 JavaScript는 세션 id를 읽지 못한다. 로그아웃은 `logout`으로 백엔드 세션을 끝낸다.
 
 ## 사용자 스토리
 
@@ -24,7 +24,7 @@ properties: []
 
 - Given 가입하지 않은 이메일이다
 - When 사용자가 `/signup`에서 이메일, 비밀번호(8자 이상 64자 이하), 이름을 내고 가입한다
-- Then `signup`이 201을 주고, `session` 쿠키가 생기고, `next`나 `/`로 이동한다. 헤더에 이름이 보인다
+- Then `signup`이 201을 주고, `SESSION`과 `XSRF-TOKEN` 쿠키가 생기고, `next`나 `/`로 이동한다. 헤더에 이름이 보인다
 - 검증: e2e: AU-01 가입하면 바로 로그인된 상태가 된다
 
 ### AU-02 이미 가입한 이메일
@@ -46,7 +46,7 @@ properties: []
 
 - Given `demo@example.com` / `demo1234!` 계정이 있다
 - When 사용자가 `/login?next=/cart`에서 로그인한다
-- Then `session` 쿠키가 생기고 `/cart`로 이동한다
+- Then 새 `SESSION`과 `XSRF-TOKEN` 쿠키가 생기고 `/cart`로 이동한다. 로그인 전의 세션 id는 더 쓰이지 않는다
 - Then `next`는 `/`로 시작하고 `//`로 시작하지 않는 경로만 따른다. 그 밖의 값이면 `/`로 간다
 - 검증: e2e: AU-04 로그인하면 next 경로로 돌아간다
 
@@ -64,25 +64,25 @@ properties: []
 - Then `/login?next=<원래 경로>`로 이동한다
 - 검증: e2e: AU-06 로그인 전에 보호된 화면을 열면 로그인으로 보낸다
 
-### AU-07 토큰 만료
+### AU-07 세션 만료
 
-- Given `session` 쿠키의 토큰이 만료되었다
+- Given 세션이 끝났다. 30분 동안 요청이 없었거나, 다른 곳에서 비밀번호를 바꿨거나 탈퇴했다
 - When 백엔드가 어떤 요청에 401 `UNAUTHORIZED`를 준다
-- Then Next.js가 `session` 쿠키를 지우고 `/login?next=<현재 경로>`로 보낸다
-- 검증: e2e: AU-07 토큰이 만료되면 쿠키를 지우고 로그인으로 보낸다
+- Then Next.js가 `/login?next=<현재 경로>`로 보낸다. 다시 로그인하면 새 `SESSION`이 남은 쿠키를 덮어쓴다
+- 검증: e2e: AU-07 세션이 끝나면 로그인으로 보낸다
 
 ### AU-08 로그아웃
 
 - Given 로그인했다
 - When 사용자가 "로그아웃"을 누른다
-- Then `session` 쿠키가 지워지고 헤더에 "로그인" 링크가 보인다
+- Then `logout`이 백엔드 세션을 끝내고 `SESSION`과 `XSRF-TOKEN` 쿠키가 지워지고, 헤더에 "로그인" 링크가 보인다. 백엔드에 닿지 못해도 이 브라우저의 쿠키는 지운다
 - 검증: e2e: AU-08 로그아웃하면 세션 쿠키가 지워진다
 
 ### AU-09 세션 쿠키 속성
 
 - Given 로그인했다
 - When 응답의 `Set-Cookie`를 본다
-- Then `session` 쿠키는 `HttpOnly`, `SameSite=Lax`, `Path=/`이고 `Max-Age`는 `expiresIn`과 같다. 운영 환경에서는 `Secure`도 붙는다
+- Then `SESSION` 쿠키는 `HttpOnly`, `SameSite=Lax`, `Path=/`이고 `Max-Age`가 없다(세션은 백엔드가 30분 유휴 뒤 끝낸다). `XSRF-TOKEN`은 `SameSite=Lax`, `Path=/`이고 `HttpOnly`가 아니다. 운영 환경에서는 둘 다 `Secure`도 붙는다. 속성은 백엔드가 정하고 Next.js는 그대로 옮긴다
 - 검증: e2e: AU-09 세션 쿠키는 HttpOnly와 SameSite=Lax로 저장된다
 
 ### AU-10 자동 완성
@@ -107,7 +107,7 @@ properties: []
 - Given 로그인하지 않았다
 - When 사용자가 `/login?next=/orders`에서 제공자 링크를 누르고 동의한다
 - Then `/auth/oauth/{provider}`가 `next`를 httpOnly 쿠키 `oauth_next`(SameSite=Lax, 운영에서 Secure, 10분)에 넣고 `/oauth2/authorization/{provider}`로 보낸다
-- Then 백엔드가 `/auth/oauth/callback?code=...`로 보내면 Next.js가 `exchangeOAuthCode`로 코드를 바꾸고 비밀번호 로그인과 같은 `session` 쿠키를 만든 뒤 `/orders`로 보낸다. `oauth_next`는 지운다
+- Then 백엔드가 `/auth/oauth/callback?code=...`로 보내면 Next.js가 `exchangeOAuthCode`로 코드를 바꾸고 비밀번호 로그인과 같이 새 `SESSION`과 `XSRF-TOKEN` 쿠키를 저장한 뒤 `/orders`로 보낸다. `oauth_next`는 지운다
 - Then `next`가 사이트 밖으로 나가는 값이면 `/`로 간다
 - 검증: e2e: AU-12 oauth: google signs in through the consent page and returns to next
 
@@ -152,7 +152,7 @@ properties: []
 - When 피해자가 다른 브라우저에서 그 주소를 연다
 - Then `/auth/oauth/{provider}`는 로그인을 시작할 때마다 32바이트 난수 `binding`(base64url 43자)을 만든다. 이 값을 httpOnly 쿠키 `oauth_binding`(SameSite=Lax, 운영에서 Secure, 10분, `Path=/`)에 넣고 `/oauth2/authorization/{provider}?binding=...`로 보낸다
 - Then 콜백은 `oauth_binding`이 없으면 코드를 교환하지 않는다. 있으면 `{code, binding}`을 `exchangeOAuthCode`에 보낸다. 백엔드는 코드를 발급할 때 묶은 `binding`과 다르면 400 `OAUTH_CODE_INVALID`를 주고 그 코드를 버린다
-- Then 피해자는 `/login?error=OAUTH_FAILED`에서 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."를 보고, `session` 쿠키가 생기지 않는다. 콜백은 어느 경우에도 `oauth_binding`과 `oauth_next`를 지운다
+- Then 피해자는 `/login?error=OAUTH_FAILED`에서 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."를 보고, `SESSION` 쿠키가 생기지 않는다. 콜백은 어느 경우에도 `oauth_binding`과 `oauth_next`를 지운다
 - 검증: e2e: AU-18 oauth: a code started in another browser is rejected (login CSRF)
 
 ## 화면 상태

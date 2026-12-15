@@ -20,7 +20,10 @@ describe("parseProblem", () => {
 
   it.each([
     [401, "UNAUTHORIZED"],
+    [403, "FORBIDDEN"],
     [404, "NOT_FOUND"],
+    [405, "UNSUPPORTED_REQUEST"],
+    [409, "CONFLICT"],
     [502, "INTERNAL_ERROR"],
   ] as const)("derives a code from status %i when the body is not a Problem", (status, code) => {
     const error = parseProblem(status, "<html>Bad Gateway</html>");
@@ -29,7 +32,8 @@ describe("parseProblem", () => {
     expect(error.message).not.toBe("");
   });
 
-  it("does not trust an unknown code", () => {
-    expect(parseProblem(409, { code: "SOMETHING_NEW", detail: "x" }).code).toBe("INTERNAL_ERROR");
+  it("does not trust an unknown code and falls back to the status's code", () => {
+    expect(parseProblem(409, { code: "SOMETHING_NEW", detail: "x" }).code).toBe("CONFLICT");
+    expect(parseProblem(500, { code: "SOMETHING_NEW", detail: "x" }).code).toBe("INTERNAL_ERROR");
   });
 });

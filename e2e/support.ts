@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type APIResponse, type BrowserContext, type Page } from "@playwright/test";
 import { API_BASE_URL, APP_URL } from "./env";
 
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
@@ -6,26 +6,55 @@ export const DESKTOP = { viewport: { width: 1280, height: 800 } } as const;
 
 const api = (path: string) => `${API_BASE_URL}/api/v1${path}`;
 
+/** A user and the backend session their signup started: the SESSION and XSRF-TOKEN cookies. */
 export interface TestUser {
   email: string;
   password: string;
-  token: string;
+  session: string;
+  xsrf: string;
 }
 
-/** Signs up a fresh user through the backend, so tests never share a cart or order history. */
+/** The value a response sets for the named cookie. */
+function setCookie(response: APIResponse, name: string): string | undefined {
+  const header = response.headersArray().find((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith(`${name}=`));
+  return header?.value.split(";")[0]!.slice(name.length + 1);
+}
+
+/** A CSRF token for the backend: the one the request context holds, which any API answer gives it. */
+export async function xsrfToken(request: APIRequestContext): Promise<string> {
+  await request.get(api("/categories"));
+  const host = new URL(API_BASE_URL).hostname;
+  const token = (await request.storageState()).cookies.find((c) => c.name === "XSRF-TOKEN" && c.domain === host)?.value;
+  if (!token) throw new Error("the backend gave no XSRF-TOKEN cookie");
+  return token;
+}
+
+/**
+ * Signs up a fresh user through the backend, so tests never share a cart or order history. The signup sends only
+ * the CSRF cookie: a SESSION left in the context by an earlier signup would be taken over by this login.
+ */
 export async function createUser(request: APIRequestContext): Promise<TestUser> {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   const password = "e2e-password-1";
-  const response = await request.post(api("/auth/signup"), { data: { email, password, name: "테스트 사용자" } });
+  const xsrf = await xsrfToken(request);
+  const response = await request.post(api("/auth/signup"), {
+    headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
+    data: { email, password, name: "테스트 사용자" },
+  });
   expect(response.status()).toBe(201);
-  const { accessToken } = (await response.json()) as { accessToken: string };
-  return { email, password, token: accessToken };
+  return { email, password, session: setCookie(response, "SESSION")!, xsrf: setCookie(response, "XSRF-TOKEN")! };
 }
 
-/** Puts the user's token in the httpOnly session cookie, as a login through the UI would. */
+/** Puts the user's backend cookies in the browser, as a login through the UI would. */
 export async function signIn(context: BrowserContext, user: TestUser) {
-  await context.addCookies([{ name: "session", value: user.token, url: APP_URL, httpOnly: true, sameSite: "Lax" }]);
+  await context.addCookies([
+    { name: "SESSION", value: user.session, url: APP_URL, httpOnly: true, sameSite: "Lax" },
+    { name: "XSRF-TOKEN", value: user.xsrf, url: APP_URL, sameSite: "Lax" },
+  ]);
 }
+
+/** The headers the user's browser sends the backend: its cookies, and the CSRF token in X-XSRF-TOKEN. */
+const as = (user: TestUser) => ({ Cookie: `SESSION=${user.session}; XSRF-TOKEN=${user.xsrf}`, "X-XSRF-TOKEN": user.xsrf });
 
 interface ProductDetail {
   id: number;
@@ -54,14 +83,14 @@ export async function findProduct(
 
 export async function putInCart(request: APIRequestContext, user: TestUser, productId: number, quantity: number) {
   const response = await request.put(api(`/cart/items/${productId}`), {
-    headers: { Authorization: `Bearer ${user.token}` },
+    headers: as(user),
     data: { quantity },
   });
   expect(response.status()).toBe(200);
 }
 
 export async function getCartViaApi(request: APIRequestContext, user: TestUser) {
-  const response = await request.get(api("/cart"), { headers: { Authorization: `Bearer ${user.token}` } });
+  const response = await request.get(api("/cart"), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as {
     items: { productId: number; quantity: number }[];
@@ -72,7 +101,7 @@ export async function getCartViaApi(request: APIRequestContext, user: TestUser) 
 
 export async function createOrderViaApi(request: APIRequestContext, user: TestUser): Promise<number> {
   const response = await request.post(api("/orders"), {
-    headers: { Authorization: `Bearer ${user.token}`, "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...as(user), "Idempotency-Key": crypto.randomUUID() },
     data: { shippingAddress: { recipient: "김테스트", phone: "010-1234-5678", postalCode: "06236", address1: "서울시 강남구 테헤란로 1" } },
   });
   expect(response.status()).toBe(201);
@@ -86,13 +115,13 @@ export interface CheckoutViaApi {
 
 /** startPaymentCheckout as the payment page calls it: the Toss order id and amount the widget gets. */
 export async function checkoutViaApi(request: APIRequestContext, user: TestUser, orderId: number): Promise<CheckoutViaApi> {
-  const response = await request.post(api(`/orders/${orderId}/payment/checkout`), { headers: { Authorization: `Bearer ${user.token}` } });
+  const response = await request.post(api(`/orders/${orderId}/payment/checkout`), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as CheckoutViaApi;
 }
 
 export async function getOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
-  const response = await request.get(api(`/orders/${orderId}`), { headers: { Authorization: `Bearer ${user.token}` } });
+  const response = await request.get(api(`/orders/${orderId}`), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as { status: string; payment: { approvedAt: string } | null };
 }
@@ -105,20 +134,20 @@ export async function confirmViaApi(
   body: { paymentKey: string; tossOrderId: string; amount: number },
 ) {
   return request.post(api(`/orders/${orderId}/payment/confirm`), {
-    headers: { Authorization: `Bearer ${user.token}`, "Idempotency-Key": idempotencyKey },
+    headers: { ...as(user), "Idempotency-Key": idempotencyKey },
     data: body,
   });
 }
 
 export async function cancelOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
   const response = await request.post(api(`/orders/${orderId}/cancel`), {
-    headers: { Authorization: `Bearer ${user.token}` },
+    headers: as(user),
   });
   expect(response.status()).toBe(200);
 }
 
 export async function orderCount(request: APIRequestContext, user: TestUser): Promise<number> {
-  const response = await request.get(api("/orders?size=1"), { headers: { Authorization: `Bearer ${user.token}` } });
+  const response = await request.get(api("/orders?size=1"), { headers: as(user) });
   return ((await response.json()) as { page: { totalElements: number } }).page.totalElements;
 }
 

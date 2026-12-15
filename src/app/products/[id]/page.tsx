@@ -10,7 +10,7 @@ import { productListHref } from "@/features/products/query";
 import { getCart } from "@/lib/api/cart";
 import { getProduct } from "@/lib/api/catalog";
 import { parseId } from "@/lib/ids";
-import { getSessionToken } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import styles from "./page.module.css";
 
 async function findProduct(params: PageProps<"/products/[id]">["params"]) {
@@ -19,9 +19,9 @@ async function findProduct(params: PageProps<"/products/[id]">["params"]) {
 }
 
 async function quantityInCart(productId: number): Promise<number> {
-  const token = await getSessionToken();
-  if (!token) return 0;
-  const cart = await getCart(token).catch(() => null);
+  const session = await getSession();
+  if (!session) return 0;
+  const cart = await getCart(session).catch(() => null);
   return cart?.items.find((item) => item.productId === productId)?.quantity ?? 0;
 }
 
@@ -35,7 +35,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   if (!product) notFound();
   const [inCart, signedIn] = await Promise.all([
     quantityInCart(product.id),
-    getSessionToken().then(Boolean),
+    getSession().then(Boolean),
   ]);
   const [mainImage, ...moreImages] = product.images;
   const orderable = Math.min(product.maxPerOrder, product.stockQuantity);

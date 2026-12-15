@@ -20,9 +20,9 @@ type Checkout = { ok: true; checkout: PaymentCheckout } | { ok: false; error: Ap
 export default async function PaymentPage({ params }: PageProps<"/orders/[id]/payment">) {
   const orderId = parseId((await params).id);
   if (orderId === null) notFound();
-  const result = await withSession(`/orders/${orderId}/payment`, async (token): Promise<Checkout> => {
+  const result = await withSession(`/orders/${orderId}/payment`, async (session): Promise<Checkout> => {
     try {
-      return { ok: true, checkout: await startPaymentCheckout(token, orderId) };
+      return { ok: true, checkout: await startPaymentCheckout(session, orderId) };
     } catch (error) {
       if (error instanceof ApiError && (error.code === "ORDER_NOT_PAYABLE" || error.code === "NOT_FOUND")) return { ok: false, error };
       throw error;

@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { setCartItem } from "@/lib/api/cart";
+import type { Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
 /**
@@ -52,13 +53,13 @@ function parse(raw: string | undefined): PendingAdd | null {
  * the product it was pressed on. Any waiting add is cleared either way, so an abandoned one never fires on a
  * later login. A failed add (sold out since, say) leaves no confirmation, and the form shows the stock again.
  */
-export async function completePendingAdd(token: string, next: string): Promise<string> {
+export async function completePendingAdd(session: Session, next: string): Promise<string> {
   const jar = await cookies();
   const pending = parse(jar.get(COOKIE)?.value);
   jar.delete(COOKIE);
   if (!pending || pending.from !== next.split(/[?#]/)[0]) return next;
   try {
-    await setCartItem(token, pending.productId, pending.quantity);
+    await setCartItem(session, pending.productId, pending.quantity);
     jar.set(CART_FLASH_COOKIE, `${Date.now()}:${pending.quantity}`, { sameSite: "lax", path: "/", maxAge: 60 });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

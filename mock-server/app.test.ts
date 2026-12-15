@@ -11,7 +11,16 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.close();
 });
 
-type CallOptions = { token?: string; key?: string; body?: unknown; raw?: string };
+/**
+ * token is the SESSION cookie. Every call also sends the CSRF token as a well-behaved client does, as the XSRF-TOKEN
+ * cookie and the X-XSRF-TOKEN header; csrf: false sends neither, and xsrfHeader sends a header that does not match.
+ */
+type CallOptions = { token?: string; key?: string; body?: unknown; raw?: string; csrf?: false; xsrfHeader?: string };
+const XSRF = 'test-xsrf-token';
+
+/** The value of the named cookie in a response's Set-Cookie, or undefined. */
+const setCookie = (headers: Headers, name: string) => headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
+const sessionOf = (headers: Headers) => setCookie(headers, 'SESSION')!.split(';')[0]!.slice('SESSION='.length);
 
 async function start(options: AppOptions = {}) {
   const server = createServer(createApp(options));
@@ -20,9 +29,11 @@ async function start(options: AppOptions = {}) {
   const address = server.address();
   if (address === null || typeof address === 'string') throw new Error('server has no port');
   const origin = `http://127.0.0.1:${address.port}`;
-  async function call(method: string, path: string, { token, key, body, raw }: CallOptions = {}) {
+  async function call(method: string, path: string, { token, key, body, raw, csrf, xsrfHeader }: CallOptions = {}) {
     const headers: Record<string, string> = {};
-    if (token) headers.authorization = `Bearer ${token}`;
+    const cookies = [...(token ? [`SESSION=${token}`] : []), ...(csrf === false ? [] : [`XSRF-TOKEN=${XSRF}`])];
+    if (cookies.length > 0) headers.cookie = cookies.join('; ');
+    if (csrf !== false) headers['x-xsrf-token'] = xsrfHeader ?? XSRF;
     if (key) headers['idempotency-key'] = key;
     if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json';
     const res = await fetch(origin + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
@@ -30,9 +41,9 @@ async function start(options: AppOptions = {}) {
     return { status: res.status, headers: res.headers, body: res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
   }
   const login = async (email = 'demo@example.com', password = 'demo1234!') =>
-    (await call('POST', '/api/v1/auth/login', { body: { email, password } })).body.accessToken as string;
+    sessionOf((await call('POST', '/api/v1/auth/login', { body: { email, password } })).headers);
   const signup = async (email: string) =>
-    (await call('POST', '/api/v1/auth/signup', { body: { email, password: 'password123', name: '테스터' } })).body.accessToken as string;
+    sessionOf((await call('POST', '/api/v1/auth/signup', { body: { email, password: 'password123', name: '테스터' } })).headers);
   const product = async (id: number) => (await call('GET', `/api/v1/products/${id}`)).body;
   const search = async (q: string) => (await call('GET', `/api/v1/products?size=60&q=${encodeURIComponent(q)}`)).body.content;
   const putItem = (token: string, productId: number, quantity: number) => call('PUT', `/api/v1/cart/items/${productId}`, { token, body: { quantity } });
@@ -160,7 +171,7 @@ describe('catalog', () => {
 });
 
 describe('auth', () => {
-  it('rejects protected routes without a valid bearer token', async () => {
+  it('rejects protected routes without a live session', async () => {
     const { call } = await start();
     for (const [method, path] of [['GET', '/api/v1/me'], ['GET', '/api/v1/cart'], ['GET', '/api/v1/orders'], ['POST', '/api/v1/orders'], ['PUT', '/api/v1/cart/items/1']]) {
       const res = await call(method!, path!);
@@ -175,8 +186,8 @@ describe('auth', () => {
     const { call, signup } = await start();
     const created = await call('POST', '/api/v1/auth/signup', { body: { email: 'new@example.com', password: 'password123', name: '새 사용자' } });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ expiresIn: 86_400, user: { email: 'new@example.com', name: '새 사용자' } });
-    expect((await call('GET', '/api/v1/me', { token: created.body.accessToken })).body).toEqual(created.body.user);
+    expect(created.body).toEqual({ user: { id: expect.any(Number), email: 'new@example.com', name: '새 사용자' } });
+    expect((await call('GET', '/api/v1/me', { token: sessionOf(created.headers) })).body).toEqual(created.body.user);
 
     const taken = await call('POST', '/api/v1/auth/signup', { body: { email: 'NEW@example.com', password: 'password123', name: '중복' } });
     expect(taken.status).toBe(409);
@@ -191,14 +202,72 @@ describe('auth', () => {
     expect(demo.body.user).toEqual({ id: 1, email: 'demo@example.com', name: '데모 사용자' });
   });
 
-  it('expires tokens after expiresIn seconds', async () => {
+  it('ends a session after 30 minutes without a request, and each request starts the 30 minutes again', async () => {
     const time = clock();
     const { call, login } = await start({ now: time.now });
     const token = await login();
-    time.advance(86_400_000 - 1);
+    time.advance(30 * MINUTE - 1);
     expect((await call('GET', '/api/v1/me', { token })).status).toBe(200);
-    time.advance(1);
+    time.advance(30 * MINUTE - 1);
+    expect((await call('GET', '/api/v1/me', { token })).status).toBe(200);
+    time.advance(30 * MINUTE);
     expect((await call('GET', '/api/v1/me', { token })).status).toBe(401);
+  });
+
+  it('gives a browser without a CSRF cookie one on any API answer, readable by scripts', async () => {
+    const { call } = await start();
+    const first = await call('GET', '/api/v1/categories', { csrf: false });
+    const xsrf = setCookie(first.headers, 'XSRF-TOKEN')!;
+    expect(xsrf).toMatch(/^XSRF-TOKEN=[\w-]{43}; Path=\/; SameSite=Lax$/);
+    expect(setCookie((await call('GET', '/api/v1/categories')).headers, 'XSRF-TOKEN')).toBeUndefined();
+  });
+
+  it('refuses an unsafe request without the CSRF header or with one that does not match the cookie, login included', async () => {
+    const { call } = await start();
+    const body = { email: 'demo@example.com', password: 'demo1234!' };
+    for (const options of [{ csrf: false as const }, { xsrfHeader: 'another-token' }]) {
+      const res = await call('POST', '/api/v1/auth/login', { body, ...options });
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('FORBIDDEN');
+      expect(setCookie(res.headers, 'SESSION')).toBeUndefined();
+    }
+    expect((await call('GET', '/api/v1/categories', { csrf: false })).status).toBe(200);
+  });
+
+  it('logs in with a new session id and a new CSRF token, and drops the session the browser had', async () => {
+    const { call, login } = await start();
+    const before = await login();
+    const res = await call('POST', '/api/v1/auth/login', { token: before, body: { email: 'demo@example.com', password: 'demo1234!' } });
+    const after = sessionOf(res.headers);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: { id: 1, email: 'demo@example.com', name: '데모 사용자' } });
+    expect(setCookie(res.headers, 'SESSION')).toBe(`SESSION=${after}; Path=/; HttpOnly; SameSite=Lax`);
+    expect(setCookie(res.headers, 'XSRF-TOKEN')).toMatch(/^XSRF-TOKEN=[\w-]{43}; Path=\/; SameSite=Lax$/);
+    expect(after).not.toBe(before);
+    expect((await call('GET', '/api/v1/me', { token: before })).status).toBe(401);
+    expect((await call('GET', '/api/v1/me', { token: after })).status).toBe(200);
+  });
+
+  it('logs out with 204, deletes both cookies and ends the session; logging out again is also 204', async () => {
+    const { call, login } = await start();
+    const token = await login();
+    const res = await call('POST', '/api/v1/auth/logout', { token });
+
+    expect(res.status).toBe(204);
+    expect(res.body).toBe('');
+    expect(setCookie(res.headers, 'SESSION')).toMatch(/^SESSION=; Path=\/; Max-Age=0;/);
+    expect(setCookie(res.headers, 'XSRF-TOKEN')).toMatch(/^XSRF-TOKEN=; Path=\/; Max-Age=0;/);
+    expect((await call('GET', '/api/v1/me', { token })).status).toBe(401);
+    expect((await call('POST', '/api/v1/auth/logout', { token })).status).toBe(204);
+    expect((await call('POST', '/api/v1/auth/logout')).status).toBe(204);
+  });
+
+  it('answers a method a path does not take with 405 UNSUPPORTED_REQUEST', async () => {
+    const { call } = await start();
+    const res = await call('GET', '/api/v1/auth/login');
+    expect(res.status).toBe(405);
+    expect(res.body.code).toBe('UNSUPPORTED_REQUEST');
   });
 });
 
@@ -396,7 +465,7 @@ describe('orders', () => {
 
   it('expires an overdue order before listOrders, cancelOrder and confirmPayment answer', async () => {
     const time = clock();
-    const { call, signup, putItem, order } = await start({ now: time.now });
+    const { call, signup, login, putItem, order } = await start({ now: time.now });
     const token = await signup('late@example.com');
     const overdue = async () => {
       await putItem(token, cheap.id, 1);
@@ -408,14 +477,16 @@ describe('orders', () => {
     const confirmed = await overdue();
     const { body: checkout } = await call('POST', `/api/v1/orders/${confirmed.id}/payment/checkout`, { token });
     time.advance(30 * MINUTE);
+    // The session ended with the same 30 minutes of quiet; the shopper logs in again.
+    const back = await login('late@example.com', 'password123');
 
-    const list = (await call('GET', '/api/v1/orders', { token })).body.content as { id: number; status: string }[];
+    const list = (await call('GET', '/api/v1/orders', { token: back })).body.content as { id: number; status: string }[];
     expect(list.find((o) => o.id === listed.id)?.status).toBe('CANCELLED');
-    const cancel = await call('POST', `/api/v1/orders/${cancelled.id}/cancel`, { token });
+    const cancel = await call('POST', `/api/v1/orders/${cancelled.id}/cancel`, { token: back });
     expect(cancel.status).toBe(200);
     expect(cancel.body).toMatchObject({ status: 'CANCELLED', cancelledAt: cancelled.paymentDueAt, paymentDueAt: null });
     const confirm = await call('POST', `/api/v1/orders/${confirmed.id}/payment/confirm`, {
-      token,
+      token: back,
       key: randomUUID(),
       body: { paymentKey: 'tgen_late', tossOrderId: checkout.tossOrderId, amount: checkout.amount.amount },
     });
@@ -736,7 +807,8 @@ describe('social login', () => {
     expect(back.location).toMatch(/^\/auth\/oauth\/callback\?code=[\w-]{43}$/);
     expect(back.setCookie).toContain('mock_oauth2_state=; Path=/login/oauth2/code; Max-Age=0');
     expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ expiresIn: 86_400, user: { email: 'google-user@example.com', name: '구글 사용자' } });
+    expect(first.body).toMatchObject({ user: { email: 'google-user@example.com', name: '구글 사용자' } });
+    expect(setCookie(first.headers, 'SESSION')).toBeDefined();
     expect(again.status).toBe(400);
     expect(again.body.code).toBe('OAUTH_CODE_INVALID');
   });
@@ -889,7 +961,7 @@ describe('errors', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
     expect(res.body).toEqual({ type: 'about:blank', title: 'Not Found', status: 404, detail: expect.any(String), instance: '/api/v1/nope', code: 'NOT_FOUND' });
-    expect((await call('DELETE', '/api/v1/products')).status).toBe(404);
+    expect((await call('DELETE', '/api/v1/products')).body.code).toBe('UNSUPPORTED_REQUEST');
     expect((await call('GET', '/elsewhere')).body.code).toBe('NOT_FOUND');
   });
 
