@@ -79,7 +79,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
     test(`${name}: back after a slow move to a detail returns to the spot left`, async ({ page }) => {
       // As on next dev or a slow connection: no product page waits in the prefetch cache, and the move itself
       // takes long enough that the list is left dimmed for a while.
-      await page.route(/\/products\/\d+/, async (route) => {
+      await page.route(/\/products\/[0-9a-f-]{36}/, async (route) => {
         if (route.request().headers()["next-router-prefetch"]) return route.abort();
         await new Promise((resolve) => setTimeout(resolve, 800));
         return route.continue();
@@ -100,9 +100,9 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       await target.click();
       // The list stays, dimmed, while the product page is on its way.
       await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
-      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.unroute(/\/products\/\d+/);
+      await page.unroute(/\/products\/[0-9a-f-]{36}/);
 
       await page.goBack();
       await expect(page).toHaveURL(/\/$/);
@@ -134,7 +134,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
         }
       }
       await target.click();
-      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(() => {
         const frames: boolean[] = [];
@@ -172,7 +172,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
           }
         }
         await target.click();
-        await expect(page).toHaveURL(/\/products\/\d+$/);
+        await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await page.goBack();
         await expect(page).toHaveURL(/\/$/);
@@ -189,7 +189,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       // A first visit decodes off the main thread, so scrolling never waits on a photo.
       expect(await decodings()).toEqual(["async"]);
       await page.locator('#all-products a[href^="/products/"]').first().click();
-      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
       await page.goBack();
@@ -327,7 +327,7 @@ test.describe("mobile product list", () => {
     const listCard = cards(page).nth(6).getByRole("link");
     await listCard.scrollIntoViewIfNeeded();
     await listCard.click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     const listSpot = await savedScrollY();
@@ -337,7 +337,7 @@ test.describe("mobile product list", () => {
     const shelfSpot = await page.evaluate(() => window.scrollY);
     expect(Math.abs(shelfSpot - (listSpot ?? 0))).toBeGreaterThan(200);
     await shelfCard.click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
     expect(await savedScrollY()).toBe(shelfSpot);
 
     await page.goBack();

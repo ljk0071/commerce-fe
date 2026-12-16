@@ -23,11 +23,11 @@ const SCHEMES = ["light", "dark"] as const;
 
 interface Fixture {
   user: TestUser;
-  productId: number;
-  orderId: number;
+  productId: string;
+  orderId: string;
   /** Only the mock's fake Toss approves a made-up paymentKey, so a real backend has no paid order here. */
-  paidOrderId: number | null;
-  cancelledOrderId: number;
+  paidOrderId: string | null;
+  cancelledOrderId: string;
 }
 
 let fixture: Fixture;
@@ -40,7 +40,7 @@ test.beforeAll(async ({ request }) => {
     return createOrderViaApi(request, user);
   };
   const orderId = await placeOrder();
-  let paidOrderId: number | null = null;
+  let paidOrderId: string | null = null;
   if (USES_MOCK) {
     paidOrderId = await placeOrder();
     const { tossOrderId, amount } = await checkoutViaApi(request, user, paidOrderId);
@@ -131,7 +131,7 @@ const SCREENS: Screen[] = [
   { name: "회원가입", path: () => "/signup", signedIn: false },
   { name: "소셜 로그인 오류", path: () => "/login?error=EMAIL_TAKEN", signedIn: false },
   { name: "없는 페이지", path: () => "/no-such-page", signedIn: false },
-  { name: "없는 상품", path: () => "/products/999999", signedIn: false },
+  { name: "없는 상품", path: () => "/products/01a05a43-fc00-7000-8900-000000000001", signedIn: false },
 ];
 
 for (const { name: viewportName, ...device } of VIEWPORTS) {

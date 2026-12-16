@@ -233,7 +233,7 @@ export interface paths {
         post?: never;
         /**
          * 장바구니 항목 여러 개 삭제
-         * @description 장바구니 화면에서 고른 항목을 한 번에 지운다. `?productId=1&productId=2`처럼 같은 이름을 되풀이한다.
+         * @description 장바구니 화면에서 고른 항목을 한 번에 지운다. `?productId=01a05a43-fc00-7000-8200-000000000001&productId=01a05a43-fc00-7000-8200-000000000002`처럼 같은 이름을 되풀이한다.
          *     한 트랜잭션에서 모두 지우거나 하나도 지우지 않는다. 장바구니에 없는 id와 겹친 id는 무시하고 200이다(멱등).
          */
         delete: operations["removeCartItems"];
@@ -435,8 +435,11 @@ export interface components {
          */
         StockStatus: "IN_STOCK" | "LOW_STOCK" | "SOLD_OUT";
         CategoryResponse: {
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8100-000000000001
+             */
+            id: string;
             /** @example outer */
             slug: string;
             /** @example 아우터 */
@@ -451,8 +454,11 @@ export interface components {
             height: number;
         };
         ProductSummaryResponse: {
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8200-000000000001
+             */
+            id: string;
             /**
              * @description 브랜드 이름. 상품명 위에 따로 표시한다
              * @example 모노아틀리에
@@ -482,8 +488,11 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         UserResponse: {
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8300-000000000001
+             */
+            id: string;
             /** Format: email */
             email: string;
             name: string;
@@ -504,8 +513,11 @@ export interface components {
             user: components["schemas"]["UserResponse"];
         };
         CartItemResponse: {
-            /** Format: int64 */
-            productId: number;
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8200-000000000001
+             */
+            productId: string;
             name: string;
             thumbnail: components["schemas"]["Image"];
             unitPrice: components["schemas"]["Money"];
@@ -589,8 +601,11 @@ export interface components {
          */
         OrderStatus: "PENDING_PAYMENT" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED";
         OrderLineResponse: {
-            /** Format: int64 */
-            productId: number;
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8200-000000000001
+             */
+            productId: string;
             /** @description 주문 시점 상품명 스냅샷 */
             name: string;
             thumbnail: components["schemas"]["Image"];
@@ -599,8 +614,11 @@ export interface components {
             lineTotal: components["schemas"]["Money"];
         };
         OrderSummaryResponse: {
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: uuid
+             * @example 01a20b11-1a80-7c3e-9a51-6f0d2b7e4a10
+             */
+            id: string;
             /** @example 20261124-000123 */
             orderNumber: string;
             status: components["schemas"]["OrderStatus"];
@@ -614,8 +632,11 @@ export interface components {
             lineCount: number;
         };
         OrderResponse: {
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: uuid
+             * @example 01a20b11-1a80-7c3e-9a51-6f0d2b7e4a10
+             */
+            id: string;
             orderNumber: string;
             status: components["schemas"]["OrderStatus"];
             /** Format: date-time */
@@ -734,8 +755,10 @@ export interface components {
         /** @description 0부터 시작하는 페이지 번호 (Spring Data Pageable 기본값과 같다) */
         Page: number;
         Size: number;
-        ProductId: number;
-        OrderId: number;
+        /** @description 상품 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
+        ProductId: string;
+        /** @description 주문 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
+        OrderId: string;
         /** @description 클라이언트가 만든 UUID. 사용자별로 24시간 이상 보관한다. */
         IdempotencyKey: string;
     };
@@ -1018,6 +1041,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 상품 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 productId: components["parameters"]["ProductId"];
             };
             cookie?: never;
@@ -1060,8 +1084,8 @@ export interface operations {
     removeCartItems: {
         parameters: {
             query: {
-                /** @description 지울 상품 id. 1개 이상 100개 이하 */
-                productId: number[];
+                /** @description 지울 상품 id(UUID). 1개 이상 100개 이하. UUID 형식이 아닌 값이 있으면 400 VALIDATION_FAILED */
+                productId: string[];
             };
             header?: never;
             path?: never;
@@ -1088,6 +1112,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 상품 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 productId: components["parameters"]["ProductId"];
             };
             cookie?: never;
@@ -1119,6 +1144,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 상품 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 productId: components["parameters"]["ProductId"];
             };
             cookie?: never;
@@ -1225,6 +1251,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 주문 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 orderId: components["parameters"]["OrderId"];
             };
             cookie?: never;
@@ -1249,6 +1276,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 주문 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 orderId: components["parameters"]["OrderId"];
             };
             cookie?: never;
@@ -1286,6 +1314,7 @@ export interface operations {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
+                /** @description 주문 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 orderId: components["parameters"]["OrderId"];
             };
             cookie?: never;
@@ -1334,6 +1363,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description 주문 id(UUIDv7). UUID 형식이 아니면 400 VALIDATION_FAILED */
                 orderId: components["parameters"]["OrderId"];
             };
             cookie?: never;

@@ -1,9 +1,10 @@
 // Mock Commerce API: a node:http handler that implements every operation in contract/openapi.yaml on in-memory state.
 // Like the backend it keeps a server session behind the SESSION cookie and checks the XSRF-TOKEN cookie against the
 // X-XSRF-TOKEN header on unsafe methods. The social login browser paths live in oauth.ts; Toss Payments calls go through toss.ts.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { components, operations } from '../src/lib/api/schema.ts';
+import { byIdDesc, newId } from './ids.ts';
 import { BINDING, cookie, createOAuth } from './oauth.ts';
 import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
@@ -25,6 +26,8 @@ const FREE_SHIPPING_FROM = 50_000;
 const SHIPPING_FEE = 3_000;
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The backend's message for a value of the wrong type (GlobalExceptionHandler.INVALID_VALUE). */
+const INVALID_VALUE = '올바른 값이 아닙니다.';
 
 const ALLOWED_ACTIONS: Record<OrderStatus, Action[]> = {
   PENDING_PAYMENT: ['PAY', 'CANCEL'],
@@ -143,11 +146,11 @@ function parseQuery<T>(r: Req, fields: Shape<T>): T {
   return validated(input, fields);
 }
 
-function pathId(r: Req, name: 'productId' | 'orderId'): number {
+/** Like the backend: an id that is not a UUID is 400 VALIDATION_FAILED on that parameter, a well-formed unknown one 404. */
+function pathId(r: Req, name: 'productId' | 'orderId'): string {
   const raw = r.params[name] ?? '';
-  const id = /^\d+$/.test(raw) ? Number(raw) : 0;
-  if (!Number.isSafeInteger(id) || id < 1) throw invalid([{ field: name, message: `${name === 'productId' ? '상품' : '주문'} 번호가 올바르지 않습니다.` }]);
-  return id;
+  if (!UUID.test(raw)) throw invalid([{ field: name, message: INVALID_VALUE }]);
+  return raw.toLowerCase();
 }
 
 function idempotencyKey(r: Req): string {
@@ -195,7 +198,7 @@ const toDetail = (p: Product): Schemas['ProductDetailResponse'] => ({
 });
 
 const toOrderLine = (l: OrderLine): Schemas['OrderLineResponse'] => ({ ...l, unitPrice: won(l.unitPrice), lineTotal: won(l.unitPrice * l.quantity) });
-const orderNumber = (o: Order) => `${iso(o.createdAt).slice(0, 10).replaceAll('-', '')}-${String(o.id).padStart(6, '0')}`;
+const orderNumber = (o: Order) => `${iso(o.createdAt).slice(0, 10).replaceAll('-', '')}-${String(o.number).padStart(6, '0')}`;
 const orderTotal = (o: Order) => totals(o.lines.map(toOrderLine)).total;
 /** Toss's orderName: at most 100 characters, like "베이직 캔버스 에코백 외 2건". */
 const orderName = (o: Order) => [...`${o.lines[0].name}${o.lines.length > 1 ? ` 외 ${o.lines.length - 1}건` : ''}`].slice(0, 100).join('');
@@ -252,10 +255,10 @@ export function createApp(options: AppOptions = {}) {
   const db = seed();
   const products = new Map(db.products.map((p) => [p.id, p]));
   const sessions = new Map<string, { user: User; lastAccessedAt: number }>();
-  const carts = new Map<number, Map<number, number>>();
+  const carts = new Map<string, Map<string, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
-  const customerKeys = new Map<number, string>();
-  const orderLocks = new Map<number, Promise<unknown>>();
+  const customerKeys = new Map<string, string>();
+  const orderLocks = new Map<string, Promise<unknown>>();
 
   /** Runs one state change on an order at a time, like the backend's row lock, so a refresh cannot confirm twice. */
   function locked<T>(order: Order, task: () => Promise<T>): Promise<T> {
@@ -266,7 +269,7 @@ export function createApp(options: AppOptions = {}) {
 
   /** Toss's customerKey: fixed per user and unguessable. */
   function customerKeyOf(user: User): string {
-    const key = customerKeys.get(user.id) ?? randomUUID();
+    const key = customerKeys.get(user.id) ?? newId();
     customerKeys.set(user.id, key);
     return key;
   }
@@ -278,13 +281,13 @@ export function createApp(options: AppOptions = {}) {
     return previous?.order;
   }
 
-  function cartOf(user: User): Map<number, number> {
-    const cart = carts.get(user.id) ?? new Map<number, number>();
+  function cartOf(user: User): Map<string, number> {
+    const cart = carts.get(user.id) ?? new Map<string, number>();
     carts.set(user.id, cart);
     return cart;
   }
 
-  function toCart(cart: Map<number, number>): Schemas['CartResponse'] {
+  function toCart(cart: Map<string, number>): Schemas['CartResponse'] {
     const items = [...cart].map(([productId, quantity]): Schemas['CartItemResponse'] => {
       const p = products.get(productId)!;
       return {
@@ -319,7 +322,7 @@ export function createApp(options: AppOptions = {}) {
 
   const findUser = (email: string) => db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
-  function ownOrder(user: User, id: number): Order {
+  function ownOrder(user: User, id: string): Order {
     const order = db.orders.find((o) => o.id === id && o.userId === user.id);
     if (!order) throw notFound('주문을 찾을 수 없습니다.');
     return order;
@@ -351,7 +354,7 @@ export function createApp(options: AppOptions = {}) {
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
       if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입된 이메일입니다.');
-      const user: User = { id: db.users.length + 1, email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
+      const user: User = { id: newId(), email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
       db.users.push(user);
       return logIn(r, user, 201);
     },
@@ -385,7 +388,7 @@ export function createApp(options: AppOptions = {}) {
       const term = q?.trim().toLowerCase();
       const matches = db.products
         .filter((p) => (!category || p.category.slug === category) && (!term || p.name.toLowerCase().includes(term)))
-        .sort((a, b) => SORTS[sort](a, b) || b.id - a.id);
+        .sort((a, b) => SORTS[sort](a, b) || byIdDesc(a, b));
       return ok(pageOf(matches, page, size, toSummary));
     },
 
@@ -409,9 +412,10 @@ export function createApp(options: AppOptions = {}) {
     },
 
     'DELETE /cart/items': (r) => {
-      const ids = r.query.getAll('productId').map((raw) => (/^\d+$/.test(raw) ? Number(raw) : 0));
-      if (ids.length === 0 || ids.length > 100) throw invalid([{ field: 'productId', message: '지울 상품을 1개에서 100개까지 골라 주세요.' }]);
-      if (ids.some((id) => !Number.isSafeInteger(id) || id < 1)) throw invalid([{ field: 'productId', message: '상품 번호가 올바르지 않습니다.' }]);
+      const raw = r.query.getAll('productId');
+      if (raw.length === 0 || raw.length > 100) throw invalid([{ field: 'productId', message: '지울 상품을 1개에서 100개까지 골라 주세요.' }]);
+      if (raw.some((id) => !UUID.test(id))) throw invalid([{ field: 'productId', message: INVALID_VALUE }]);
+      const ids = raw.map((id) => id.toLowerCase());
       const cart = cartOf(r.user());
       for (const id of ids) cart.delete(id);
       return ok(toCart(cart));
@@ -428,7 +432,7 @@ export function createApp(options: AppOptions = {}) {
       const { page = 0, size = 20 } = parseQuery(r, PAGING);
       const mine = db.orders
         .filter((o) => o.userId === me.id)
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || byIdDesc(a, b));
       return ok(pageOf(mine, page, size, toOrderSummary));
     },
 
@@ -449,10 +453,11 @@ export function createApp(options: AppOptions = {}) {
 
       for (const w of wanted) w.product.stockQuantity -= w.quantity;
       const snapshot = ({ product: p, quantity }: (typeof wanted)[number]): OrderLine => ({ productId: p.id, name: p.name, thumbnail: p.images[0], unitPrice: p.price, quantity });
-      const id = db.orders.length + 1;
+      const number = Math.max(0, ...db.orders.map((o) => o.number)) + 1;
       const order: Order = {
-        id,
-        tossOrderId: `${iso(r.now).slice(0, 10).replaceAll('-', '')}-${String(id).padStart(6, '0')}-${randomBytes(6).toString('base64url')}`,
+        id: newId(),
+        number,
+        tossOrderId: `${iso(r.now).slice(0, 10).replaceAll('-', '')}-${String(number).padStart(6, '0')}-${randomBytes(6).toString('base64url')}`,
         userId: me.id,
         status: 'PENDING_PAYMENT',
         createdAt: r.now,

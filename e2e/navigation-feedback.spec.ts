@@ -61,7 +61,7 @@ test.describe("desktop", () => {
   test("nav: a slow move to another page keeps the page being left, dimmed, with no skeleton in its place", async ({ page }) => {
     await page.goto("/");
     await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
     await slowPages(page);
 
     await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();

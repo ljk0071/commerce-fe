@@ -31,7 +31,7 @@ export async function listProducts(query: ProductQuery, size = PRODUCT_PAGE_SIZE
 }
 
 /** Returns null when the product does not exist. Memoized per request. */
-export const getProduct = cache(async (productId: number): Promise<ProductDetail | null> => {
+export const getProduct = cache(async (productId: string): Promise<ProductDetail | null> => {
   try {
     return await call(api.GET("/api/v1/products/{productId}", { params: { path: { productId } } }));
   } catch (error) {

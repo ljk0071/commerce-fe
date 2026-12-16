@@ -44,7 +44,7 @@ test("checkout: add to cart, place order, cancel shows CANCELLED", async ({ page
   await fillAddress(page);
   await page.getByRole("button", { name: "주문하고 결제 단계로" }).click();
 
-  await expect(page).toHaveURL(/\/orders\/\d+$/);
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
   const orderId = new URL(page.url()).pathname.split("/").pop();
   await expect(page.getByRole("link", { name: "결제하기" })).toHaveAttribute("href", `/orders/${orderId}/payment`);
@@ -70,7 +70,7 @@ test("checkout: double submit creates exactly one order", async ({ page, context
     button.form!.requestSubmit(button);
   });
 
-  await expect(page).toHaveURL(/\/orders\/\d+$/);
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
   expect(await orderCount(request, user)).toBe(1);
 });
 
@@ -100,7 +100,7 @@ test("checkout: keyboard-only path from cart to a placed order", async ({ page, 
   await tabTo(page, page.getByRole("button", { name: "주문하고 결제 단계로" }));
   await page.keyboard.press("Enter");
 
-  await expect(page).toHaveURL(/\/orders\/\d+$/);
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
   await tabTo(page, page.getByRole("link", { name: "결제하기" }));
 });
@@ -152,7 +152,7 @@ test("cart: ticked lines are removed together by 선택 삭제", async ({ page, 
 
   await expect(main.getByRole("article")).toHaveCount(1);
   await expect(main.getByRole("article")).toContainText(second.name);
-  expect((await getCartViaApi(request, user)).items.map((item: { productId: number }) => item.productId)).toEqual([second.id]);
+  expect((await getCartViaApi(request, user)).items.map((item: { productId: string }) => item.productId)).toEqual([second.id]);
   await expect(main).toContainText("1개 중 0개 선택");
 
   await main.getByRole("button", { name: "전체 선택" }).click();

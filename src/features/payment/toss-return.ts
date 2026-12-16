@@ -28,12 +28,12 @@ export function confirmIdempotencyKey(paymentKey: string): Promise<string> {
 }
 
 /** retry, when given, is the successUrl path to load again: confirming twice with the same key is safe. */
-export function failHref(orderId: number, code: string, message: string, retry?: string): string {
+export function failHref(orderId: string, code: string, message: string, retry?: string): string {
   return `/orders/${orderId}/payment/fail?${new URLSearchParams({ code, message, ...(retry && { retry }) })}`;
 }
 
 /** Keeps retry only when it is this order's successUrl path. */
-export function parseRetry(orderId: number, retry: unknown): string | null {
+export function parseRetry(orderId: string, retry: unknown): string | null {
   if (typeof retry !== "string" || !retry.startsWith(`/orders/${orderId}/payment/success?`)) return null;
   const url = new URL(retry, "http://same-origin.invalid");
   return url.origin === "http://same-origin.invalid" && parseSuccessQuery(url.searchParams) ? `${url.pathname}${url.search}` : null;

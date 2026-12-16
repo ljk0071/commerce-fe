@@ -7,7 +7,7 @@ export function getCart(session: Session): Promise<Cart> {
 }
 
 /** Sets the absolute quantity, so a retry converges to the same cart. */
-export function setCartItem(session: Session, productId: number, quantity: number): Promise<Cart> {
+export function setCartItem(session: Session, productId: string, quantity: number): Promise<Cart> {
   return call(
     api.PUT("/api/v1/cart/items/{productId}", {
       headers: credentials(session),
@@ -17,8 +17,8 @@ export function setCartItem(session: Session, productId: number, quantity: numbe
   );
 }
 
-/** Removes every listed line in one transaction; ids not in the cart are ignored. Sent as ?productId=1&productId=2. */
-export function removeCartItems(session: Session, productIds: number[]): Promise<Cart> {
+/** Removes every listed line in one transaction; ids not in the cart are ignored. Sent as ?productId=…&productId=… (one per id). */
+export function removeCartItems(session: Session, productIds: string[]): Promise<Cart> {
   return call(
     api.DELETE("/api/v1/cart/items", {
       headers: credentials(session),
@@ -27,7 +27,7 @@ export function removeCartItems(session: Session, productIds: number[]): Promise
   );
 }
 
-export function removeCartItem(session: Session, productId: number): Promise<Cart> {
+export function removeCartItem(session: Session, productId: string): Promise<Cart> {
   return call(
     api.DELETE("/api/v1/cart/items/{productId}", {
       headers: credentials(session),

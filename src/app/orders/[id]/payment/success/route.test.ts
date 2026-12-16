@@ -36,9 +36,10 @@ afterAll(() => {
 
 beforeEach(() => {
   received = [];
-  answer = { status: 200, body: { id: 31, status: "PAID" } };
+  answer = { status: 200, body: { id: ORDER, status: "PAID" } };
 });
 
+const ORDER = "019b2d6e-7c11-7a3f-9e51-3c0e8d2b4f61";
 const QUERY = "paymentType=NORMAL&orderId=20261124-000031-abcdefgh&paymentKey=tgen_20261124abc&amount=32700";
 const succeed = (id: string, query = QUERY) =>
   GET(new NextRequest(`http://localhost:3000/orders/${id}/payment/success?${query}`), { params: Promise.resolve({ id }) });
@@ -46,14 +47,14 @@ const location = (response: Response) => new URL(response.headers.get("location"
 
 describe("GET /orders/[id]/payment/success", () => {
   it("confirms the payment with a UUID Idempotency-Key from paymentKey and sends the browser to the order", async () => {
-    const response = await succeed("31");
+    const response = await succeed(ORDER);
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/orders/31?paid=1");
+    expect(response.headers.get("location")).toBe(`/orders/${ORDER}?paid=1`);
     expect(received).toHaveLength(1);
     expect(received[0]).toMatchObject({
       method: "POST",
-      url: "/api/v1/orders/31/payment/confirm",
+      url: `/api/v1/orders/${ORDER}/payment/confirm`,
       body: { paymentKey: "tgen_20261124abc", tossOrderId: "20261124-000031-abcdefgh", amount: 32_700 },
     });
     expect(received[0]!.headers.cookie).toBe("SESSION=session-id; XSRF-TOKEN=xsrf-token");
@@ -62,9 +63,9 @@ describe("GET /orders/[id]/payment/success", () => {
   });
 
   it("sends the same Idempotency-Key when the browser loads the successUrl again, and another for another paymentKey", async () => {
-    await succeed("31");
-    await succeed("31");
-    await succeed("31", QUERY.replace("tgen_20261124abc", "tgen_other"));
+    await succeed(ORDER);
+    await succeed(ORDER);
+    await succeed(ORDER, QUERY.replace("tgen_20261124abc", "tgen_other"));
 
     const keys = received.map((request) => request.headers["idempotency-key"]);
     expect(keys[1]).toBe(keys[0]);
@@ -78,19 +79,19 @@ describe("GET /orders/[id]/payment/success", () => {
   ])("sends a %s answer to the fail page with its code and detail", async (_name, status, body, code) => {
     answer = { status, body };
 
-    const target = location(await succeed("31"));
+    const target = location(await succeed(ORDER));
 
-    expect(target.pathname).toBe("/orders/31/payment/fail");
+    expect(target.pathname).toBe(`/orders/${ORDER}/payment/fail`);
     expect(Object.fromEntries(target.searchParams)).toEqual({ code, message: body.detail });
   });
 
   it("offers to repeat the confirm when the backend fails, since the same key cannot charge twice", async () => {
     answer = { status: 503, body: { code: "INTERNAL_ERROR", detail: "잠시 후 다시 시도해 주세요." } };
 
-    const target = location(await succeed("31"));
+    const target = location(await succeed(ORDER));
 
     expect(target.searchParams.get("code")).toBe("INTERNAL_ERROR");
-    expect(target.searchParams.get("retry")).toBe(`/orders/31/payment/success?${QUERY}`);
+    expect(target.searchParams.get("retry")).toBe(`/orders/${ORDER}/payment/success?${QUERY}`);
   });
 
   it.each([
@@ -98,9 +99,9 @@ describe("GET /orders/[id]/payment/success", () => {
     ["no paymentKey", QUERY.replace("&paymentKey=tgen_20261124abc", "")],
     ["a Toss order id with a slash", QUERY.replace("orderId=20261124-000031-abcdefgh", "orderId=..%2Fadmin")],
   ])("sends %s to the fail page without calling the backend", async (_name, query) => {
-    const target = location(await succeed("31", query));
+    const target = location(await succeed(ORDER, query));
 
-    expect(target.pathname).toBe("/orders/31/payment/fail");
+    expect(target.pathname).toBe(`/orders/${ORDER}/payment/fail`);
     expect(target.searchParams.get("code")).toBe("VALIDATION_FAILED");
     expect(received).toEqual([]);
   });

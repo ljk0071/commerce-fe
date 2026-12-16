@@ -1,5 +1,6 @@
 // Deterministic seed data for the mock server: categories, 120 products, the demo user and their past orders.
 import { createHash } from 'node:crypto';
+import { categoryId, orderId, productId, userId } from './ids.ts';
 import type { components } from '../src/lib/api/schema.ts';
 import photos from '../src/content/unsplash-photos.json' with { type: 'json' };
 
@@ -8,7 +9,7 @@ type Category = Schemas['CategoryResponse'];
 type Image = Schemas['Image'];
 
 export type Product = {
-  id: number;
+  id: string;
   brand: string;
   name: string;
   price: number;
@@ -22,15 +23,17 @@ export type Product = {
   createdAt: Date;
 };
 /** A social login user has no password, only the provider account it was created from. */
-export type User = { id: number; email: string; name: string; passwordHash: string | null; oauth?: { provider: Schemas['OAuthProvider']; subject: string } };
-export type OrderLine = { productId: number; name: string; thumbnail: Image; unitPrice: number; quantity: number };
+export type User = { id: string; email: string; name: string; passwordHash: string | null; oauth?: { provider: Schemas['OAuthProvider']; subject: string } };
+export type OrderLine = { productId: string; name: string; thumbnail: Image; unitPrice: number; quantity: number };
 /** paymentKey is null for seeded payments, which Toss never saw, so cancelling one refunds nothing. */
 export type Payment = { paymentKey: string | null; method: string; approvedAt: Date; receiptUrl: string | null };
 export type Order = {
-  id: number;
+  id: string;
+  /** The order number's running part (yyyyMMdd-000123), as the backend's order_number_seq gives it. */
+  number: number;
   /** The orderId Toss sees. It carries a random suffix: the docs test keys are shared, so a restarted mock must not reuse one. */
   tossOrderId: string;
-  userId: number;
+  userId: string;
   status: Schemas['OrderStatus'];
   createdAt: Date;
   paymentDueAt: Date;
@@ -66,8 +69,8 @@ const DISCOUNT_RATES = [10, 15, 20, 25, 30, 40] as const;
 type Photo = { id: string; color: string; url: string };
 const PHOTOS: Record<string, Photo[]> = photos;
 
-const LIMITED_ID = 120;
-const STOCK_OVERRIDES: Record<number, number> = { 4: 9, 9: 0, 12: 10, 18: 3, 33: 1, 47: 5, 52: 0, 61: 2, 76: 7, 90: 4, 97: 0, [LIMITED_ID]: 1 };
+const LIMITED = 120;
+const STOCK_OVERRIDES: Record<number, number> = { 4: 9, 9: 0, 12: 10, 18: 3, 33: 1, 47: 5, 52: 0, 61: 2, 76: 7, 90: 4, 97: 0, [LIMITED]: 1 };
 const CATALOG_START = new Date('2026-09-01T10:00:00+09:00');
 const ORDER_START = new Date('2026-05-10T14:20:00+09:00');
 const DEMO_ADDRESS = { recipient: '데모 사용자', phone: '010-1234-5678', postalCode: '06236', address1: '서울특별시 강남구 테헤란로 123', address2: '4층' };
@@ -99,15 +102,15 @@ function salePrice(listPrice: number, rate: number): number {
 export function seed(): Db {
   const random = mulberry32(20_261_124);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
-  const categories: Category[] = CATALOG.map((c, i) => ({ id: i + 1, slug: c.slug, name: c.name }));
+  const categories: Category[] = CATALOG.map((c, i) => ({ id: categoryId(i + 1), slug: c.slug, name: c.name }));
 
   const products: Product[] = [];
   const names = new Set<string>();
   const used = new Map<string, number>();
-  for (let id = 1; id < LIMITED_ID; id++) {
-    const index = (id - 1) % CATALOG.length;
+  for (let n = 1; n < LIMITED; n++) {
+    const index = (n - 1) % CATALOG.length;
     const kind = CATALOG[index]!;
-    const item = kind.items[Math.floor((id - 1) / CATALOG.length) % kind.items.length]!;
+    const item = kind.items[Math.floor((n - 1) / CATALOG.length) % kind.items.length]!;
     const nth = used.get(item) ?? 0;
     used.set(item, nth + 1);
     const photo = PHOTOS[item]![nth]!;
@@ -120,7 +123,7 @@ export function seed(): Db {
     const price = pick(kind.prices);
     const rate = random() < 0.35 ? pick(DISCOUNT_RATES) : null;
     products.push({
-      id,
+      id: productId(n),
       brand: pick(BRANDS),
       name,
       price: rate ? salePrice(price, rate) : price,
@@ -128,14 +131,14 @@ export function seed(): Db {
       category: categories[index]!,
       description: random() < 0.5 ? intro : `${intro} ${photo.color} 색상이라 어디에나 잘 어울립니다.`,
       images: [productImage(photo, name)],
-      stockQuantity: STOCK_OVERRIDES[id] ?? 50 + Math.floor(random() * 151),
+      stockQuantity: STOCK_OVERRIDES[n] ?? 50 + Math.floor(random() * 151),
       maxPerOrder: random() < 0.5 ? 5 : 10,
       createdAt: plus(CATALOG_START, Math.floor(random() * 60) * DAY),
     });
   }
   const limitedName = '한정판 캐시미어 코트 블랙';
   products.push({
-    id: LIMITED_ID,
+    id: productId(LIMITED),
     brand: BRANDS[0],
     name: limitedName,
     price: 189_000,
@@ -143,17 +146,17 @@ export function seed(): Db {
     category: categories[0]!,
     description: '한정 수량으로 만든 캐시미어 코트입니다. 다시 생산하지 않습니다.',
     images: [productImage(PHOTOS['코트']!.find((p) => p.color === '블랙')!, limitedName)],
-    stockQuantity: STOCK_OVERRIDES[LIMITED_ID]!,
+    stockQuantity: STOCK_OVERRIDES[LIMITED]!,
     maxPerOrder: 5,
     createdAt: new Date('2026-11-20T10:00:00+09:00'),
   });
 
-  const regular = products.filter((p) => p.id !== LIMITED_ID);
+  const regular = products.filter((p) => p.id !== productId(LIMITED));
   const orders: Order[] = [];
-  for (let id = 1; id <= 30; id++) {
-    const createdAt = id === 15 ? orders[13]!.createdAt : plus(ORDER_START, (id - 1) * 6 * DAY);
-    const status: Order['status'] = id % 5 === 0 ? 'CANCELLED' : id >= 28 ? 'PAID' : id >= 24 ? 'SHIPPED' : 'DELIVERED';
-    const paid = status !== 'CANCELLED' || id % 10 === 0;
+  for (let n = 1; n <= 30; n++) {
+    const createdAt = n === 15 ? orders[13]!.createdAt : plus(ORDER_START, (n - 1) * 6 * DAY);
+    const status: Order['status'] = n % 5 === 0 ? 'CANCELLED' : n >= 28 ? 'PAID' : n >= 24 ? 'SHIPPED' : 'DELIVERED';
+    const paid = status !== 'CANCELLED' || n % 10 === 0;
     const paymentDueAt = plus(createdAt, PAYMENT_WINDOW_MS);
     const start = Math.floor(random() * regular.length);
     const lineAt = (k: number): OrderLine => {
@@ -162,15 +165,16 @@ export function seed(): Db {
     };
     const paidAt = paid ? plus(createdAt, 2 * MINUTE) : null;
     orders.push({
-      id,
-      tossOrderId: `seed-order-${id}`,
-      userId: 1,
+      id: orderId(n),
+      number: n,
+      tossOrderId: `seed-order-${n}`,
+      userId: userId(1),
       status,
       createdAt,
       paymentDueAt,
       paidAt,
       cancelledAt: status !== 'CANCELLED' ? null : paid ? plus(createdAt, DAY) : paymentDueAt,
-      payment: paidAt && { paymentKey: null, method: id % 3 === 0 ? '계좌이체' : '카드', approvedAt: paidAt, receiptUrl: null },
+      payment: paidAt && { paymentKey: null, method: n % 3 === 0 ? '계좌이체' : '카드', approvedAt: paidAt, receiptUrl: null },
       lines: [lineAt(0), ...Array.from({ length: Math.floor(random() * 3) }, (_, k) => lineAt(k + 1))],
       shippingAddress: { ...DEMO_ADDRESS },
     });
@@ -179,7 +183,7 @@ export function seed(): Db {
   return {
     categories,
     products,
-    users: [{ id: 1, email: 'demo@example.com', name: '데모 사용자', passwordHash: hashPassword('demo1234!') }],
+    users: [{ id: userId(1), email: 'demo@example.com', name: '데모 사용자', passwordHash: hashPassword('demo1234!') }],
     orders,
   };
 }

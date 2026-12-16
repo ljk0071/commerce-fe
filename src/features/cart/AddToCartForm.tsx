@@ -13,7 +13,7 @@ import { addToCart, type AddToCartState } from "./actions";
 import styles from "./AddToCartForm.module.css";
 
 interface AddToCartFormProps {
-  productId: number;
+  productId: string;
   maxQuantity: number;
   inCart: number;
   /** Whether a session cookie came with the page. A login finishing on this page flips it, and the dialog closes. */

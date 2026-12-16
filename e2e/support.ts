@@ -57,7 +57,7 @@ export async function signIn(context: BrowserContext, user: TestUser) {
 const as = (user: TestUser) => ({ Cookie: `SESSION=${user.session}; XSRF-TOKEN=${user.xsrf}`, "X-XSRF-TOKEN": user.xsrf });
 
 interface ProductDetail {
-  id: number;
+  id: string;
   name: string;
   price: { amount: number };
   stockQuantity: number;
@@ -71,7 +71,7 @@ export async function findProduct(
 ): Promise<ProductDetail> {
   for (let page = 0; page < 10; page++) {
     const list = await request.get(api(`/products?size=60&page=${page}`));
-    const { content } = (await list.json()) as { content: { id: number }[] };
+    const { content } = (await list.json()) as { content: { id: string }[] };
     for (const { id } of content) {
       const detail = (await (await request.get(api(`/products/${id}`))).json()) as ProductDetail;
       if (wanted(detail)) return detail;
@@ -81,7 +81,7 @@ export async function findProduct(
   throw new Error("no product matches the test's needs");
 }
 
-export async function putInCart(request: APIRequestContext, user: TestUser, productId: number, quantity: number) {
+export async function putInCart(request: APIRequestContext, user: TestUser, productId: string, quantity: number) {
   const response = await request.put(api(`/cart/items/${productId}`), {
     headers: as(user),
     data: { quantity },
@@ -93,19 +93,19 @@ export async function getCartViaApi(request: APIRequestContext, user: TestUser) 
   const response = await request.get(api("/cart"), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as {
-    items: { productId: number; quantity: number }[];
+    items: { productId: string; quantity: number }[];
     subtotal: { amount: number };
     freeShippingThreshold: { amount: number };
   };
 }
 
-export async function createOrderViaApi(request: APIRequestContext, user: TestUser): Promise<number> {
+export async function createOrderViaApi(request: APIRequestContext, user: TestUser): Promise<string> {
   const response = await request.post(api("/orders"), {
     headers: { ...as(user), "Idempotency-Key": crypto.randomUUID() },
     data: { shippingAddress: { recipient: "김테스트", phone: "010-1234-5678", postalCode: "06236", address1: "서울시 강남구 테헤란로 1" } },
   });
   expect(response.status()).toBe(201);
-  return ((await response.json()) as { id: number }).id;
+  return ((await response.json()) as { id: string }).id;
 }
 
 export interface CheckoutViaApi {
@@ -114,13 +114,13 @@ export interface CheckoutViaApi {
 }
 
 /** startPaymentCheckout as the payment page calls it: the Toss order id and amount the widget gets. */
-export async function checkoutViaApi(request: APIRequestContext, user: TestUser, orderId: number): Promise<CheckoutViaApi> {
+export async function checkoutViaApi(request: APIRequestContext, user: TestUser, orderId: string): Promise<CheckoutViaApi> {
   const response = await request.post(api(`/orders/${orderId}/payment/checkout`), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as CheckoutViaApi;
 }
 
-export async function getOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
+export async function getOrderViaApi(request: APIRequestContext, user: TestUser, orderId: string) {
   const response = await request.get(api(`/orders/${orderId}`), { headers: as(user) });
   expect(response.status()).toBe(200);
   return (await response.json()) as { status: string; payment: { approvedAt: string } | null };
@@ -129,7 +129,7 @@ export async function getOrderViaApi(request: APIRequestContext, user: TestUser,
 export async function confirmViaApi(
   request: APIRequestContext,
   user: TestUser,
-  orderId: number,
+  orderId: string,
   idempotencyKey: string,
   body: { paymentKey: string; tossOrderId: string; amount: number },
 ) {
@@ -139,7 +139,7 @@ export async function confirmViaApi(
   });
 }
 
-export async function cancelOrderViaApi(request: APIRequestContext, user: TestUser, orderId: number) {
+export async function cancelOrderViaApi(request: APIRequestContext, user: TestUser, orderId: string) {
   const response = await request.post(api(`/orders/${orderId}/cancel`), {
     headers: as(user),
   });
@@ -152,8 +152,8 @@ export async function orderCount(request: APIRequestContext, user: TestUser): Pr
 }
 
 /** Product ids currently rendered in the full product list, in order. The home's curated rows are not it. */
-export async function listedProductIds(page: Page): Promise<number[]> {
+export async function listedProductIds(page: Page): Promise<string[]> {
   return page
     .locator('#all-products ul[role="list"] article h2 a')
-    .evaluateAll((links) => links.map((link) => Number(new URL((link as HTMLAnchorElement).href).pathname.split("/").pop())));
+    .evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname.split("/").pop()!));
 }

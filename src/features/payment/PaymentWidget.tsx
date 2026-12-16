@@ -99,7 +99,7 @@ function useTossWidgets({ clientKey, customerKey, amount }: PaymentCheckout, att
  * The Toss payment widget (SDK v2): payment methods, terms, and a pay button that stays disabled until both render.
  * requestPayment sends the browser to Toss, which returns to successUrl or failUrl on this origin.
  */
-export function PaymentWidget({ orderId, checkout }: { orderId: number; checkout: PaymentCheckout }) {
+export function PaymentWidget({ orderId, checkout }: { orderId: string; checkout: PaymentCheckout }) {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice>(null);
   const { phase, setPhase, agreed, widgets } = useTossWidgets(checkout, attempt);

@@ -18,7 +18,7 @@ async function findProduct(params: PageProps<"/products/[id]">["params"]) {
   return productId === null ? null : getProduct(productId);
 }
 
-async function quantityInCart(productId: number): Promise<number> {
+async function quantityInCart(productId: string): Promise<number> {
   const session = await getSession();
   if (!session) return 0;
   const cart = await getCart(session).catch(() => null);

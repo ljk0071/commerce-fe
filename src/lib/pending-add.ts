@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { setCartItem } from "@/lib/api/cart";
 import type { Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { parseId } from "@/lib/ids";
 
 /**
  * A cart add that waits for login. A logged-out shopper who presses 장바구니 담기 is asked to log in first; the
@@ -18,13 +19,13 @@ export const CART_FLASH_COOKIE = "cart_added";
 const MAX_AGE_SECONDS = 10 * 60;
 
 interface PendingAdd {
-  productId: number;
+  productId: string;
   quantity: number;
   /** The product page it was pressed on, and the login's next: the add is kept only for that login. */
   from: string;
 }
 
-export async function rememberPendingAdd(productId: number, quantity: number): Promise<string> {
+export async function rememberPendingAdd(productId: string, quantity: number): Promise<string> {
   const from = `/products/${productId}`;
   (await cookies()).set(COOKIE, JSON.stringify({ productId, quantity, from } satisfies PendingAdd), {
     httpOnly: true,
@@ -40,7 +41,7 @@ function parse(raw: string | undefined): PendingAdd | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<PendingAdd>;
-    if (!Number.isSafeInteger(value.productId) || !Number.isSafeInteger(value.quantity) || typeof value.from !== "string") return null;
+    if (typeof value.productId !== "string" || parseId(value.productId) === null || !Number.isSafeInteger(value.quantity) || typeof value.from !== "string") return null;
     return value as PendingAdd;
   } catch {
     return null;

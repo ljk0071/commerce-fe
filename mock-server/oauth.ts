@@ -2,6 +2,7 @@
 // GET /oauth2/authorization/{provider}?binding= stores a state with the binding and shows a fake consent page instead of redirecting to Google, Apple or Naver;
 // the page sends the provider's answer to /login/oauth2/code/{provider} (GET, or a form POST for Apple);
 // the callback checks the state cookie, finds or creates the user and redirects to the frontend with a single-use 60-second code bound to the binding.
+import { newId } from './ids.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { components } from '../src/lib/api/schema.ts';
@@ -119,7 +120,7 @@ export function createOAuth(users: User[]) {
     const linked = users.find((u) => u.oauth?.provider === provider && u.oauth.subject === profile.subject);
     if (linked) return linked;
     if (users.some((u) => u.email.toLowerCase() === profile.email.toLowerCase())) return 'EMAIL_TAKEN';
-    const user: User = { id: users.length + 1, email: profile.email, name: profile.name, passwordHash: null, oauth: { provider, subject: profile.subject } };
+    const user: User = { id: newId(), email: profile.email, name: profile.name, passwordHash: null, oauth: { provider, subject: profile.subject } };
     users.push(user);
     return user;
   }

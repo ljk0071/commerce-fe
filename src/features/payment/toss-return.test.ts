@@ -25,17 +25,19 @@ describe("parseFailQuery", () => {
 });
 
 describe("parseRetry", () => {
-  const success = "/orders/31/payment/success?orderId=20261124-000031-abcdefgh&paymentKey=tgen_1&amount=32700";
+  const order = "019b2d6e-7c11-7a3f-9e51-3c0e8d2b4f61";
+  const other = "019b2d6e-7c11-7a3f-9e51-3c0e8d2b4f62";
+  const success = `/orders/${order}/payment/success?orderId=20261124-000031-abcdefgh&paymentKey=tgen_1&amount=32700`;
 
   it("keeps this order's successUrl path", () => {
-    expect(parseRetry(31, success)).toBe(success);
+    expect(parseRetry(order, success)).toBe(success);
   });
 
   it.each([
-    ["another order", success.replace("/orders/31/", "/orders/32/")],
+    ["another order", success.replace(`/orders/${order}/`, `/orders/${other}/`)],
     ["another site", `//evil.example${success}`],
-    ["a successUrl without a valid query", "/orders/31/payment/success?amount=1"],
+    ["a successUrl without a valid query", `/orders/${order}/payment/success?amount=1`],
   ])("drops %s", (_name, retry) => {
-    expect(parseRetry(31, retry)).toBeNull();
+    expect(parseRetry(order, retry)).toBeNull();
   });
 });

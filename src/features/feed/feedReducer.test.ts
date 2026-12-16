@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { feedReducer, nextPage, startFeed, type FeedEvent, type FeedPage, type FeedState } from "./feedReducer";
 
 interface Item {
-  id: number;
+  id: string;
 }
 
 const PAGE_SIZE = 3;
+
+/** Item n as a UUID, as the backend sends ids. */
+const idOf = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
 /** A fake backend: page p of a query holds ids that overlap the previous page by one, like a list that shifted between requests. */
 function serverPage(query: string, page: number): FeedPage<Item> {
@@ -14,11 +17,11 @@ function serverPage(query: string, page: number): FeedPage<Item> {
   const base = query.length * 1000 + (page - 1) * PAGE_SIZE;
   const ids = Array.from({ length: PAGE_SIZE }, (_, i) => base + i + 1);
   if (page > 1) ids.unshift(base);
-  return { page, items: ids.map((id) => ({ id })), totalPages, totalElements: totalPages * PAGE_SIZE };
+  return { page, items: ids.map((n) => ({ id: idOf(n) })), totalPages, totalElements: totalPages * PAGE_SIZE };
 }
 
-function expectedIds(query: string, from: number, to: number): number[] {
-  const ids: number[] = [];
+function expectedIds(query: string, from: number, to: number): string[] {
+  const ids: string[] = [];
   for (let page = from; page <= to; page++) {
     for (const { id } of serverPage(query, page).items) if (!ids.includes(id)) ids.push(id);
   }
@@ -181,7 +184,7 @@ describe("feedReducer events", () => {
   });
 
   it("starts exhausted when the first page is the only page or the list is empty", () => {
-    expect(startFeed("x", { page: 1, items: [{ id: 1 }], totalPages: 1, totalElements: 1 }).status).toBe("exhausted");
+    expect(startFeed("x", { page: 1, items: [{ id: idOf(1) }], totalPages: 1, totalElements: 1 }).status).toBe("exhausted");
     expect(startFeed("x", { page: 1, items: [], totalPages: 0, totalElements: 0 }).status).toBe("exhausted");
   });
 

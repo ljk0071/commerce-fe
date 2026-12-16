@@ -20,7 +20,7 @@ import { whileFading } from "./fade";
  */
 export function CartLines({ items, listClassName }: { items: CartItem[]; listClassName?: string }) {
   const formId = useId();
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   // A line another tab removed leaves its id behind; count only the lines still on screen.
   const selected = items.filter((item) => ticked.has(item.productId)).map((item) => item.productId);
   const all = selected.length === items.length;
@@ -38,7 +38,7 @@ export function CartLines({ items, listClassName }: { items: CartItem[]; listCla
     return result;
   }, IDLE);
 
-  function tick(productId: number, on: boolean) {
+  function tick(productId: string, on: boolean) {
     setTicked((current) => {
       const next = new Set(current);
       if (on) next.add(productId);

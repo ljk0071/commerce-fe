@@ -12,7 +12,7 @@ import { forgetTraversal, readSnapshot, saveSnapshot } from "./feedSnapshot";
 import styles from "./ResponsiveList.module.css";
 
 interface Identified {
-  id: number;
+  id: string;
 }
 
 export interface ResponsiveListProps<T extends Identified> {

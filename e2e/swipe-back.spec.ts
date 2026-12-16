@@ -52,7 +52,7 @@ test.describe("iOS swipe back", () => {
     const names = page.locator('#all-products ul[role="list"] article h2 a');
     await expect(names.first()).toBeVisible();
     await names.first().click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
 
     await swipeBack(page, { from: 10, to: 250 });
 
@@ -90,7 +90,7 @@ test.describe("iOS swipe back", () => {
     await signIn(context, user);
     await page.goto("/");
     await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
 
     // The gesture takes every touch that lands this close to the left edge, which is where the bar's button
     // starts on a phone, and it owes the page a press in return.

@@ -33,13 +33,13 @@ async function pendingOrder(page: Page, request: Parameters<typeof createUser>[0
   return { user, orderId, checkout };
 }
 
-async function openPayment(page: Page, orderId: number) {
+async function openPayment(page: Page, orderId: string) {
   await page.goto(`/orders/${orderId}/payment`);
   await expect(page.getByRole("heading", { level: 1, name: "결제" })).toBeVisible();
   await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
 }
 
-async function expectPending(request: Parameters<typeof createUser>[0], user: TestUser, orderId: number) {
+async function expectPending(request: Parameters<typeof createUser>[0], user: TestUser, orderId: string) {
   expect((await getOrderViaApi(request, user, orderId)).status).toBe("PENDING_PAYMENT");
 }
 

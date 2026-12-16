@@ -5,14 +5,14 @@ import { removeCartItem, removeCartItems, setCartItem } from "@/lib/api/cart";
 import type { Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { failure, invalid, type FormState } from "@/lib/form-state";
-import { parseId } from "@/lib/ids";
+import { parseCount, parseId } from "@/lib/ids";
 import { rememberPendingAdd } from "@/lib/pending-add";
 import { safeLoginHref } from "@/lib/safe-next";
 import { getSession, withSession } from "@/lib/session";
 
 function readLine(formData: FormData) {
   const productId = parseId(formData.get("productId"));
-  const quantity = parseId(formData.get("quantity"));
+  const quantity = parseCount(formData.get("quantity"));
   return { productId, quantity };
 }
 
@@ -32,7 +32,7 @@ async function changeCart(returnTo: string, change: (session: Session) => Promis
 /** An add made while logged out: the form opens the login dialog at href, and the add waits for that login. */
 export type AddToCartState = FormState | { status: "login"; href: string };
 
-async function askToLogin(productId: number, quantity: number): Promise<AddToCartState> {
+async function askToLogin(productId: string, quantity: number): Promise<AddToCartState> {
   return { status: "login", href: safeLoginHref(await rememberPendingAdd(productId, quantity)) };
 }
 

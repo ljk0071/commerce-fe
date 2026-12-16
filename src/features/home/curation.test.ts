@@ -5,16 +5,19 @@ import { BANNER, BANNER_PHOTOS, bannerFrom, type HomeShelf, isFrontPage, SHELF_S
 
 const row = (shelves: HomeShelf[], id: string) => shelves.find((shelf) => shelf.id === id);
 
-function product(id: number, discountRate?: number): ProductSummary {
+/** Product n, with the UUID id the backend sends. */
+const idOf = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+
+function product(n: number, discountRate?: number): ProductSummary {
   return {
-    id,
+    id: idOf(n),
     brand: "브랜드",
-    name: `상품 ${id}`,
+    name: `상품 ${n}`,
     price: { amount: 39_000, currency: "KRW" },
     ...(discountRate === undefined ? {} : { listPrice: { amount: 59_000, currency: "KRW" }, discountRate }),
     thumbnail: { url: "https://images.unsplash.com/photo-1", alt: "", width: 800, height: 1000 },
     stockStatus: "IN_STOCK",
-    category: { id: 1, slug: "outer", name: "아우터" },
+    category: { id: idOf(1001), slug: "outer", name: "아우터" },
   };
 }
 
@@ -25,8 +28,8 @@ describe("bannerFrom", () => {
   it("takes the first photo as the lead and the next two beside it", () => {
     const banner = bannerFrom(list(8));
 
-    expect(banner?.lead.id).toBe(1);
-    expect(banner?.supporting.map((item) => item.id)).toEqual([2, 3]);
+    expect(banner?.lead.id).toBe(idOf(1));
+    expect(banner?.supporting.map((item) => item.id)).toEqual([idOf(2), idOf(3)]);
     expect(banner?.href).toBe(`/?category=${BANNER.category}`);
     expect(banner?.headline).toBe("겨울 아우터");
   });
@@ -43,8 +46,8 @@ describe("shelvesFrom", () => {
 
     expect(shelves.map((shelf) => shelf.id)).toEqual(["on-sale", "new-in"]);
     expect(row(shelves, "on-sale")?.products.every((item) => item.discountRate !== undefined)).toBe(true);
-    expect(row(shelves, "on-sale")?.products.map((item) => item.id)).toEqual([3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
-    expect(row(shelves, "new-in")?.products.map((item) => item.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(row(shelves, "on-sale")?.products.map((item) => item.id)).toEqual([3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map(idOf));
+    expect(row(shelves, "new-in")?.products.map((item) => item.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(idOf));
   });
 
   it("holds at most a rowful", () => {

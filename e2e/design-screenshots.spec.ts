@@ -27,10 +27,10 @@ interface Fixture {
   user: TestUser;
   /** A user with an empty cart and no orders, for the empty states. */
   emptyUser: TestUser;
-  productId: number;
-  orderId: number;
+  productId: string;
+  orderId: string;
   /** Only the mock's fake Toss approves a made-up paymentKey, so a real backend has no paid order here. */
-  paidOrderId: number | null;
+  paidOrderId: string | null;
 }
 
 let fixture: Fixture;
@@ -40,7 +40,7 @@ test.beforeAll(async ({ request }) => {
   const product = await findProduct(request, (item) => item.stockQuantity >= 20 && item.maxPerOrder >= 2);
   await putInCart(request, user, product.id, 1);
   const orderId = await createOrderViaApi(request, user);
-  let paidOrderId: number | null = null;
+  let paidOrderId: string | null = null;
   if (USES_MOCK) {
     await putInCart(request, user, product.id, 1);
     paidOrderId = await createOrderViaApi(request, user);
@@ -199,7 +199,7 @@ const SHOTS: Shot[] = [
     // missing item makes the restored list throw while rendering, and the segment's error boundary takes over.
     prepare: async (page) => {
       await page.locator('#all-products ul[role="list"] article h2 a').first().click();
-      await expect(page).toHaveURL(/\/products\/\d+$/);
+      await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await page.evaluate(() => {
         const key = "feed:products?";
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as { state: { items: unknown[] } } | null;

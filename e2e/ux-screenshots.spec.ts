@@ -7,8 +7,8 @@ test.skip(!SET, "Set UX_SHOTS=before or UX_SHOTS=after to refresh docs/screensho
 
 interface Fixture {
   user: TestUser;
-  productId: number;
-  orderId: number;
+  productId: string;
+  orderId: string;
 }
 
 let fixture: Fixture;

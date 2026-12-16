@@ -18,7 +18,7 @@ export async function listOrders(session: Session, page: UiPage): Promise<PageOf
 }
 
 /** Returns null when the order does not exist or belongs to someone else. */
-export async function getOrder(session: Session, orderId: number): Promise<Order | null> {
+export async function getOrder(session: Session, orderId: string): Promise<Order | null> {
   try {
     return await call(
       api.GET("/api/v1/orders/{orderId}", { headers: credentials(session), params: { path: { orderId } } }),
@@ -41,7 +41,7 @@ export function createOrder(session: Session, idempotencyKey: string, shippingAd
 }
 
 /** What the Toss payment widget needs. Throws ORDER_NOT_PAYABLE unless the order waits for payment. */
-export function startPaymentCheckout(session: Session, orderId: number): Promise<PaymentCheckout> {
+export function startPaymentCheckout(session: Session, orderId: string): Promise<PaymentCheckout> {
   return call(
     api.POST("/api/v1/orders/{orderId}/payment/checkout", { headers: credentials(session), params: { path: { orderId } } }),
   );
@@ -50,7 +50,7 @@ export function startPaymentCheckout(session: Session, orderId: number): Promise
 /** Approves the payment Toss authenticated. The same idempotencyKey replays the first answer. */
 export function confirmPayment(
   session: Session,
-  orderId: number,
+  orderId: string,
   idempotencyKey: string,
   body: ConfirmPaymentRequest,
 ): Promise<Order> {
@@ -63,7 +63,7 @@ export function confirmPayment(
   );
 }
 
-export function cancelOrder(session: Session, orderId: number): Promise<Order> {
+export function cancelOrder(session: Session, orderId: string): Promise<Order> {
   return call(
     api.POST("/api/v1/orders/{orderId}/cancel", { headers: credentials(session), params: { path: { orderId } } }),
   );

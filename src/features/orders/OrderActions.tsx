@@ -22,7 +22,7 @@ const cancel: typeof cancelAction = async (previous, formData) => {
 };
 
 interface OrderActionsProps {
-  orderId: number;
+  orderId: string;
   allowedActions: readonly OrderAction[];
 }
 

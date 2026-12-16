@@ -31,7 +31,7 @@ export type FeedEvent<T> =
   | { type: "RESET"; query: string; firstPage: FeedPage<T> };
 
 interface Identified {
-  id: number;
+  id: string;
 }
 
 function settled(page: number, totalPages: number): FeedStatus {
