@@ -602,6 +602,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>계약 서브모듈을 <code>uuid-v7</code> 브랜치(모든 id가 <code>type: string, format: uuid</code>)로 올리고 <code>npm run gen:api</code>로 타입을 다시 만들었습니다. API 함수, 피드, 장바구니·결제·주문 컴포넌트, 로그인 뒤 담기 쿠키의 id를 모두 문자열로 바꿨습니다.</li><li><code>parseId</code>는 이제 UUID만 받아 소문자로 돌려줍니다. 수량은 따로 <code>parseCount</code>로 읽습니다. 형식이 틀린 경로 id는 백엔드에 묻지 않고 바로 "없음"이 됩니다.</li><li>목 서버도 백엔드처럼 동작합니다. 시드 id는 백엔드 시드 규칙(<code>01a05a43-fc00-7000-8{종류}00-{번호}</code>)과 같고, 새 회원·주문 id는 UUIDv7로 만듭니다. UUID가 아닌 id는 400 <code>VALIDATION_FAILED</code>, 없는 UUID는 404입니다. 주문번호는 id 대신 따로 센 번호로 만들고, 동점 정렬은 UUID 바이트 순서입니다.</li><li>백엔드의 시드 생성 스크립트를 새 목 서버로 다시 돌려 <code>R__local_seed.sql</code>이 한 글자도 바뀌지 않는 것을 확인했습니다.</li><li>단위 테스트와 e2e의 숫자 id(<code>/orders/31</code>, <code>/products/999999</code>, URL 정규식 <code>\d+</code>, 목록 id를 <code>Number</code>로 읽던 도우미)를 UUID로 바꿨습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>단위 189</li><li>E2E 209 (목 서버)</li><li>실제 UUID 백엔드 E2E 191 통과</li></ul>
     </article>
+    <article class="entry" id="p88">
+      <header><span class="no">#88</span><h3>전체 기능을 한 번에 보여 주는 투어 e2e</h3><time datetime="2026-12-16">2026-12-16</time></header>
+      <blockquote class="prompt"><p>(백엔드 저장소에서) 이 전체 기능들을 확인할 e2e가 있으면 좋겠어. 알아서 그 flow대로 진행되고 내가 보기만 하면되는</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>e2e/tour.spec.ts</code>: 한 사람이 쇼핑하는 순서대로 18단계를 한 테스트로 돕니다. 카테고리와 정렬, 회원가입, 로그아웃, 검색, 상품 상세, 로그인하지 않은 채 담기와 로그인 뒤 이어지는 담기, 다른 상품 담기, 장바구니 수량 바꾸기, 배송지와 주문, 결제, 주문 내역, 주문 취소(결제했으면 환불), 로그아웃, 목 서버에서는 소셜 로그인까지입니다.</li><li><code>npm run tour</code>는 브라우저를 띄워 단계마다 화면 아래에 자막을 보여 주고 천천히 진행합니다. 자막은 <code>aria-hidden</code>이라 테스트의 locator에 걸리지 않습니다. 평소 e2e에서는 멈춤 없이 10초 안에 끝나는 회귀 테스트입니다.</li><li>결제는 다른 e2e처럼 가짜 토스 SDK를 씁니다. 목 서버는 결제를 승인해 취소가 환불이 되고, 실제 백엔드는 진짜 토스가 가짜 결제 키를 거절하므로 실패 화면을 보여 준 뒤 결제하지 않은 주문을 취소합니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>투어 (목 서버) 통과</li><li>투어 (실제 UUID 백엔드) 통과</li><li>자막 모드 스크린숏 확인</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

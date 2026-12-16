@@ -62,6 +62,7 @@ interface ProductDetail {
   price: { amount: number };
   stockQuantity: number;
   maxPerOrder: number;
+  category: { id: string; slug: string; name: string };
 }
 
 /** Finds a product to buy: one with plenty of stock, or one whose stock is below its per-order limit. */
