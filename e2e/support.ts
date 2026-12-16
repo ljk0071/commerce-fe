@@ -16,7 +16,7 @@ export interface TestUser {
 
 /** The value a response sets for the named cookie. */
 function setCookie(response: APIResponse, name: string): string | undefined {
-  const header = response.headersArray().find((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith(`${name}=`));
+  const header = response.headersArray().findLast((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith(`${name}=`));
   return header?.value.split(";")[0]!.slice(name.length + 1);
 }
 

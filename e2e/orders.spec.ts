@@ -16,6 +16,7 @@ test("orders: the status chip stays in the same place on every row, whatever the
 
   const chips = page.locator("article").getByText("결제 대기", { exact: true });
   await expect(chips).toHaveCount(2);
+  await expect(chips.nth(1)).toBeVisible();
   const [first, second] = await Promise.all([chips.nth(0).boundingBox(), chips.nth(1).boundingBox()]);
   expect(first?.x).toBeCloseTo(second?.x ?? 0, 0);
 });
