@@ -955,6 +955,13 @@ describe('errors', () => {
       { field: 'password', message: '비밀번호는 8자 이상이어야 합니다.' },
       { field: 'name', message: '이름을 입력해 주세요.' },
     ]);
+    const blankName = await call('POST', '/api/v1/auth/signup', { body: { email: 'blank@example.com', password: 'password123', name: ' \t\n ' } });
+    expect(blankName.body.errors).toEqual([{ field: 'name', message: '이름을 공백만으로 입력할 수 없습니다.' }]);
+    const blankAddress = await order(token, randomUUID(), { ...ADDRESS, recipient: '   ', address1: '\t' });
+    expect(blankAddress.body.errors).toEqual([
+      { field: 'shippingAddress.recipient', message: '받는 분을 공백만으로 입력할 수 없습니다.' },
+      { field: 'shippingAddress.address1', message: '주소를 공백만으로 입력할 수 없습니다.' },
+    ]);
     const malformed = await call('POST', '/api/v1/auth/login', { raw: '{"email":' });
     expect(malformed.status).toBe(400);
     expect(malformed.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [] });

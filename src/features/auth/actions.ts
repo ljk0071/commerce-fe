@@ -33,7 +33,8 @@ export async function signupAction(_previous: FormState, formData: FormData): Pr
   const fields = readFields(formData, ["email", "password", "name", "next"]);
   let session: Session;
   try {
-    session = await signup({ email: fields.email, password: fields.password, name: fields.name });
+    // A name of only spaces becomes empty here, so the backend answers with its "required" error.
+    session = await signup({ email: fields.email, password: fields.password, name: fields.name.trim() });
   } catch (error) {
     if (error instanceof ApiError) return failure(error, { email: fields.email, name: fields.name });
     throw error;

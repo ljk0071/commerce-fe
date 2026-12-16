@@ -501,6 +501,7 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+            /** @description 공백(스페이스, 탭, 줄바꿈)만으로 된 값은 받지 않는다 */
             name: string;
         };
         LoginRequest: {
@@ -545,10 +546,12 @@ export interface components {
             quantity: number;
         };
         ShippingAddress: {
+            /** @description 공백(스페이스, 탭, 줄바꿈)만으로 된 값은 받지 않는다 */
             recipient: string;
             /** @example 010-1234-5678 */
             phone: string;
             postalCode: string;
+            /** @description 공백(스페이스, 탭, 줄바꿈)만으로 된 값은 받지 않는다 */
             address1: string;
             address2?: string;
             memo?: string;

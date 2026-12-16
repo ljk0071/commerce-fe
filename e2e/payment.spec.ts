@@ -14,7 +14,7 @@ import {
   signIn,
   type TestUser,
 } from "./support";
-import { fakeToss, TOSS_SDK_URL } from "./toss";
+import { alterSuccessUrl, answerTossTestWindow, fakeToss, TOSS_SDK_URL } from "./toss";
 
 test.use(DESKTOP);
 
@@ -44,17 +44,17 @@ async function expectPending(request: Parameters<typeof createUser>[0], user: Te
 }
 
 test("payment: paying through the Toss widget shows PAID with the payment summary", async ({ page, request }) => {
-  test.skip(!USES_MOCK, "Only the mock's fake Toss approves a made-up paymentKey.");
   const { orderId, checkout } = await pendingOrder(page, request);
-  await fakeToss(page, { kind: "approve", paymentKey: `tgen_ok_${orderId}` });
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_ok_${orderId}` });
 
   await page.goto(`/orders/${orderId}`);
   await page.getByRole("link", { name: "결제하기" }).click();
   await expect(page).toHaveURL(`/orders/${orderId}/payment`);
   await expect(payButton(page)).toHaveAccessibleName(`${won(checkout.amount.amount)} 결제하기`);
   await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
-  const returned = page.waitForRequest((req) => req.url().includes("/payment/success?"));
+  const returned = page.waitForRequest((req) => req.url().includes("/payment/success?"), { timeout: 60_000 });
   await payButton(page).click();
+  if (!USES_MOCK) await answerTossTestWindow(page);
 
   // Toss returns to the absolute successUrl on this origin, with the Toss order id and the amount the widget got.
   const successUrl = new URL((await returned).url());
@@ -65,18 +65,29 @@ test("payment: paying through the Toss widget shows PAID with the payment summar
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
   await expect(page.getByText("결제를 마쳤습니다.")).toBeVisible();
   const summary = page.getByRole("region", { name: "결제 정보" });
-  await expect(summary).toContainText("카드");
+  // The fake window pays by card; Toss's test window pays with its 퀵계좌이체 demo.
+  await expect(summary).toContainText(USES_MOCK ? "카드" : "계좌이체");
   await expect(summary.getByRole("link", { name: "토스페이먼츠 영수증 보기" })).toHaveAttribute("href", /^https:\/\//);
   await expect(page.getByRole("link", { name: "결제하기" })).toHaveCount(0);
 });
 
-test("payment: closing the Toss window lands on the fail page as a cancel with a retry link", async ({ page, request }) => {
+test("payment: closing the Toss window is a cancel, not an error, and the order can still be paid", async ({ page, request }) => {
   const { user, orderId } = await pendingOrder(page, request);
-  await fakeToss(page, { kind: "cancel" });
+  if (USES_MOCK) await fakeToss(page, { kind: "cancel" });
   await openPayment(page, orderId);
 
   await payButton(page).click();
+  if (!USES_MOCK) {
+    // On a PC Toss's window is an iframe: closing it rejects requestPayment with USER_CANCEL and the page stays.
+    await answerTossTestWindow(page, "close");
+    await expect(page).toHaveURL(`/orders/${orderId}/payment`);
+    await expect(page.getByRole("main").getByText("결제를 취소했습니다. 다시 결제하려면 결제하기를 눌러 주세요.")).toBeVisible();
+    await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
+    await expectPending(request, user, orderId);
+    return;
+  }
 
+  // The fake window answers the way Toss does where it redirects (mobile): to failUrl with PAY_PROCESS_CANCELED.
   await expect(page).toHaveURL(new RegExp(`^${APP_URL}/orders/${orderId}/payment/fail\\?code=PAY_PROCESS_CANCELED`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("결제를 취소했습니다");
   await expect(page.getByText(/오류 코드/)).toHaveCount(0);
@@ -85,12 +96,15 @@ test("payment: closing the Toss window lands on the fail page as a cancel with a
 });
 
 test("payment: a Toss rejection at confirm shows the Toss message and keeps the order payable", async ({ page, request }) => {
-  // The mock's fake Toss rejects a fail_ key with REJECT_CARD_PAYMENT; the real Toss test API rejects it as unknown.
+  // The mock's fake Toss rejects a fail_ key with REJECT_CARD_PAYMENT. On a real backend, Toss's test window approves
+  // and the successUrl comes back with a paymentKey Toss never issued, which Toss's confirm API refuses.
   const { user, orderId } = await pendingOrder(page, request);
-  await fakeToss(page, { kind: "approve", paymentKey: `fail_card_${orderId}` });
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `fail_card_${orderId}` });
+  else await alterSuccessUrl(page, (query) => query.set("paymentKey", `tviva_unknown_${orderId.replaceAll("-", "")}`));
   await openPayment(page, orderId);
 
   await payButton(page).click();
+  if (!USES_MOCK) await answerTossTestWindow(page);
 
   await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("결제하지 못했습니다");
@@ -108,10 +122,12 @@ test("payment: a tampered amount in the successUrl is refused with PAYMENT_AMOUN
   request,
 }) => {
   const { user, orderId, checkout } = await pendingOrder(page, request);
-  await fakeToss(page, { kind: "approve", paymentKey: `tgen_cheap_${orderId}`, amount: 100 });
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_cheap_${orderId}`, amount: 100 });
+  else await alterSuccessUrl(page, (query) => query.set("amount", "100"));
   await openPayment(page, orderId);
 
   await payButton(page).click();
+  if (!USES_MOCK) await answerTossTestWindow(page);
 
   await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?code=PAYMENT_AMOUNT_MISMATCH`));
   await expect(page.getByText("오류 코드 PAYMENT_AMOUNT_MISMATCH")).toBeVisible();
@@ -120,12 +136,13 @@ test("payment: a tampered amount in the successUrl is refused with PAYMENT_AMOUN
 });
 
 test("payment: loading the successUrl again replays the confirm with the same Idempotency-Key and charges once", async ({ page, request }) => {
-  test.skip(!USES_MOCK, "Only the mock's fake Toss approves a made-up paymentKey.");
   const { user, orderId, checkout } = await pendingOrder(page, request);
-  const paymentKey = `tgen_refresh_${orderId}`;
-  await fakeToss(page, { kind: "approve", paymentKey });
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_refresh_${orderId}` });
   await openPayment(page, orderId);
+  const returned = page.waitForRequest((req) => req.url().includes("/payment/success?"), { timeout: 60_000 });
   await payButton(page).click();
+  if (!USES_MOCK) await answerTossTestWindow(page);
+  const paymentKey = new URL((await returned).url()).searchParams.get("paymentKey")!;
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
   const firstApproval = (await getOrderViaApi(request, user, orderId)).payment?.approvedAt;
 

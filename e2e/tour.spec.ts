@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { USES_MOCK } from "./env";
 import { CAPTION_KEY, installCaption, resetSteps, step, WATCHED } from "./steps";
 import { DESKTOP, findProduct } from "./support";
-import { fakeToss } from "./toss";
+import { answerTossTestWindow, fakeToss } from "./toss";
 
 /**
  * The whole shop in one run, the way a shopper goes through it: browse, sign up, log out, add to the cart while
@@ -39,7 +39,8 @@ test("tour: every feature from browsing to a refunded order, as one shopper", as
   test.setTimeout(WATCHED ? 15 * 60_000 : 120_000);
   resetSteps();
   await page.addInitScript(installCaption, CAPTION_KEY);
-  await fakeToss(page, { kind: "approve", paymentKey: `tgen_tour_${Date.now()}` });
+  // The mock runs offline with a stand-in for the Toss SDK; a real backend gets Toss's own test window.
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_tour_${Date.now()}` });
 
   // Two products that can take 2 of each, picked through the API so the tour never meets a sold-out one.
   const first = await findProduct(request, (p) => p.stockQuantity >= 20 && p.maxPerOrder >= 2);
@@ -133,22 +134,16 @@ test("tour: every feature from browsing to a refunded order, as one shopper", as
   });
   const orderId = new URL(page.url()).pathname.split("/").pop()!;
 
-  await step(page, "토스 결제창으로 결제하기 (테스트용 가짜 토스)", async () => {
+  await step(page, USES_MOCK ? "토스 결제창으로 결제하기 (목 서버용 가짜 토스)" : "토스 테스트 결제창으로 결제하기 (퀵계좌이체, 돈은 나가지 않음)", async () => {
     await page.getByRole("link", { name: "결제하기" }).click();
     await expect(page).toHaveURL(`/orders/${orderId}/payment`);
     const pay = page.getByRole("button", { name: /결제하기$/ });
     await expect(pay).not.toHaveAttribute("aria-disabled");
     await pay.click();
-    if (USES_MOCK) {
-      await expect(page).toHaveURL(`/orders/${orderId}?paid=1`);
-      await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
-      await expect(page.getByRole("region", { name: "결제 정보" })).toBeVisible();
-    } else {
-      // The real Toss does not know the fake window's paymentKey, so the backend refuses the payment.
-      await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?`));
-      await page.getByRole("link", { name: "주문 상세로" }).click();
-      await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
-    }
+    if (!USES_MOCK) await answerTossTestWindow(page);
+    await expect(page).toHaveURL(`/orders/${orderId}?paid=1`, { timeout: 30_000 });
+    await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
+    await expect(page.getByRole("region", { name: "결제 정보" })).toBeVisible();
   });
 
   await step(page, "주문 내역에서 주문 찾기", async () => {
@@ -158,7 +153,7 @@ test("tour: every feature from browsing to a refunded order, as one shopper", as
     await expect(page).toHaveURL(`/orders/${orderId}`);
   });
 
-  await step(page, USES_MOCK ? "결제한 주문 취소하기 (환불)" : "결제하지 않은 주문 취소하기", async () => {
+  await step(page, "결제한 주문 취소하기 (환불)", async () => {
     await page.getByRole("button", { name: "주문 취소", exact: true }).click();
     await page.getByRole("dialog", { name: "주문을 취소할까요?" }).getByRole("button", { name: "주문 취소하기" }).click();
     await expect(orderStatus(page)).toHaveAttribute("data-status", "CANCELLED");

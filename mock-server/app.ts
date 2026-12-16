@@ -59,10 +59,13 @@ const PRODUCT_QUERY: Shape<NonNullable<operations['listProducts']['parameters'][
   q: { type: 'string', label: '검색어', optional: true, maxLength: 100 },
   sort: { type: 'enum', label: '정렬 기준', optional: true, values: Object.keys(SORTS) },
 };
+// The contract's pattern for text that must not be only spaces, tabs or line breaks. An empty value fails minLength instead.
+const NOT_BLANK = /^(?![ \t\r\n]+$)[\s\S]*$/;
+const notBlank = (object: string) => ({ regex: NOT_BLANK, message: `${object} 공백만으로 입력할 수 없습니다.` });
 const SIGNUP: Shape<Schemas['SignupRequest']> = {
   email: { type: 'string', label: '이메일', email: true, maxLength: 254 },
   password: { type: 'string', label: '비밀번호', minLength: 8, maxLength: 64 },
-  name: { type: 'string', label: '이름', minLength: 1, maxLength: 30 },
+  name: { type: 'string', label: '이름', minLength: 1, maxLength: 30, pattern: notBlank('이름을') },
 };
 const LOGIN: Shape<Schemas['LoginRequest']> = {
   email: { type: 'string', label: '이메일', email: true },
@@ -76,10 +79,10 @@ const SET_CART_ITEM: Shape<Schemas['SetCartItemRequest']> = {
   quantity: { type: 'integer', label: '수량', minimum: 1 },
 };
 const SHIPPING_ADDRESS: Shape<Schemas['ShippingAddress']> = {
-  recipient: { type: 'string', label: '받는 분', minLength: 1, maxLength: 30 },
+  recipient: { type: 'string', label: '받는 분', minLength: 1, maxLength: 30, pattern: notBlank('받는 분을') },
   phone: { type: 'string', label: '휴대폰 번호', pattern: { regex: /^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$/, message: '휴대폰 번호 형식이 올바르지 않습니다. 예: 010-1234-5678' } },
   postalCode: { type: 'string', label: '우편번호', pattern: { regex: /^[0-9]{5}$/, message: '우편번호는 숫자 5자리입니다.' } },
-  address1: { type: 'string', label: '주소', minLength: 1, maxLength: 100 },
+  address1: { type: 'string', label: '주소', minLength: 1, maxLength: 100, pattern: notBlank('주소를') },
   address2: { type: 'string', label: '상세 주소', optional: true, maxLength: 100 },
   memo: { type: 'string', label: '배송 메모', optional: true, maxLength: 100 },
 };
@@ -346,14 +349,14 @@ export function createApp(options: AppOptions = {}) {
     if (order.status !== 'PAID' || !order.payment?.paymentKey) return;
     const result = await toss.cancel(order.payment.paymentKey, '구매자가 주문을 취소했습니다.');
     if (!result.ok && result.error.code !== 'ALREADY_CANCELED_PAYMENT') {
-      throw new ApiError(500, 'INTERNAL_ERROR', `환불하지 못해 주문을 취소하지 않았습니다. 잠시 후 다시 시도해 주세요. (${result.error.message})`);
+      throw new ApiError(500, 'INTERNAL_ERROR', '결제를 취소(환불)하지 못했습니다. 주문은 결제 완료 상태 그대로입니다. 잠시 뒤 다시 시도해 주세요.');
     }
   }
 
   const routes: Record<string, Route> = {
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
-      if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입된 이메일입니다.');
+      if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입한 이메일입니다.');
       const user: User = { id: newId(), email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
       db.users.push(user);
       return logIn(r, user, 201);
@@ -362,13 +365,13 @@ export function createApp(options: AppOptions = {}) {
     'POST /auth/login': (r) => {
       const body = parseBody(r, LOGIN);
       const user = findUser(body.email);
-      if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.');
+      if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않습니다.');
       return logIn(r, user);
     },
 
     'POST /auth/oauth/token': (r) => {
       const user = oauth.exchange(parseBody(r, OAUTH_TOKEN), r.now);
-      if (!user) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
+      if (!user) throw new ApiError(400, 'OAUTH_CODE_INVALID', '로그인 코드가 올바르지 않거나 만료되었습니다. 다시 로그인해 주세요.');
       return logIn(r, user);
     },
 
@@ -504,14 +507,14 @@ export function createApp(options: AppOptions = {}) {
         if (order.status === 'PAID' && order.payment?.paymentKey === body.paymentKey) return ok(toOrder(order));
         if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
         if (body.tossOrderId !== order.tossOrderId || body.amount !== orderTotal(order).amount) {
-          throw new ApiError(422, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이나 주문 번호가 주문과 달라 결제하지 않았습니다. 다시 결제해 주세요.');
+          throw new ApiError(422, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다. 결제를 다시 시작해 주세요.');
         }
         const result = await toss.confirm({ paymentKey: body.paymentKey, orderId: body.tossOrderId, amount: body.amount });
         if (!result.ok) throw rejected(result.error);
         const approval = result.value;
         if (approval.status !== 'DONE') {
           await toss.cancel(body.paymentKey, '입금을 기다리는 결제수단은 받지 않습니다.');
-          throw new ApiError(409, 'PAYMENT_REJECTED', '입금을 기다리는 결제수단(가상계좌 등)은 쓸 수 없습니다. 다른 결제수단을 골라 주세요.');
+          throw rejected({ code: approval.status, message: '지원하지 않는 결제수단입니다. 다른 결제수단으로 다시 결제해 주세요.' });
         }
         order.status = 'PAID';
         order.paidAt = r.now;

@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 227개다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 나머지 157개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 298개다(chromium과 webkit 프로젝트 합계). 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 나머지 228개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -118,15 +118,48 @@
 
 `e2e/payment.spec.ts`
 
-`e2e/toss.ts`가 토스 SDK 스크립트(`https://js.tosspayments.com/v2/standard`)를 가짜로 바꾼다. 가짜는 위젯마다 iframe 하나를 그리고, 결제 버튼을 누르면 토스 결제창처럼 `successUrl`이나 `failUrl`로 이동한다. 목 서버는 `MOCK_TOSS=fake`로 뜬다.
+목 서버로 돌 때와 실제 백엔드로 돌 때 토스 쪽이 다르다.
 
-- `payment: paying through the Toss widget shows PAID with the payment summary` (목 서버에서만)
-- `payment: closing the Toss window lands on the fail page as a cancel with a retry link`
+- 목 서버: `e2e/toss.ts`의 `fakeToss`가 토스 SDK 스크립트(`https://js.tosspayments.com/v2/standard`)를 가짜로 바꾼다. 가짜는 위젯마다 iframe 하나를 그리고, 결제 버튼을 누르면 토스 결제창처럼 `successUrl`이나 `failUrl`로 이동한다. 목 서버는 `MOCK_TOSS=fake`로 떠서 네트워크 없이 승인하고, `fail_`로 시작하는 결제 키는 거절, `refund_fail_`로 시작하는 결제의 환불은 실패시킨다.
+- 실제 백엔드(`API_BASE_URL`): 진짜 SDK와 위젯이 백엔드의 테스트 클라이언트 키로 뜨고, `answerTossTestWindow`가 토스 테스트 결제창(위젯 기본값인 퀵계좌이체 데모)을 끝까지 누른다. 데모가 미리 넣어 둔 테스트 휴대폰 번호로 다음, 화면에 적힌 테스트 비밀번호 000000, 결제하기, 000000 순서다. 토스 테스트 환경이 승인하고 돈은 나가지 않는다. 백엔드는 토스 테스트 API로 승인하고, 주문을 취소하면 환불도 토스 테스트 API로 한다.
+- 실제 토스에서 거절을 만들 때는 `alterSuccessUrl`로 결제창이 돌아오는 `successUrl`의 값을 바꾼다. 토스가 발급하지 않은 결제 키면 토스 승인 API가 거절하고, 금액을 바꾸면 백엔드가 토스를 부르기 전에 `PAYMENT_AMOUNT_MISMATCH`로 막는다.
+- PC에서 토스 결제창은 iframe이라, 닫으면 페이지를 떠나지 않고 `USER_CANCEL`로 끝난다. 가짜는 리다이렉트 방식(모바일)처럼 `failUrl`로 간다. 결제창 닫기 테스트는 모드별로 그 동작을 확인한다.
+- 토스 테스트 환경이 환불을 거절하게 만들 방법은 없어서, 환불 실패 테스트는 목 서버에서만 돈다.
+
+- `payment: paying through the Toss widget shows PAID with the payment summary`
+- `payment: closing the Toss window is a cancel, not an error, and the order can still be paid`
 - `payment: a Toss rejection at confirm shows the Toss message and keeps the order payable`
 - `payment: a tampered amount in the successUrl is refused with PAYMENT_AMOUNT_MISMATCH and the order stays PENDING_PAYMENT`
-- `payment: loading the successUrl again replays the confirm with the same Idempotency-Key and charges once` (목 서버에서만)
+- `payment: loading the successUrl again replays the confirm with the same Idempotency-Key and charges once`
 - `payment: the pay button waits for the widgets, and a failed SDK load offers a reload`
 - `payment: an order that is no longer payable shows ORDER_NOT_PAYABLE instead of the widget`
+
+## 투어 (사람이 보는 전체 흐름)
+
+`e2e/tour.spec.ts`. `npm run tour`는 실제 백엔드(기본 `http://localhost:8080`)와 토스 테스트 결제창으로 자막을 띄우며 천천히 돈다. 백엔드가 응답하지 않으면 `scripts/need-backend.mjs`가 띄우는 방법을 알려 주고 멈춘다. `npm run tour:mock`은 목 서버로 돈다.
+
+- `tour: every feature from browsing to a refunded order, as one shopper`
+
+## 실패와 예외 흐름
+
+`e2e/edge-cases.spec.ts`. `npm run tour:edge`는 이 파일과 `e2e/payment.spec.ts`를 실제 백엔드와 토스 테스트 결제창으로, 자막과 함께 하나씩 돈다.
+
+- `edge: the browser stops a malformed email, a short password and an empty name, and no account is made`
+- `edge: a name of only spaces sent past the browser check is refused by the backend, next to the field`
+- `edge: signing up with an email already registered says so and keeps what was typed`
+- `edge: a session the backend dropped sends the next page to login, and the login returns there`
+- `edge: a login whose next points off the site lands on the front page`
+- `edge: a sold-out product says so and offers no add`
+- `edge: an unknown product and a malformed product id both show the not-found page`
+- `edge: a search that matches nothing says so and leads back to every product`
+- `edge: an empty cart cannot be ordered`
+- `edge: the browser stops a phone and a postal code in the wrong shape, and no order is made`
+- `edge: an address the backend refuses comes back as field errors, and no order is made`
+- `edge: another shopper's order, an unknown order and a malformed id all show the not-found page`
+- `edge: cancelling an order that another tab already cancelled ends cancelled, without an error`
+- `edge: a refused payment keeps the order payable, and paying again succeeds`
+- `edge: a paid order's payment page says it cannot be paid again`
+- `edge: a refund that Toss refuses leaves the order paid and says why` (목 서버에서만)
 
 ## 접근성 (axe와 키보드)
 

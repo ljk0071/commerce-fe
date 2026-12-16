@@ -14,8 +14,9 @@ import {
   putInCart,
   signIn,
   type TestUser,
+  xsrfToken,
 } from "./support";
-import { fakeToss } from "./toss";
+import { alterSuccessUrl, answerTossTestWindow, fakeToss } from "./toss";
 
 /**
  * What goes wrong, and the edges a shopper can reach: bad input the browser stops, bad input only the backend
@@ -76,6 +77,16 @@ async function pendingOrder(page: Page, request: APIRequestContext) {
   return { user, orderId };
 }
 
+/** Pays on the payment page: through the fake window on the mock, through Toss's test window on a real backend. */
+async function payOnPage(page: Page, orderId: string) {
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_${Date.now()}` });
+  await page.goto(`/orders/${orderId}/payment`);
+  await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
+  await payButton(page).click();
+  if (!USES_MOCK) await answerTossTestWindow(page);
+  await expect(page).toHaveURL(`/orders/${orderId}?paid=1`, { timeout: 30_000 });
+}
+
 /** Pays an order through the API with the mock's fake Toss, which approves any paymentKey but fail_ ones. */
 async function payViaApi(request: APIRequestContext, user: TestUser, orderId: string, paymentKey: string) {
   const { tossOrderId, amount } = await checkoutViaApi(request, user, orderId);
@@ -100,11 +111,11 @@ test.describe("회원가입과 로그인", () => {
     });
   });
 
-  test("edge: an empty name sent past the browser check is refused by the backend, next to the field", async ({ page }) => {
-    await step(page, "회원가입: 이름을 비우고 브라우저 검사를 건너뛰어 보내기", async () => {
+  test("edge: a name of only spaces sent past the browser check is refused by the backend, next to the field", async ({ page, request }) => {
+    await step(page, "회원가입: 이름에 공백만 넣고 브라우저 검사를 건너뛰어 보내기", async () => {
       await page.goto("/signup");
       await page.getByLabel("이메일").fill(`edge-blank-${Date.now()}@example.com`);
-      await page.getByLabel("이름").fill("");
+      await page.getByLabel("이름").fill("   ");
       await page.locator("#new-password").fill("edge-password-1");
       await skipBrowserCheck(page);
       await page.getByRole("button", { name: "회원가입", exact: true }).click();
@@ -115,20 +126,27 @@ test.describe("회원가입과 로그인", () => {
       await expect(page).toHaveURL("/signup");
       await expect(page.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
     });
+    // The form trims the name, so the backend's own rule is checked by a request that does not.
+    const xsrf = await xsrfToken(request);
+    const direct = await request.post(`${API_BASE_URL}/api/v1/auth/signup`, {
+      headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
+      data: { email: `edge-blank-api-${Date.now()}@example.com`, password: "edge-password-1", name: " \t\n " },
+    });
+    expect(direct.status()).toBe(400);
+    expect((await direct.json()).errors).toEqual([{ field: "name", message: expect.any(String) }]);
   });
 
   test("edge: signing up with an email already registered says so and keeps what was typed", async ({ page, request }) => {
     const taken = await createUser(request);
-    await step(page, "이미 가입된 이메일로 회원가입", async () => {
+    await step(page, "이미 가입한 이메일로 회원가입", async () => {
       await page.goto("/signup");
       await page.getByLabel("이메일").fill(taken.email);
       await page.getByLabel("이름").fill("중복 사용자");
       await page.locator("#new-password").fill("edge-password-1");
       await page.getByRole("button", { name: "회원가입", exact: true }).click();
     });
-    await step(page, "\"이미 가입된 이메일\" 안내, 입력값은 그대로", async () => {
-      // The backend says 가입한, the mock 가입된.
-      await expect(formAlert(page)).toContainText(/이미 가입[한된] 이메일/);
+    await step(page, "\"이미 가입한 이메일입니다.\" 안내, 입력값은 그대로", async () => {
+      await expect(formAlert(page)).toContainText("이미 가입한 이메일입니다.");
       await expect(page.getByLabel("이메일")).toHaveValue(taken.email);
       await expect(page.getByLabel("이름")).toHaveValue("중복 사용자");
     });
@@ -302,35 +320,36 @@ test.describe("주문", () => {
 });
 
 test.describe("결제와 환불", () => {
-  test.skip(!USES_MOCK, "Only the mock's fake Toss approves made-up payment keys and fails a refund on request.");
-
-  test("edge: a refused card keeps the order payable, and paying again succeeds", async ({ page, request }) => {
+  test("edge: a refused payment keeps the order payable, and paying again succeeds", async ({ page, request }) => {
     const { orderId } = await pendingOrder(page, request);
-    await fakeToss(page, { kind: "approve", paymentKey: `fail_card_${Date.now()}` });
-    await step(page, "한도 초과 카드로 결제", async () => {
+    // The mock's fake Toss refuses a fail_card_ key as over the limit. Toss's test window cannot be told to refuse, so on
+    // a real backend the successUrl comes back with a paymentKey Toss never issued, and Toss's confirm API refuses that.
+    if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `fail_card_${Date.now()}` });
+    else await alterSuccessUrl(page, (query) => query.set("paymentKey", `tviva_unknown_${Date.now()}`));
+    await step(page, USES_MOCK ? "한도 초과 카드로 결제" : "토스 테스트 결제창에서 결제, 돌아올 때 결제 키를 바꿔치기", async () => {
       await page.goto(`/orders/${orderId}/payment`);
       await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
       await payButton(page).click();
+      if (!USES_MOCK) await answerTossTestWindow(page);
     });
     await step(page, "토스의 거절 사유가 보이고 주문은 결제 대기 그대로", async () => {
-      await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?`));
-      await expect(page.getByRole("main")).toContainText("한도초과 혹은 잔액부족");
+      await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/payment/fail\\?`), { timeout: 30_000 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("결제하지 못했습니다");
+      if (USES_MOCK) await expect(page.getByRole("main")).toContainText("한도초과 혹은 잔액부족");
+      await expect(page.getByText(/^오류 코드 [A-Z_]+$/)).toBeVisible();
     });
-    await step(page, "다른 카드로 다시 결제해 성공", async () => {
-      await fakeToss(page, { kind: "approve", paymentKey: `tgen_retry_${Date.now()}` });
-      await page.goto(`/orders/${orderId}/payment`);
-      await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
-      await payButton(page).click();
-      await expect(page).toHaveURL(`/orders/${orderId}?paid=1`);
+    await step(page, "다시 결제해 성공", async () => {
+      await payOnPage(page, orderId);
       await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
     });
   });
 
   test("edge: a paid order's payment page says it cannot be paid again", async ({ page, request }) => {
-    const { user, orderId } = await pendingOrder(page, request);
-    await fakeToss(page);
+    const { orderId } = await pendingOrder(page, request);
     await step(page, "다른 탭에서 결제를 마침", async () => {
-      await payViaApi(request, user, orderId, `tgen_other_tab_${Date.now()}`);
+      const other = await page.context().newPage();
+      await payOnPage(other, orderId);
+      await other.close();
     });
     await step(page, "결제 페이지를 다시 열면 결제할 수 없다는 안내", async () => {
       await page.goto(`/orders/${orderId}/payment`);
@@ -340,6 +359,7 @@ test.describe("결제와 환불", () => {
   });
 
   test("edge: a refund that Toss refuses leaves the order paid and says why", async ({ page, request }) => {
+    test.skip(!USES_MOCK, "Toss's test environment cannot be made to refuse a refund; only the mock's fake Toss fails one on request.");
     const { user, orderId } = await pendingOrder(page, request);
     await step(page, "결제한 주문 (환불이 실패하도록 만든 결제)", async () => {
       await payViaApi(request, user, orderId, `refund_fail_${Date.now()}`);

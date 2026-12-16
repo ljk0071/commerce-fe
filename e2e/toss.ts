@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Frame, type Page } from "@playwright/test";
 
 /** The script URL that @tosspayments/tosspayments-sdk's loadTossPayments adds to the page. */
 export const TOSS_SDK_URL = "https://js.tosspayments.com/v2/standard";
@@ -75,3 +75,73 @@ export async function fakeToss(page: Page, outcome: FakeTossOutcome = { kind: "a
   await page.route(TOSS_SDK_URL, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_SDK }));
 }
 
+
+/**
+ * Toss's own test payment window, as a run against a real backend uses it: the real SDK and widget, loaded with the
+ * backend's test client key, and the 퀵계좌이체 demo that the widget selects by default. The demo fills in a test phone
+ * number and shows its test password, 000000, on screen. Toss approves the payment in its test environment and moves
+ * no money; the backend then confirms it, and refunds it on cancel, through Toss's test API.
+ */
+export const TOSS_DEMO_PASSWORD = "000000";
+const DEMO_STEP_TIMEOUT = 30_000;
+
+function demoFrame(page: Page): Frame | undefined {
+  return page.frames().find((frame) => frame.url().startsWith("https://toss.im/account-pay/demo"));
+}
+
+async function demoAt(page: Page, screen: (path: string) => boolean): Promise<Frame> {
+  let found: Frame | undefined;
+  await expect
+    .poll(
+      () => {
+        const frame = demoFrame(page);
+        found = frame && screen(new URL(frame.url()).pathname) ? frame : undefined;
+        return Boolean(found);
+      },
+      { timeout: DEMO_STEP_TIMEOUT, message: "Toss's test payment window did not reach the next screen" },
+    )
+    .toBe(true);
+  return found!;
+}
+
+/** The demo's keypad shuffles its digits, so each press finds the 0 key again. */
+async function typeDemoPassword(frame: Frame) {
+  for (const digit of TOSS_DEMO_PASSWORD) {
+    await frame.getByText(digit, { exact: true }).last().click();
+  }
+}
+
+/**
+ * Drives Toss's test window after the app's pay button: "approve" pays and lets Toss return to successUrl,
+ * "close" presses 닫기 on the last screen, which the SDK reports to the app as a cancel.
+ */
+export async function answerTossTestWindow(page: Page, outcome: "approve" | "close" = "approve") {
+  const phone = await demoAt(page, (path) => path === "/account-pay/demo");
+  await phone.getByRole("button", { name: "다음" }).click();
+  await typeDemoPassword(await demoAt(page, (path) => path.endsWith("/signin")));
+  const confirm = await demoAt(page, (path) => path.endsWith("/demo/pay"));
+  if (outcome === "close") {
+    await confirm.getByRole("button", { name: "닫기" }).click();
+    return;
+  }
+  await confirm.getByRole("button", { name: "결제하기" }).click();
+  await typeDemoPassword(await demoAt(page, (path) => path.endsWith("/pay/pin")));
+}
+
+/**
+ * Changes the query of the next successUrl the browser loads, as someone editing the address bar would. Toss has
+ * approved the payment by then, so what the backend does with the changed values is what gets tested.
+ */
+export async function alterSuccessUrl(page: Page, change: (query: URLSearchParams) => void) {
+  let altered = false;
+  await page.route(
+    (url) => url.pathname.endsWith("/payment/success"),
+    async (route) => {
+      if (altered || route.request().resourceType() !== "document") return route.fallback();
+      altered = true;
+      const url = new URL(route.request().url());
+      change(url.searchParams);
+      await route.fulfill({ status: 302, headers: { location: url.toString() } });
+    },
+  );
+}
