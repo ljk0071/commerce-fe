@@ -25,7 +25,10 @@ export interface TossGateway {
 export const tossIdempotencyKey = (operation: 'confirm' | 'cancel', paymentKey: string) =>
   createHash('sha256').update(`${operation}:${paymentKey}`).digest('hex');
 
-/** confirm approves any paymentKey as a card payment, except one starting with "fail_", which Toss-style rejects. */
+/**
+ * confirm approves any paymentKey as a card payment, except one starting with "fail_", which Toss-style rejects.
+ * cancel refunds any payment, except one whose paymentKey starts with "refund_fail_", which Toss-style fails.
+ */
 export function createFakeToss(now: () => Date = () => new Date()): TossGateway {
   return {
     clientKey: DOCS_CLIENT_KEY,
@@ -33,7 +36,8 @@ export function createFakeToss(now: () => Date = () => new Date()): TossGateway 
       if (paymentKey.startsWith('fail_')) return { ok: false, error: { code: 'REJECT_CARD_PAYMENT', message: '한도초과 혹은 잔액부족으로 결제에 실패했습니다.' } };
       return { ok: true, value: { status: 'DONE', method: '카드', approvedAt: now(), receiptUrl: `https://example.com/fake-toss/receipts/${encodeURIComponent(paymentKey)}` } };
     },
-    async cancel() {
+    async cancel(paymentKey) {
+      if (paymentKey.startsWith('refund_fail_')) return { ok: false, error: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING', message: '내부 시스템 처리 작업이 실패했습니다.' } };
       return { ok: true, value: null };
     },
   };

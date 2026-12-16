@@ -1,6 +1,6 @@
 // What the sandbox gateway sends to the Toss API and how it reads the answers, with fetch replaced.
 import { describe, expect, it } from 'vitest';
-import { createSandboxToss } from './toss.ts';
+import { createFakeToss, createSandboxToss } from './toss.ts';
 
 type Sent = { url: string; init: RequestInit };
 
@@ -65,5 +65,15 @@ describe('sandbox Toss gateway', () => {
     expect(sent[0]!.url).toBe('https://api.tosspayments.com/v1/payments/tgen_1/cancel');
     expect(JSON.parse(String(sent[0]!.init.body))).toEqual({ cancelReason: '구매자가 주문을 취소했습니다.' });
     expect(header(sent[1]!, 'idempotency-key')).toBe(header(sent[0]!, 'idempotency-key'));
+  });
+});
+
+describe('fake Toss gateway', () => {
+  it('rejects a confirm for a fail_ paymentKey and a refund for a refund_fail_ one, and allows the rest', async () => {
+    const toss = createFakeToss();
+    expect(await toss.confirm({ paymentKey: 'fail_card', orderId: 'o', amount: 1000 })).toMatchObject({ ok: false, error: { code: 'REJECT_CARD_PAYMENT' } });
+    expect(await toss.confirm({ paymentKey: 'refund_fail_x', orderId: 'o', amount: 1000 })).toMatchObject({ ok: true });
+    expect(await toss.cancel('refund_fail_x', '취소')).toMatchObject({ ok: false, error: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING' } });
+    expect(await toss.cancel('tgen_ok', '취소')).toEqual({ ok: true, value: null });
   });
 });

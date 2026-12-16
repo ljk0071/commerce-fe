@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USES_MOCK } from "./env";
+import { CAPTION_KEY, installCaption, resetSteps, step, WATCHED } from "./steps";
 import { DESKTOP, findProduct } from "./support";
 import { fakeToss } from "./toss";
 
@@ -14,68 +15,7 @@ import { fakeToss } from "./toss";
  * then shows that failure and cancels the unpaid order.
  */
 
-const PAUSE_MS = Number(process.env.TOUR_PAUSE_MS ?? 0);
-const WATCHED = PAUSE_MS > 0;
-
 test.use({ ...DESKTOP, launchOptions: { slowMo: WATCHED ? 150 : 0 } });
-
-const CAPTION_KEY = "e2e-tour-caption";
-
-/** Draws the caption that sessionStorage holds on every page the tour opens. It is aria-hidden, so no locator sees it. */
-function installCaption(key: string) {
-  const draw = () => {
-    const text = sessionStorage.getItem(key);
-    if (!text || !document.body) return;
-    let box = document.getElementById(key);
-    if (!box) {
-      box = document.createElement("div");
-      box.id = key;
-      box.setAttribute("aria-hidden", "true");
-      box.style.cssText = [
-        "position:fixed",
-        "inset-inline:16px",
-        "inset-block-end:16px",
-        "z-index:2147483647",
-        "pointer-events:none",
-        "padding:12px 16px",
-        "border-radius:12px",
-        "background:rgb(25 31 40 / 0.88)",
-        "color:#fff",
-        "font:600 18px/1.4 system-ui, sans-serif",
-        "text-align:center",
-      ].join(";");
-      document.body.append(box);
-    }
-    box.textContent = text;
-  };
-  (window as unknown as Record<string, () => void>).__drawTourCaption = draw;
-  document.addEventListener("DOMContentLoaded", draw);
-  new MutationObserver(draw).observe(document, { childList: true });
-}
-
-let stepNumber = 0;
-
-/** Starts a step: shows its caption and, when watched, gives the person time to read it. */
-async function step(page: Page, title: string, body: () => Promise<void>) {
-  stepNumber += 1;
-  const caption = `${stepNumber}. ${title}`;
-  await test.step(caption, async () => {
-    if (WATCHED) {
-      await page
-        .evaluate(
-          ([key, text]) => {
-            sessionStorage.setItem(key!, text!);
-            (window as unknown as Record<string, (() => void) | undefined>).__drawTourCaption?.();
-          },
-          [CAPTION_KEY, caption],
-        )
-        .catch(() => {});
-      await page.waitForTimeout(PAUSE_MS);
-    }
-    await body();
-    if (WATCHED) await page.waitForTimeout(PAUSE_MS);
-  });
-}
 
 const ADDRESS = {
   "받는 분": "김투어",
@@ -97,7 +37,7 @@ async function search(page: Page, text: string) {
 test("tour: every feature from browsing to a refunded order, as one shopper", async ({ page, request, browserName }) => {
   test.skip(browserName !== "chromium", "The tour runs once, in Chromium.");
   test.setTimeout(WATCHED ? 15 * 60_000 : 120_000);
-  stepNumber = 0;
+  resetSteps();
   await page.addInitScript(installCaption, CAPTION_KEY);
   await fakeToss(page, { kind: "approve", paymentKey: `tgen_tour_${Date.now()}` });
 

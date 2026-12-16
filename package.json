@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "tour": "TOUR_PAUSE_MS=1200 playwright test e2e/tour.spec.ts --project=chromium --headed",
+    "tour:edge": "TOUR_PAUSE_MS=1000 playwright test e2e/edge-cases.spec.ts --project=chromium --headed --workers=1",
     "gen:api": "openapi-typescript contract/openapi.yaml -o src/lib/api/schema.ts",
     "lint:api": "npx @redocly/cli lint contract/openapi.yaml",
     "doctor": "npx -y react-doctor@latest . -y --no-score --verbose",
