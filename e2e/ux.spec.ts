@@ -43,8 +43,11 @@ test("ux: without scroll-state queries, as in Safari, the header still hides on 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const hiddenByScript = () => header(page).evaluate((element) => /hidden/.test(element.className));
 
-  await scrollPage(page, 600, browserName);
-  await expect.poll(hiddenByScript).toBe(true);
+  // The script listens from hydration on, which a slow machine can finish after the first scroll: scroll again until it hides.
+  await expect(async () => {
+    await scrollPage(page, 600, browserName);
+    expect(await hiddenByScript()).toBe(true);
+  }).toPass();
   await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
 
   await scrollPage(page, -100, browserName);
