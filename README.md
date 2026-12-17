@@ -17,14 +17,20 @@ AI 에이전트와 주고받은 프롬프트와 작업 기록은 [prompts.html](
 Node 26 이상과 npm이 필요하다. 목 서버는 Node가 TypeScript를 직접 실행하는 기능을 쓴다.
 
 ```bash
-git clone --recurse-submodules <commerce-fe 저장소 URL>
+git clone --recurse-submodules https://github.com/ljk0071/commerce-fe.git
 npm install
 ```
 
-이미 받은 저장소에서 `contract/`가 비어 있으면 `git submodule update --init`을 실행한다. 계약 저장소가 아직 로컬 경로(`../commerce-contract.git`)에 있으면 git이 file 프로토콜을 막으므로 `git -c protocol.file.allow=always submodule update --init`으로 받는다.
+이미 받은 저장소에서 `contract/`가 비어 있으면 `git submodule update --init`을 실행한다.
 
+
+## 배포
+
+`main`에 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 타입, lint, 단위, E2E 테스트를 돌리고, 모두 통과하면 Cloudflare Workers의 <https://commerce.cheotmadi.app>에 배포한다. 저장소 secret `CLOUDFLARE_API_TOKEN`과 variable `CLOUDFLARE_ACCOUNT_ID`를 쓴다. 손으로 배포하려면 `npm run deploy:workers`를 실행한다.
 
 ## Cloudflare 터널로 띄우기 (commerce.cheotmadi.app)
+
+> 지금은 배포한 Worker가 이 주소를 쓰므로 아래 터널은 이 주소에서 보이지 않는다. 터널을 쓰려면 다른 호스트 이름을 준다.
 
 처음 한 번은 터널을 만든다. 브라우저가 열리면 `cheotmadi.app` 존을 고른다.
 
