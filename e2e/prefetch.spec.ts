@@ -27,7 +27,6 @@ test("prefetch: resting the pointer on a category fetches that whole list before
 });
 
 test("prefetch: a pointer passing over a category fetches nothing", async ({ page }) => {
-  // A paused clock: under load the hovers themselves can take longer than the dwell, so real time would decide.
   await page.clock.install();
   const asked = watchOuter(page);
   await page.goto("/");
@@ -35,6 +34,9 @@ test("prefetch: a pointer passing over a category fetches nothing", async ({ pag
   await expect(menu).toBeVisible();
   await page.waitForLoadState("networkidle");
   const before = asked.length;
+  // The page's timers stop while the pointer passes: on a slow runner the two hovers alone took longer than the
+  // dwell, so real time decided the result. Moving away must clear the timer, so running it afterwards fetches nothing.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 
   await menu.getByRole("link", { name: "아우터" }).hover();
   await menu.getByRole("link", { name: "상의" }).hover();
