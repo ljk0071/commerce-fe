@@ -34,18 +34,17 @@ async function search(page: Page, text: string) {
   await expect(page).toHaveURL(/[?&]q=/);
 }
 
-test("tour: every feature from browsing to a refunded order, as one shopper", async ({ page, request, browserName }) => {
-  test.skip(browserName !== "chromium", "The tour runs once, in Chromium.");
+test("tour: every feature from browsing to a refunded order, as one shopper", async ({ page, request }) => {
   test.setTimeout(WATCHED ? 15 * 60_000 : 120_000);
   resetSteps();
   await page.addInitScript(installCaption, CAPTION_KEY);
   // The mock runs offline with a stand-in for the Toss SDK; a real backend gets Toss's own test window.
-  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_tour_${Date.now()}` });
+  if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_tour_${crypto.randomUUID()}` });
 
   // Two products that can take 2 of each, picked through the API so the tour never meets a sold-out one.
   const first = await findProduct(request, (p) => p.stockQuantity >= 20 && p.maxPerOrder >= 2);
   const second = await findProduct(request, (p) => p.id !== first.id && p.category.id !== first.category.id && p.stockQuantity >= 20 && p.maxPerOrder >= 2);
-  const email = `tour-${Date.now()}@example.com`;
+  const email = `tour-${crypto.randomUUID()}@example.com`;
   const password = "tour-password-1";
 
   await step(page, "홈에서 상품 목록 보기", async () => {

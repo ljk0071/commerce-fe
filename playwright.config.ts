@@ -20,15 +20,12 @@ export default defineConfig({
     timezoneId: "Asia/Seoul",
     trace: "retain-on-failure",
   },
+  // Chrome, Firefox and Safari's engine each run every spec. WebKit runs as an iPhone: Safari's users here are mostly
+  // on one. Specs that need a size set DESKTOP or MOBILE themselves.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    // Safari's engine, for what differs there: the swipe-back gesture, the header that hides on the way down
-    // without scroll-state queries, and the login dialog. E2E_WEBKIT_ALL=1 runs every spec in it.
-    {
-      name: "webkit",
-      use: { ...devices["iPhone 13"] },
-      testMatch: process.env.E2E_WEBKIT_ALL ? undefined : ["swipe-back.spec.ts", "ux.spec.ts", "auth.spec.ts", "navigation-feedback.spec.ts"],
-    },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["iPhone 13"] } },
   ],
   webServer: [
     ...(USES_MOCK

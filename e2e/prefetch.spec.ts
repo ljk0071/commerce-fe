@@ -27,6 +27,8 @@ test("prefetch: resting the pointer on a category fetches that whole list before
 });
 
 test("prefetch: a pointer passing over a category fetches nothing", async ({ page }) => {
+  // A paused clock: under load the hovers themselves can take longer than the dwell, so real time would decide.
+  await page.clock.install();
   const asked = watchOuter(page);
   await page.goto("/");
   const menu = page.getByRole("navigation", { name: "카테고리" });
@@ -37,7 +39,8 @@ test("prefetch: a pointer passing over a category fetches nothing", async ({ pag
   await menu.getByRole("link", { name: "아우터" }).hover();
   await menu.getByRole("link", { name: "상의" }).hover();
   await page.mouse.move(0, 400);
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
+  await page.waitForTimeout(300);
 
   expect(asked.length).toBe(before);
 });

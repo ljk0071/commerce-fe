@@ -9,6 +9,7 @@ import {
   orderCount,
   putInCart,
   signIn,
+  tabKey,
 } from "./support";
 
 test.use(DESKTOP);
@@ -74,35 +75,35 @@ test("checkout: double submit creates exactly one order", async ({ page, context
   expect(await orderCount(request, user)).toBe(1);
 });
 
-async function tabTo(page: Page, target: Locator) {
+async function tabTo(page: Page, target: Locator, browserName: string) {
   for (let presses = 0; presses < 80; presses++) {
     if (await target.evaluate((element) => element === document.activeElement)) return;
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
   }
   throw new Error("Tab never reached the element");
 }
 
-test("checkout: keyboard-only path from cart to a placed order", async ({ page, context, request }) => {
+test("checkout: keyboard-only path from cart to a placed order", async ({ page, context, request, browserName }) => {
   const user = await createUser(request);
   await signIn(context, user);
   const product = await findProduct(request, (item) => item.stockQuantity >= 20);
   await putInCart(request, user, product.id, 1);
 
   await page.goto("/cart");
-  await tabTo(page, page.getByRole("link", { name: /주문하기/ }));
+  await tabTo(page, page.getByRole("link", { name: /주문하기/ }), browserName);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/checkout");
 
   for (const [label, value] of Object.entries(ADDRESS)) {
-    await tabTo(page, field(page, label));
+    await tabTo(page, field(page, label), browserName);
     await page.keyboard.type(value);
   }
-  await tabTo(page, page.getByRole("button", { name: "주문하고 결제 단계로" }));
+  await tabTo(page, page.getByRole("button", { name: "주문하고 결제 단계로" }), browserName);
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
   await expect(orderStatus(page)).toHaveAttribute("data-status", "PENDING_PAYMENT");
-  await tabTo(page, page.getByRole("link", { name: "결제하기" }));
+  await tabTo(page, page.getByRole("link", { name: "결제하기" }), browserName);
 });
 
 const won = (amount: number) => `${new Intl.NumberFormat("ko-KR").format(amount)}원`;

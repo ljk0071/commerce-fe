@@ -20,9 +20,13 @@ concurrency:
 jobs:
   check:
     strategy:
+      # One browser failing does not stop the others, so a run shows every browser's result.
+      fail-fast: false
       matrix:
         include:
           - browser: chromium
+            os: ubuntu-latest
+          - browser: firefox
             os: ubuntu-latest
           # WebKit runs on macOS, Safari's own platform. On Linux three of its tests failed.
           - browser: webkit

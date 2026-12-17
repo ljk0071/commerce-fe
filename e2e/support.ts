@@ -4,6 +4,9 @@ import { API_BASE_URL, APP_URL } from "./env";
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
 export const DESKTOP = { viewport: { width: 1280, height: 800 } } as const;
 
+/** Safari's Tab skips links and buttons unless the reader turns that on; Option+Tab reaches them, as its users do. */
+export const tabKey = (browserName: string) => (browserName === "webkit" ? "Alt+Tab" : "Tab");
+
 const api = (path: string) => `${API_BASE_URL}/api/v1${path}`;
 
 /** A user and the backend session their signup started: the SESSION and XSRF-TOKEN cookies. */
@@ -34,7 +37,7 @@ export async function xsrfToken(request: APIRequestContext): Promise<string> {
  * the CSRF cookie: a SESSION left in the context by an earlier signup would be taken over by this login.
  */
 export async function createUser(request: APIRequestContext): Promise<TestUser> {
-  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
   const password = "e2e-password-1";
   const xsrf = await xsrfToken(request);
   const response = await request.post(api("/auth/signup"), {

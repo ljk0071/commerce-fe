@@ -114,7 +114,7 @@ test.describe("회원가입과 로그인", () => {
   test("edge: a name of only spaces sent past the browser check is refused by the backend, next to the field", async ({ page, request }) => {
     await step(page, "회원가입: 이름에 공백만 넣고 브라우저 검사를 건너뛰어 보내기", async () => {
       await page.goto("/signup");
-      await page.getByLabel("이메일").fill(`edge-blank-${Date.now()}@example.com`);
+      await page.getByLabel("이메일").fill(`edge-blank-${crypto.randomUUID()}@example.com`);
       await page.getByLabel("이름").fill("   ");
       await page.locator("#new-password").fill("edge-password-1");
       await skipBrowserCheck(page);
@@ -130,7 +130,7 @@ test.describe("회원가입과 로그인", () => {
     const xsrf = await xsrfToken(request);
     const direct = await request.post(`${API_BASE_URL}/api/v1/auth/signup`, {
       headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
-      data: { email: `edge-blank-api-${Date.now()}@example.com`, password: "edge-password-1", name: " \t\n " },
+      data: { email: `edge-blank-api-${crypto.randomUUID()}@example.com`, password: "edge-password-1", name: " \t\n " },
     });
     expect(direct.status()).toBe(400);
     expect((await direct.json()).errors).toEqual([{ field: "name", message: expect.any(String) }]);

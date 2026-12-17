@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 298개다(chromium과 webkit 프로젝트 합계). 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 나머지 228개가 기본 실행이다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 843개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 281개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 209개다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -138,6 +138,13 @@
 `e2e/tour.spec.ts`. `npm run tour`는 실제 백엔드(기본 `http://localhost:8080`)와 토스 테스트 결제창으로 자막을 띄우며 천천히 돈다. 백엔드가 응답하지 않으면 `scripts/need-backend.mjs`가 띄우는 방법을 알려 주고 멈춘다. `npm run tour:mock`은 목 서버로 돈다.
 
 - `tour: every feature from browsing to a refunded order, as one shopper`
+
+## 변경 직후의 화면 갱신
+
+`e2e/refresh-after-action.spec.ts`. 목록이나 헤더에서 페이지를 열자마자(프리페치가 끝나기 전) 주문을 취소하거나 수량을 바꾸면, Next.js 16.5가 액션이 돌려준 새 화면을 버려 옛 상태가 남았다. 백엔드는 바뀌었다. `useRefreshingActionState`가 액션 뒤에 `router.refresh()`로 화면을 다시 받는다. 고치기 전에는 네 번에 한 번꼴로 실패했다.
+
+- `refresh: an order opened from the list at once shows it cancelled after the cancel`
+- `refresh: a cart opened from the header at once shows the new quantity`
 
 ## 실패와 예외 흐름
 

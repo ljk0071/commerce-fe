@@ -82,7 +82,9 @@ test.describe("desktop pause", () => {
   test("toast: keyboard focus in the toast keeps it open, and closing returns focus to the button", async ({ page }) => {
     await openProduct(page);
     const add = page.getByRole("button", { name: "장바구니 담기" });
-    await add.click();
+    // From the keyboard: Safari does not focus a clicked button, so a click leaves no focus to return to.
+    await add.focus();
+    await page.keyboard.press("Enter");
     await toast(page).getByRole("button", { name: "닫기" }).focus();
 
     await page.clock.fastForward(WELL_PAST_ANY_TOAST);

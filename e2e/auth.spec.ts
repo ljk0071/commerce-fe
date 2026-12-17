@@ -104,7 +104,7 @@ test("auth: signup from a protected page signs in and returns there", async ({ p
   await page.getByRole("main").getByRole("link", { name: "회원가입" }).click();
   await expect(page).toHaveURL("/signup?next=%2Fcart");
 
-  await page.getByLabel("이메일").fill(`e2e-signup-${Date.now()}@example.com`);
+  await page.getByLabel("이메일").fill(`e2e-signup-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("이름").fill("새 사용자");
   await page.locator("#new-password").fill("new-password-1");
   await page.getByRole("button", { name: "회원가입", exact: true }).click();

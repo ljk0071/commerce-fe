@@ -10,6 +10,7 @@ import {
   putInCart,
   signIn,
   type TestUser,
+  tabKey,
 } from "./support";
 import { USES_MOCK } from "./env";
 import { fakeToss, TOSS_SDK_URL } from "./toss";
@@ -180,7 +181,7 @@ test.describe("320 CSS px reflow", () => {
 });
 
 test.describe("keyboard", () => {
-  test("a11y: the cancel confirm opened by a click focuses 돌아가기 without a ring, and the first key brings the ring", async ({ page, context }) => {
+  test("a11y: the cancel confirm opened by a click focuses 돌아가기 without a ring, and the first key brings the ring", async ({ page, context, browserName }) => {
     await signIn(context, fixture.user);
     await page.goto(`/orders/${fixture.orderId}`);
     await page.getByRole("button", { name: "주문 취소", exact: true }).click();
@@ -190,15 +191,15 @@ test.describe("keyboard", () => {
     await expect(back).toBeFocused();
     expect(await ring()).toBe("none");
 
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(tabKey(browserName));
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
     await expect(back).toBeFocused();
     expect(await ring()).toBe("solid");
   });
 
-  test("a11y: skip link moves focus to the main heading", async ({ page }) => {
+  test("a11y: skip link moves focus to the main heading", async ({ page, browserName }) => {
     await page.goto("/");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     const skip = page.getByRole("link", { name: "본문 바로가기" });
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
@@ -208,14 +209,14 @@ test.describe("keyboard", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 
-  test("a11y: tabbing from the top reaches the wordmark and then the search field", async ({ page }) => {
+  test("a11y: tabbing from the top reaches the wordmark and then the search field", async ({ page, browserName }) => {
     await page.goto("/");
 
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     await expect(page.getByRole("link", { name: "본문 바로가기" })).toBeFocused();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     await expect(page.getByRole("banner").getByRole("link", { name: "첫마디 홈" })).toBeFocused();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     await expect(page.getByRole("searchbox", { name: "상품 검색" })).toBeFocused();
   });
 
