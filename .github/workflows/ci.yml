@@ -24,7 +24,7 @@ jobs:
         include:
           - browser: chromium
             os: ubuntu-latest
-          # On Linux, Playwright's WebKit drops Secure cookies on http://localhost, so the login tests fail there. Safari's engine on macOS keeps them.
+          # WebKit runs on macOS, Safari's own platform. On Linux three of its tests failed.
           - browser: webkit
             os: macos-latest
     name: check (${{ matrix.browser }})

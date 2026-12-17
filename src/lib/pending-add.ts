@@ -1,9 +1,10 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { setCartItem } from "@/lib/api/cart";
 import type { Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { parseId } from "@/lib/ids";
+import { secureCookie } from "@/lib/secure-cookie";
 
 /**
  * A cart add that waits for login. A logged-out shopper who presses 장바구니 담기 is asked to log in first; the
@@ -30,7 +31,7 @@ export async function rememberPendingAdd(productId: string, quantity: number): P
   (await cookies()).set(COOKIE, JSON.stringify({ productId, quantity, from } satisfies PendingAdd), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookie((await headers()).get("host")),
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });
