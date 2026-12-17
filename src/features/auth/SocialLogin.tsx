@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { oauthLabel, OAUTH_PROVIDERS, type OAuthProvider } from "./oauth";
 import styles from "./SocialLogin.module.css";
 
-/** A divider after the email form, then links that start Google, Apple or Naver login. Plain links: each one leaves the app. */
+/** A divider after the email form, then links that start social login, one per OAUTH_PROVIDERS. Plain links: each one leaves the app. */
 export function SocialLogin({ intent, next }: { intent: "login" | "signup"; next: string }) {
   const query = new URLSearchParams({ next });
   return (

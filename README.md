@@ -104,6 +104,7 @@ API_BASE_URL=http://localhost:8080 npm run test:e2e
 
 - 목 서버는 가짜 동의 화면(허용, 취소, 이미 가입된 이메일로)을 보여 준다. 제공자 계정 없이 전체 흐름을 볼 수 있다.
 - 프록시 주소는 빌드할 때의 `API_BASE_URL`로 정해진다. 주소를 바꾸면 다시 빌드한다.
+- Apple 버튼은 숨겨 두었다. Apple 개발자 계정으로 등록한 뒤 `src/features/auth/oauth.ts`의 `OAUTH_PROVIDERS`에 `apple`을 넣으면 보인다.
 - Apple은 `localhost`와 `http`를 받지 않는다. 실제 Apple 로그인은 `npm run dev:all`로 띄운 `https://commerce.cheotmadi.app`에서 시험한다.
 
 ## 토스페이먼츠 결제 (테스트 모드)

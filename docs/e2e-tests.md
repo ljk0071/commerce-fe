@@ -72,7 +72,6 @@
 목 서버의 가짜 동의 화면을 쓰는 테스트다. `API_BASE_URL`을 주면 건너뛴다.
 
 - `oauth: google signs in through the consent page and returns to next`
-- `oauth: apple signs in through the consent page and returns to next`
 - `oauth: naver signs in through the consent page and returns to next`
 - `oauth: apple returns with a form POST that the proxy passes to the backend`
 - `oauth: the signup page starts the same flow and returns to next`

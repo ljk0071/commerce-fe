@@ -21,7 +21,8 @@ const LABELS = {
   naver: { login: "네이버 로그인", signup: "네이버로 시작하기" },
 } satisfies Record<OAuthProvider, Record<"login" | "signup", string>>;
 
-export const OAUTH_PROVIDERS = Object.keys(LABELS) as OAuthProvider[];
+/** The providers whose buttons show. Apple is hidden until it is registered (needs a paid developer account); its flow still works. */
+export const OAUTH_PROVIDERS: OAuthProvider[] = ["google", "naver"];
 
 export function oauthLabel(provider: OAuthProvider, intent: "login" | "signup"): string {
   return LABELS[provider][intent];

@@ -3,9 +3,8 @@ import { API_BASE_URL, APP_URL, USES_MOCK } from "./env";
 import { xsrfToken } from "./support";
 
 const PROVIDERS = [
-  { id: "google", link: "Google로 로그인", formPost: false },
-  { id: "apple", link: "Apple로 로그인", formPost: true },
-  { id: "naver", link: "네이버 로그인", formPost: false },
+  { id: "google", link: "Google로 로그인" },
+  { id: "naver", link: "네이버 로그인" },
 ] as const;
 
 const signedIn = (page: Page) => expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
@@ -31,8 +30,8 @@ test.describe("through the mock consent page", () => {
   }
 
   test("oauth: apple returns with a form POST that the proxy passes to the backend", async ({ page }) => {
-    await page.goto("/login?next=%2Fcart");
-    await page.getByRole("link", { name: "Apple로 로그인" }).click();
+    // The Apple button is hidden (OAUTH_PROVIDERS), so this starts where it would link to.
+    await page.goto("/auth/oauth/apple?next=%2Fcart");
     const formPost = page.waitForRequest((request) => request.url() === `${APP_URL}/login/oauth2/code/apple`);
 
     await page.getByRole("button", { name: "허용" }).click();

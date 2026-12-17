@@ -96,8 +96,8 @@ properties: []
 
 - Given 로그인이나 회원가입 화면이다
 - When 사용자가 이메일 폼 위를 본다
-- Then Google, Apple, 네이버 링크 세 개가 있고 "또는" 구분선 아래에 이메일 폼이 있다. 링크는 `/auth/oauth/{provider}?next=<next>`다
-- Then 링크 글자는 로그인에서 "Google로 로그인", "Apple로 로그인", "네이버 로그인", 회원가입에서 "Google로 가입하기", "Apple로 등록", "네이버로 시작하기"다. 로고는 인라인 SVG이고 `aria-hidden`이다
+- Then Google, 네이버 링크 두 개가 있고 "또는" 구분선 아래에 이메일 폼이 있다. 링크는 `/auth/oauth/{provider}?next=<next>`다
+- Then 링크 글자는 로그인에서 "Google로 로그인", "네이버 로그인", 회원가입에서 "Google로 가입하기", "네이버로 시작하기"다. Apple 버튼은 Apple 개발자 계정으로 등록하기 전까지 숨긴다(`OAUTH_PROVIDERS`). 로고는 인라인 SVG이고 `aria-hidden`이다
 - Then 버튼은 각 제공자 가이드의 색을 따른다. Google은 라이트와 다크 테마, Apple은 라이트에서 검정과 다크에서 흰색, 네이버는 두 테마 모두 녹색 `#03A94D`다
 - Then 두 화면 모두 390x844와 1280x800, 라이트와 다크에서 axe 위반이 없다
 - 검증: e2e: AU-11 a11y: 로그인 has no axe violations at 390x844 in dark
