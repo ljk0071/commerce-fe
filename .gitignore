@@ -10,3 +10,5 @@ test-results/
 playwright-report/
 spec/tla/**/states/
 spec/tla/**/*_TTrace_*
+.open-next/
+.wrangler/

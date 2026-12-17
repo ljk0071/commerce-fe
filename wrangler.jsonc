@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "commerce-fe",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "commerce-fe" }],
+  // A route, not a custom domain: the dev tunnel (npm run tunnel:setup) already owns this name's DNS record.
+  "routes": [{ "pattern": "commerce.cheotmadi.app/*", "zone_name": "cheotmadi.app" }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // next.config.ts also reads this at build time for the /oauth2 rewrites: npm run build:workers sets the same value.
+  "vars": { "API_BASE_URL": "https://commerce-api.cheotmadi.app" }
+}
