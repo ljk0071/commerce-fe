@@ -1,10 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Requests for the 아우터 list's page data, as the router makes them for a prefetch or a navigation. */
+/**
+ * Requests for the 아우터 list's page data: the full fetch that the dwell starts, or a navigation. The shell prefetch
+ * of a link in view carries Next-Router-Prefetch and is left out; it can land after networkidle.
+ */
 function watchOuter(page: Page) {
   const asked: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("category=outer") && request.headers()["rsc"] === "1") asked.push(request.url());
+    const headers = request.headers();
+    if (request.url().includes("category=outer") && headers["rsc"] === "1" && !headers["next-router-prefetch"]) asked.push(request.url());
   });
   return asked;
 }
