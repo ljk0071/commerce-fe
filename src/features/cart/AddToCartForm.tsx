@@ -1,7 +1,8 @@
 "use client";
 
+import { useRefreshingActionState } from "@/components/form/useRefreshingActionState";
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
@@ -25,7 +26,7 @@ export function AddToCartForm({ productId, maxQuantity, inCart, signedIn }: AddT
   // comes back to this same page, and the same toast as a logged-in add confirms it (CartFlash).
   const [loginOpen, setLoginOpen] = useState(false);
   if (signedIn && loginOpen) setLoginOpen(false);
-  const [state, formAction, pending] = useActionState(async (previous: AddToCartState, formData: FormData) => {
+  const [state, formAction, pending] = useRefreshingActionState(async (previous: AddToCartState, formData: FormData) => {
     const result = await addToCart(previous, formData);
     if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
     if (result.status === "login") setLoginOpen(true);

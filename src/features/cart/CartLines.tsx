@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useId, useOptimistic, useState } from "react";
+import { useRefreshingActionState } from "@/components/form/useRefreshingActionState";
+import { useId, useOptimistic, useState } from "react";
 import { announce } from "@/components/announce";
 import { BusyLabel } from "@/components/BusyLabel";
 import buttonStyles from "@/components/button.module.css";
@@ -27,7 +28,7 @@ export function CartLines({ items, listClassName }: { items: CartItem[]; listCla
   const none = selected.length === 0;
 
   const [leaving, markLeaving] = useOptimistic<ReadonlySet<string>>(new Set());
-  const [state, removeAction, pending] = useActionState(async (previous: FormState, formData: FormData) => {
+  const [state, removeAction, pending] = useRefreshingActionState(async (previous: FormState, formData: FormData) => {
     markLeaving(new Set(formData.getAll("productId").map(String)));
     const result = await whileFading(removeSelectedFromCart(previous, formData));
     if (result.status === "success") {

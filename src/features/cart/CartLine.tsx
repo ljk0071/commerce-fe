@@ -1,7 +1,8 @@
 "use client";
 
+import { useRefreshingActionState } from "@/components/form/useRefreshingActionState";
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useActionState, useId, useOptimistic } from "react";
+import { useId, useOptimistic } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon, MinusIcon, PlusIcon } from "@/components/icons";
@@ -49,9 +50,9 @@ type Selection = {
 };
 
 export function CartLine({ item, selectFormId, selected, onSelect, leaving = false }: { item: CartItem } & Selection) {
-  const [quantityState, quantityAction, quantityPending] = useActionState(changeQuantity, IDLE);
+  const [quantityState, quantityAction, quantityPending] = useRefreshingActionState(changeQuantity, IDLE);
   const [removing, markRemoving] = useOptimistic(false);
-  const [removeState, removeAction, removePending] = useActionState(async (previous: FormState, formData: FormData) => {
+  const [removeState, removeAction, removePending] = useRefreshingActionState(async (previous: FormState, formData: FormData) => {
     markRemoving(true);
     return whileFading(removeAndRefocus(previous, formData));
   }, IDLE);

@@ -1,7 +1,8 @@
 "use client";
 
+import { useRefreshingActionState } from "@/components/form/useRefreshingActionState";
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useActionState, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
 import { AlertIcon } from "@/components/icons";
@@ -28,7 +29,7 @@ interface OrderActionsProps {
 
 /** Renders exactly the actions the backend allows. It never derives buttons from the order status. */
 export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
-  const [cancelState, cancelFormAction, cancelling] = useActionState(cancel, IDLE);
+  const [cancelState, cancelFormAction, cancelling] = useRefreshingActionState(cancel, IDLE);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogTitleId = useId();
   const error = cancelState.status === "error" ? cancelState : undefined;
