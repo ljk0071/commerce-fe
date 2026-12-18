@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 858개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 286개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 214개다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 897개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 299개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 227개다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -74,6 +74,8 @@
 - `oauth: google signs in through the consent page and returns to next`
 - `oauth: naver signs in through the consent page and returns to next`
 - `oauth: apple returns with a form POST that the proxy passes to the backend`
+- `oauth: logged out, a social login pressed the moment the dialog opens leaves for the provider`
+- `oauth: with a session the backend ended, a social login pressed the moment the dialog opens leaves for the provider`
 - `oauth: the signup page starts the same flow and returns to next`
 - `oauth: cancelling on the consent page says the login was cancelled`
 - `oauth: an email registered with a password shows EMAIL_TAKEN`
