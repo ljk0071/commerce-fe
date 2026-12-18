@@ -106,6 +106,54 @@ test("checkout: keyboard-only path from cart to a placed order", async ({ page, 
   await tabTo(page, page.getByRole("link", { name: "결제하기" }), browserName);
 });
 
+/** A stand-in for Kakao's postcode script: its embed shows one result that sends the data Kakao sends. */
+const FAKE_POSTCODE = `window.kakao = window.kakao || {};
+window.kakao.Postcode = function (options) {
+  this.embed = function (element) {
+    const pick = document.createElement("button");
+    pick.textContent = "테헤란로 152 선택";
+    pick.onclick = () => options.oncomplete({ zonecode: "06236", roadAddress: "서울 강남구 테헤란로 152", jibunAddress: "서울 강남구 역삼동 737", userSelectedType: "R", buildingName: "강남파이낸스센터" });
+    element.append(pick);
+  };
+};`;
+
+test("checkout: 주소 검색 fills the postal code and address from Kakao's result", async ({ page, context, request }) => {
+  const user = await createUser(request);
+  await signIn(context, user);
+  await putInCart(request, user, (await findProduct(request, (item) => item.stockQuantity >= 20)).id, 1);
+  await page.route("https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: FAKE_POSTCODE }),
+  );
+
+  await page.goto("/checkout");
+  // The buyer's name and email show, and 받는 분 starts as the name: Naver's review asks where each one is used.
+  await expect(page.getByRole("region", { name: "주문자" })).toContainText(`테스트 사용자 · ${user.email}`);
+  await expect(field(page, "받는 분")).toHaveValue("테스트 사용자");
+  await page.getByRole("button", { name: "주소 검색" }).click();
+  const dialog = page.getByRole("dialog", { name: "주소 검색" });
+  await dialog.getByRole("button", { name: "테헤란로 152 선택" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(field(page, "우편번호")).toHaveValue("06236");
+  await expect(field(page, "주소")).toHaveValue("서울 강남구 테헤란로 152 (강남파이낸스센터)");
+  await expect(field(page, "상세 주소")).toBeFocused();
+});
+
+test("checkout: a blocked 주소 검색 says so and leaves the fields to type in", async ({ page, context, request }) => {
+  const user = await createUser(request);
+  await signIn(context, user);
+  await putInCart(request, user, (await findProduct(request, (item) => item.stockQuantity >= 20)).id, 1);
+  await page.route("https://t1.kakaocdn.net/**", (route) => route.abort());
+
+  await page.goto("/checkout");
+  await page.getByRole("button", { name: "주소 검색" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "주소 검색을 열지 못했습니다." })).toContainText("직접 입력해 주세요.");
+  await expect(page.getByRole("dialog", { name: "주소 검색" })).toBeHidden();
+  await field(page, "우편번호").fill("06236");
+  await expect(field(page, "우편번호")).toHaveValue("06236");
+});
+
 const won = (amount: number) => `${new Intl.NumberFormat("ko-KR").format(amount)}원`;
 
 test("cart: the free-shipping hint uses Cart.freeShippingThreshold", async ({ page, context, request }) => {

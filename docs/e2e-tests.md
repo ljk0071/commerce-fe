@@ -5,7 +5,7 @@
 - 실행: `npm run test:e2e`. `API_BASE_URL`이 없으면 목 서버(포트 8090)를 띄우고, 있으면 그 백엔드를 쓴다.
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 843개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 281개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 209개다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 849개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 283개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 211개다. 접근성 테스트는 화면 20개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -106,6 +106,8 @@
 - `checkout: add to cart, place order, cancel shows CANCELLED`
 - `checkout: double submit creates exactly one order`
 - `checkout: keyboard-only path from cart to a placed order`
+- `checkout: 주소 검색 fills the postal code and address from Kakao's result` (카카오 스크립트는 가짜로 바꿔 끼운다)
+- `checkout: a blocked 주소 검색 says so and leaves the fields to type in`
 - `cart: the free-shipping hint uses Cart.freeShippingThreshold`
 - `cart: the + button stops at maxQuantity when stock is below maxPerOrder`
 - `cart: stock taken after the cart loaded shows OUT_OF_STOCK and the new limit`

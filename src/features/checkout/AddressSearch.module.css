@@ -1,0 +1,43 @@
+.search {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.failed {
+  color: var(--danger-text);
+  font-size: var(--text-xs);
+}
+
+.dialog {
+  inline-size: min(500px, calc(100% - 32px));
+  max-inline-size: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-lift);
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 20px;
+  border-block-end: 1px solid var(--line);
+}
+
+.head h3 {
+  font-size: var(--text-lg);
+}
+
+/* Kakao's frame fills this box; it needs a height of its own. */
+.frame {
+  block-size: min(480px, 70dvh);
+}

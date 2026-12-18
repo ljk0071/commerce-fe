@@ -7,19 +7,23 @@ import { FormAlert } from "@/components/form/FormAlert";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { TextField } from "@/components/form/TextField";
 import { useServerForm } from "@/components/form/useServerForm";
+import type { User } from "@/lib/api/types";
 import type { FormState } from "@/lib/form-state";
 import { uuidV4 } from "@/lib/uuid";
 import { placeOrder } from "./actions";
+import { AddressSearch } from "./AddressSearch";
 import styles from "./CheckoutForm.module.css";
 
 interface CheckoutFormProps {
+  /** Who is ordering. 받는 분 starts as this name; most people send to themselves. */
+  buyer: User;
   /** What is being bought, read first. */
   items: ReactNode;
   /** The totals. The submit button sits right under them, so the amount is the last thing read before ordering. */
   summary: ReactNode;
 }
 
-export function CheckoutForm({ items, summary }: CheckoutFormProps) {
+export function CheckoutForm({ buyer, items, summary }: CheckoutFormProps) {
   const idempotencyKey = useRef<string | null>(null);
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(async (previous: FormState, formData: FormData) => {
     idempotencyKey.current ??= uuidV4();
@@ -41,6 +45,12 @@ export function CheckoutForm({ items, summary }: CheckoutFormProps) {
       ) : null}
       <div className={styles.items}>{items}</div>
       <div className={`${formStyles.sheet} ${styles.address}`}>
+        <section aria-labelledby="checkout-buyer-heading" className={styles.buyer}>
+          <h2 id="checkout-buyer-heading">주문자</h2>
+          <p>
+            {buyer.name} · {buyer.email}
+          </p>
+        </section>
         <fieldset className={formStyles.fieldset}>
           <legend className={formStyles.legend}>배송지</legend>
           <p className={formStyles.requiredNote}>* 표시는 필수 항목입니다.</p>
@@ -51,7 +61,7 @@ export function CheckoutForm({ items, summary }: CheckoutFormProps) {
             required
             maxLength={30}
             enterKeyHint="next"
-            defaultValue={values.recipient}
+            defaultValue={values.recipient ?? buyer.name}
             errorText="받는 분 이름을 입력해 주세요."
             serverError={fieldErrors.recipient}
           />
@@ -68,6 +78,15 @@ export function CheckoutForm({ items, summary }: CheckoutFormProps) {
             defaultValue={values.phone}
             errorText="010-1234-5678 형식으로 입력해 주세요."
             serverError={fieldErrors.phone}
+          />
+          <AddressSearch
+            onSelect={(postalCode, address) => {
+              const fields = formRef.current?.elements;
+              if (!fields) return;
+              (fields.namedItem("postalCode") as HTMLInputElement).value = postalCode;
+              (fields.namedItem("address1") as HTMLInputElement).value = address;
+              (fields.namedItem("address2") as HTMLInputElement).focus();
+            }}
           />
           <TextField
             name="postalCode"

@@ -38,3 +38,23 @@
     inset-block-start: calc(var(--header-size) + 24px);
   }
 }
+
+/* Who is ordering, read before where it goes. */
+.buyer {
+  display: grid;
+  gap: 4px;
+  padding-block-end: 16px;
+  margin-block-end: 16px;
+  border-block-end: 1px solid var(--line);
+}
+
+.buyer h2 {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.buyer p {
+  color: var(--fg-muted);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
