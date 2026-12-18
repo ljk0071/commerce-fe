@@ -17,7 +17,7 @@ interface AddToCartFormProps {
   productId: string;
   maxQuantity: number;
   inCart: number;
-  /** Whether a session cookie came with the page. A login finishing on this page flips it, and the dialog closes. */
+  /** Whether a session cookie came with the page. A login finishing on this page turns it on, and the dialog closes. */
   signedIn: boolean;
 }
 
@@ -25,7 +25,13 @@ export function AddToCartForm({ productId, maxQuantity, inCart, signedIn }: AddT
   // Logged out, the add waits on the server and the login dialog opens over this page. The login makes the add,
   // comes back to this same page, and the same toast as a logged-in add confirms it (CartFlash).
   const [loginOpen, setLoginOpen] = useState(false);
-  if (signedIn && loginOpen) setLoginOpen(false);
+  // Close on the login turning signedIn on, not on signedIn itself: an add with a session the backend ended opens
+  // the dialog while the page may still show the old signedIn until the logged-out page arrives.
+  const [wasSignedIn, setWasSignedIn] = useState(signedIn);
+  if (signedIn !== wasSignedIn) {
+    setWasSignedIn(signedIn);
+    if (signedIn) setLoginOpen(false);
+  }
   const [state, formAction, pending] = useRefreshingActionState(async (previous: AddToCartState, formData: FormData) => {
     const result = await addToCart(previous, formData);
     if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });

@@ -86,8 +86,13 @@ const SHIPPING_ADDRESS: Shape<Schemas['ShippingAddress']> = {
   address2: { type: 'string', label: '상세 주소', optional: true, maxLength: 100 },
   memo: { type: 'string', label: '배송 메모', optional: true, maxLength: 100 },
 };
+const EXPECTED_CART_ITEM: Shape<Schemas['ExpectedCartItem']> = {
+  productId: { type: 'string', label: '상품 id', pattern: { regex: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, message: '상품 id 형식이 올바르지 않습니다.' } },
+  quantity: { type: 'integer', label: '수량', minimum: 1 },
+};
 const CREATE_ORDER: Shape<Schemas['CreateOrderRequest']> = {
   shippingAddress: { type: 'object', label: '배송지', fields: SHIPPING_ADDRESS },
+  expectedItems: { type: 'array', label: '확인한 장바구니', optional: true, maxItems: 100, items: { type: 'object', label: '장바구니 항목', fields: EXPECTED_CART_ITEM } },
 };
 const CONFIRM_PAYMENT: Shape<Schemas['ConfirmPaymentRequest']> = {
   paymentKey: { type: 'string', label: '결제 키', minLength: 1, maxLength: 200 },
@@ -451,6 +456,12 @@ export function createApp(options: AppOptions = {}) {
       const wanted = [...cart].map(([productId, quantity]) => ({ product: products.get(productId)!, quantity }));
       const [first, ...rest] = wanted;
       if (!first) throw new ApiError(409, 'CART_EMPTY', '장바구니가 비어 있습니다.');
+      // Like the backend: the cart the shopper reviewed must be the cart now, line order aside.
+      const expected = body.expectedItems;
+      const reviewed = new Map(expected?.map(({ productId, quantity }) => [productId, quantity]));
+      if (expected && (reviewed.size !== expected.length || reviewed.size !== cart.size || [...cart].some(([id, quantity]) => reviewed.get(id) !== quantity))) {
+        throw new ApiError(409, 'CART_CHANGED', '주문서를 연 뒤 장바구니가 바뀌었습니다. 바뀐 내용을 확인하고 다시 주문해 주세요.');
+      }
       const short = wanted.find((w) => w.quantity > w.product.stockQuantity);
       if (short) throw outOfStock(short.product);
 
@@ -491,6 +502,7 @@ export function createApp(options: AppOptions = {}) {
         amount: orderTotal(order),
         customerName: me.name,
         customerEmail: me.email,
+        paymentDueAt: iso(order.paymentDueAt),
       };
       return ok(checkout);
     },

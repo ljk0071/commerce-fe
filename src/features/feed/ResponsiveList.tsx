@@ -7,6 +7,7 @@ import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
 import { BusyLabel } from "@/components/BusyLabel";
 import { formatCount } from "@/lib/format";
+import { sessionEndedHref } from "@/lib/safe-next";
 import { feedReducer, startFeed, type FeedPage, type FeedStatus } from "./feedReducer";
 import { forgetTraversal, readSnapshot, saveSnapshot } from "./feedSnapshot";
 import styles from "./ResponsiveList.module.css";
@@ -34,6 +35,11 @@ async function fetchPage<T>(endpoint: string, page: number, signal: AbortSignal)
   const url = new URL(endpoint, location.href);
   url.searchParams.set("page", String(page));
   const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  // The session ended while the list was open (the order list): retrying cannot help, logging in can.
+  if (response.status === 401) {
+    location.assign(sessionEndedHref(`${location.pathname}${location.search}`));
+    return new Promise<never>(() => {});
+  }
   if (!response.ok) throw new Error(`GET ${url.pathname} answered ${response.status}`);
   return (await response.json()) as FeedPage<T>;
 }

@@ -3,6 +3,7 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { notFound, redirect } from "next/navigation";
 import buttonStyles from "@/components/button.module.css";
 import { PageHeading } from "@/components/PageHeading";
+import { restoreToCart } from "@/features/orders/actions";
 import { OrderStatusBadge } from "@/features/orders/OrderStatusBadge";
 import { parseFailQuery, parseRetry } from "@/features/payment/toss-return";
 import { getOrder } from "@/lib/api/orders";
@@ -52,6 +53,13 @@ export default async function PaymentFailPage({ params, searchParams }: PageProp
           <Link href={`/orders/${orderId}/payment`} className={`${buttonStyles.button} ${buttonStyles.primary}`}>
             다시 결제하기
           </Link>
+        ) : order.status === "CANCELLED" ? (
+          <form action={restoreToCart}>
+            <input type="hidden" name="orderId" value={orderId} />
+            <button type="submit" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
+              주문 상품 다시 담기
+            </button>
+          </form>
         ) : null}
         <Link href={`/orders/${orderId}`} className={buttonStyles.button}>
           주문 상세로

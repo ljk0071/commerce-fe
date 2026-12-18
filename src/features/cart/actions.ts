@@ -8,7 +8,7 @@ import { failure, invalid, type FormState } from "@/lib/form-state";
 import { parseCount, parseId } from "@/lib/ids";
 import { rememberPendingAdd } from "@/lib/pending-add";
 import { safeLoginHref } from "@/lib/safe-next";
-import { getSession, withSession } from "@/lib/session";
+import { forgetSession, getSession, withSession } from "@/lib/session";
 
 function readLine(formData: FormData) {
   const productId = parseId(formData.get("productId"));
@@ -50,7 +50,11 @@ export async function addToCart(_previous: AddToCartState, formData: FormData): 
     await setCartItem(session, productId, quantity);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code === "UNAUTHORIZED") return askToLogin(productId, quantity);
+    if (error.code === "UNAUTHORIZED") {
+      // The page re-renders logged out, so the header offers 로그인 and the form keeps the dialog open.
+      await forgetSession();
+      return askToLogin(productId, quantity);
+    }
     refresh();
     return failure(error);
   }

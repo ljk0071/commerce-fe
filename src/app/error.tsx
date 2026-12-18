@@ -1,12 +1,26 @@
 "use client";
 
+import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { useEffect } from "react";
 import { IntentLink as Link } from "@/components/IntentLink";
 import buttonStyles from "@/components/button.module.css";
 import { useInModalSlot } from "@/components/ModalSlot";
 import { PageHeading } from "@/components/PageHeading";
 import styles from "./status-page.module.css";
 
-export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
+const RELOADED_KEY = "reloaded-for-new-deployment";
+
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  const newDeployment = unstable_isUnrecognizedActionError(error);
+  useEffect(() => {
+    // A form sent from a page loaded before a deploy names a Server Action the new server does not have. Loading
+    // the page again gets the new one. Once a minute at most, so a server that keeps refusing shows this page.
+    if (!newDeployment) return;
+    const last = Number(sessionStorage.getItem(RELOADED_KEY));
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+    location.reload();
+  }, [newDeployment]);
   // The page column already shows this; the copy Next also gives the @modal slot stays empty.
   if (useInModalSlot()) return null;
   return (

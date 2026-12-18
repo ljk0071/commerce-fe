@@ -112,6 +112,20 @@ test.describe("through the mock consent page", () => {
     await other.close();
   });
 
+  test("oauth: back onto the spent callback after a social login stays logged in instead of failing", async ({ page }) => {
+    await page.goto("/login?next=%2Fcart");
+    await page.getByRole("link", { name: "Google로 로그인" }).click();
+    const callback = page.waitForRequest((request) => request.url().startsWith(`${APP_URL}/auth/oauth/callback?code=`));
+    await page.getByRole("button", { name: "허용" }).click();
+    const usedUrl = (await callback).url();
+    await expect(page).toHaveURL("/cart");
+
+    await page.goto(usedUrl);
+
+    await expect(page).toHaveURL("/");
+    await signedIn(page);
+  });
+
   test("oauth: a code started in another browser is rejected (login CSRF)", async ({ browser }) => {
     const attacker = await browser.newContext();
     const attackerPage = await attacker.newPage();

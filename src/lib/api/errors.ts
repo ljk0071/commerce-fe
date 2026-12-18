@@ -14,6 +14,7 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   EMAIL_TAKEN: "이미 가입한 이메일입니다.",
   OUT_OF_STOCK: "재고가 부족합니다.",
   CART_EMPTY: "장바구니가 비어 있습니다.",
+  CART_CHANGED: "주문서를 연 뒤 장바구니가 바뀌었습니다. 바뀐 내용을 확인하고 다시 주문해 주세요.",
   ORDER_NOT_PAYABLE: "결제할 수 없는 주문입니다.",
   PAYMENT_AMOUNT_MISMATCH: "결제 금액이 주문 금액과 다릅니다. 결제를 다시 시작해 주세요.",
   PAYMENT_REJECTED: "결제가 승인되지 않았습니다.",
