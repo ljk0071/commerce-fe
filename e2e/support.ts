@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type APIResponse, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type APIResponse, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { API_BASE_URL, APP_URL } from "./env";
 
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
@@ -160,4 +160,13 @@ export async function listedProductIds(page: Page): Promise<string[]> {
   return page
     .locator('#all-products ul[role="list"] article h2 a')
     .evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname.split("/").pop()!));
+}
+
+/**
+ * Waits until React has hydrated the element, so a click reaches its client handler. Before that a link click is a
+ * full page load, and a test about what the client does in between (a dimmed list, a chosen category) sees nothing;
+ * the macOS runner's WebKit is slow enough to click first. React marks each hydrated element with __reactProps$.
+ */
+export async function hydrated(locator: Locator) {
+  await expect.poll(() => locator.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$")))).toBe(true);
 }

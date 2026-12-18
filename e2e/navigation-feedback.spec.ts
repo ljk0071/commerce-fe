@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DESKTOP, MOBILE } from "./support";
+import { DESKTOP, hydrated, MOBILE } from "./support";
 
 /**
  * Holds every request for page data (the RSC payloads, prefetches included) for a while, so the moment between
@@ -30,6 +30,7 @@ test.describe("desktop", () => {
     const before = await boxes(page, 'nav[aria-label="카테고리"] a');
     const brand = await all.evaluate((element) => getComputedStyle(element).color);
     await slowPages(page);
+    await hydrated(outer);
 
     await outer.click();
 

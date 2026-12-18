@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DESKTOP, MOBILE, listedProductIds } from "./support";
+import { DESKTOP, hydrated, MOBILE, listedProductIds } from "./support";
 
 /** The cards of the full product list. The home's curated rows hold cards of their own. */
 const cards = (page: Page) => page.locator('#all-products ul[role="list"] article');
@@ -97,6 +97,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
           break;
         }
       }
+      await hydrated(target);
       await target.click();
       // The list stays, dimmed, while the product page is on its way.
       await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
@@ -188,6 +189,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       await page.goto("/");
       // A first visit decodes off the main thread, so scrolling never waits on a photo.
       expect(await decodings()).toEqual(["async"]);
+      await hydrated(page.locator('#all-products a[href^="/products/"]').first());
       await page.locator('#all-products a[href^="/products/"]').first().click();
       await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

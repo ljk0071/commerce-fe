@@ -30,7 +30,9 @@ test("ux: the site header hides while scrolling down and returns on scrolling up
   // It slides away rather than jumping, unless the reader has asked for less motion. The slide's length is
   // read the moment it starts.
   await header(page).evaluate((element) => {
-    element.addEventListener("transitionrun", () => {
+    element.addEventListener("transitionrun", (event) => {
+      // The event bubbles: a link or button inside starting its own transition must not overwrite the slide with 0.
+      if (event.target !== element || (event as TransitionEvent).propertyName !== "translate") return;
       const durations = element.getAnimations().map((animation) => Number(animation.effect?.getTiming().duration));
       element.dataset.slide = String(Math.max(0, ...durations));
     });
