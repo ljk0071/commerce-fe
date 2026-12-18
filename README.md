@@ -58,6 +58,7 @@ npm run dev:all
 
 - 앱: http://localhost:3000, https://commerce.cheotmadi.app
 - 목 서버: http://localhost:8080 (`/api/v1/...`)
+- 목 서버의 데모 계정: `demo@example.com` / `demo1234!` (목 서버 시드에만 있다. 운영에는 없어서 화면에는 적지 않는다)
 - 데모 계정: `demo@example.com` / `demo1234!`
 
 터널 없이 로컬에서만 띄우려면 터미널 두 개에서 `npm run mock`과 `npm run dev`를 실행한다.

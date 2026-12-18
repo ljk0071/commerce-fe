@@ -36,11 +36,6 @@
   margin-block-start: -8px;
 }
 
-.demo {
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-}
-
 /* Last in the tab order, first to the eye: the X sits in the corner across from the title. */
 .close {
   position: absolute;
