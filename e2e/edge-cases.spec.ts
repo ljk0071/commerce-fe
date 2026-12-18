@@ -177,6 +177,27 @@ test.describe("회원가입과 로그인", () => {
     });
   });
 
+  test("edge: logging out a session the backend already ended still logs this browser out", async ({ page, request }) => {
+    const user = await createUser(request);
+    await signIn(page.context(), user);
+    await step(page, "로그인한 상태로 홈 열기", async () => {
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+    });
+    await step(page, "세션이 백엔드에서 끝남 (만료나 다른 곳의 로그아웃), 브라우저에는 SESSION이 남음", async () => {
+      const out = await request.post(`${API_BASE_URL}/api/v1/auth/logout`, {
+        headers: { Cookie: `SESSION=${user.session}; XSRF-TOKEN=${user.xsrf}`, "X-XSRF-TOKEN": user.xsrf },
+      });
+      expect(out.status()).toBe(204);
+    });
+    await step(page, "헤더의 로그아웃을 누르면 로그아웃됨", async () => {
+      await page.reload();
+      await page.getByRole("button", { name: "로그아웃" }).click();
+      await expect(page.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+      expect((await page.context().cookies()).map((c) => c.name)).not.toContain("SESSION");
+    });
+  });
+
   test("edge: a login whose next points off the site lands on the front page", async ({ page, request }) => {
     const user = await createUser(request);
     await step(page, "next가 외부 사이트인 로그인 주소 열기", async () => {
