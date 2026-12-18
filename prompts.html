@@ -692,6 +692,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>로그인 창을 새로 고친 화면과 함께 열어, 소셜 로그인을 누를 때 취소될 요청이 남지 않게 했습니다. 처음에는 새로고침을 건너뛰었는데, 세션이 끝난 경우 헤더가 로그인 상태로 남아 기존 e2e가 실패했고 방법을 바꿨습니다.</li><li>이동 중 화면을 보는 테스트는 정해진 시간 대신 확인이 끝날 때까지 응답을 붙잡습니다.</li><li>CI 멈춤은 서버의 이벤트 루프, 페이지 폴트, 스왑을 재는 진단용 브랜치로 조사했습니다. webkit 작업은 Linux에서 Secure 쿠키가 localhost에 저장되지 않아 macOS로 옮겼는데, 그 러너는 3코어에 RAM 7GB입니다. 동시 실행 수 4는 그대로여서 RAM이 1~2분 만에 바닥났고, macOS가 Next 서버의 메모리를 스왑으로 밀어냈습니다. 서버는 CPU를 거의 쓰지 않은 채 최대 4.1초씩 멈췄습니다.</li><li>동시 실행 수만 바꿔 다시 쟀습니다. 멈춤의 합은 4개일 때 35~72초, 3개일 때 27초, 2개일 때 5초, 1개일 때 8초였습니다. 이번에는 경위만 밝히고 CI 설정은 바꾸지 않았습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>새 e2e 2개: 수정 전 webkit·firefox 12회 모두 실패, 수정 후 통과</li><li>E2E 227 × 세 브라우저 CI 통과</li><li>단위 테스트 201 통과</li><li>typecheck·lint 통과</li></ul>
     </article>
+    <article class="entry" id="p103">
+      <header><span class="no">#103</span><h3>webkit CI 동시 실행 2개로</h3><time datetime="2026-12-19">2026-12-19</time></header>
+      <blockquote class="prompt"><p>ㅇㅇ</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>앞에서 제안한 대로 macOS에서 도는 webkit만 동시 실행을 4개에서 2개로 줄였습니다. RAM이 모자라 Next 서버가 스왑으로 밀려나던 것을 막기 위해서입니다. Linux에서 도는 chromium과 firefox는 4개 그대로입니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>같은 러너에서 잰 서버 멈춤의 합: 4개 35~72초, 2개 5초</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
