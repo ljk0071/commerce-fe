@@ -12,6 +12,17 @@ async function scrollPage(page: Page, by: number, browserName: string) {
   else await page.mouse.wheel(0, by);
 }
 
+/**
+ * Scrolls down until the header is out of view. Without scroll-state queries (WebKit) the script hides it, and
+ * it listens from hydration on, which a slow machine can finish after the first scroll.
+ */
+async function scrollUntilHeaderHides(page: Page, browserName: string) {
+  await expect(async () => {
+    await scrollPage(page, 600, browserName);
+    expect(await headerBottom(page)).toBeLessThanOrEqual(0);
+  }).toPass();
+}
+
 test("ux: the site header hides while scrolling down and returns on scrolling up", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -24,9 +35,8 @@ test("ux: the site header hides while scrolling down and returns on scrolling up
       element.dataset.slide = String(Math.max(0, ...durations));
     });
   });
-  await scrollPage(page, 600, browserName);
-  await expect.poll(() => header(page).evaluate((element) => Number(element.dataset.slide ?? 0))).toBeGreaterThanOrEqual(300);
-  await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
+  await scrollUntilHeaderHides(page, browserName);
+  expect(await header(page).evaluate((element) => Number(element.dataset.slide ?? 0))).toBeGreaterThanOrEqual(300);
 
   await scrollPage(page, -100, browserName);
   await expect.poll(() => headerBottom(page)).toBeGreaterThan(0);
@@ -65,8 +75,7 @@ test("ux: phones do not turn emails, numbers or addresses into links, which woul
 test("ux: the site header stays in view while it holds keyboard focus", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await scrollPage(page, 600, browserName);
-  await expect.poll(() => headerBottom(page)).toBeLessThanOrEqual(0);
+  await scrollUntilHeaderHides(page, browserName);
 
   await header(page).getByRole("link", { name: "장바구니" }).focus();
 
