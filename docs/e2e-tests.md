@@ -137,7 +137,7 @@
 
 ## 투어 (사람이 보는 전체 흐름)
 
-`e2e/tour.spec.ts`. `npm run tour`는 실제 백엔드(기본 `http://localhost:8080`)와 토스 테스트 결제창으로 자막을 띄우며 천천히 돈다. 백엔드가 응답하지 않으면 `scripts/need-backend.mjs`가 띄우는 방법을 알려 주고 멈춘다. `npm run tour:mock`은 목 서버로 돈다.
+`e2e/tour.spec.ts`. `npm run tour`는 실제 백엔드(기본 `http://localhost:8080`)와 토스 테스트 결제창으로 자막을 띄우며 천천히 돈다. 백엔드가 응답하지 않으면 `scripts/need-backend.mjs`가 띄우는 방법을 알려 주고 멈춘다. `npm run tour:mock`은 목 서버로 돈다. `npm run tour:all`은 투어, 실패와 예외 흐름, 결제를 한 번에 하나씩 이어서 돌고, `npm run tour:all:mock`은 같은 것을 목 서버로 돈다.
 
 - `tour: every feature from browsing to a refunded order, as one shopper`
 

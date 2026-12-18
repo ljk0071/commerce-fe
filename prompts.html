@@ -650,6 +650,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>데모 계정은 목 서버 시드에만 있어 운영 백엔드에서는 로그인되지 않습니다. 로그인 페이지와 로그인 대화상자의 안내 문구를 지우고, 목 서버에서 쓰는 계정은 README의 실행 절에 옮겨 적었습니다. 이 문구를 확인하던 테스트는 없었습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>로그인·접근성·OAuth E2E 389 통과 · Firefox 1건은 외부 사진 지연으로 page.goto 시간 초과, 다시 10번 통과</li></ul>
     </article>
+    <article class="entry" id="p96">
+      <header><span class="no">#96</span><h3>투어와 예외 흐름을 한 번에 보기</h3><time datetime="2026-12-18">2026-12-18</time></header>
+      <blockquote class="prompt"><p>npm run tour와 edge를 합친것도 보면 좋겠는데</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li><code>npm run tour:all</code>은 투어, 실패와 예외 흐름, 결제 e2e를 실제 백엔드와 토스 테스트 결제창으로 자막과 함께 하나씩 이어서 돕니다. <code>npm run tour:all:mock</code>은 같은 것을 목 서버로 돕니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>목 서버로 24개 연속 실행 통과</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>
