@@ -106,6 +106,7 @@
 }
 
 .quantity {
+  position: relative;
   min-inline-size: 40px;
   align-self: stretch;
   display: inline-grid;

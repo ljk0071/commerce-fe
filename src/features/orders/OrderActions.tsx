@@ -61,16 +61,20 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
           <button
             type="button"
             className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.block}`}
+            aria-disabled={cancelling || undefined}
             onClick={(event) => {
               const dialog = dialogRef.current;
-              if (!dialog) return;
+              if (!dialog || cancelling) return;
               // Opened by a pointer, the ring on 돌아가기 stays hidden until a key is pressed in the dialog.
               // Opened from the keyboard (no clicks counted), it shows as usual.
               dialog.toggleAttribute("data-quiet-focus", event.detail > 0);
               dialog.showModal();
             }}
           >
-            주문 취소
+            {/* The dialog closes as soon as 주문 취소하기 is pressed, so the wait for the refund shows here. */}
+            <BusyLabel busy={cancelling} busyLabel="주문을 취소하는 중">
+              주문 취소
+            </BusyLabel>
           </button>
           <dialog
             ref={dialogRef}
@@ -92,9 +96,7 @@ export function OrderActions({ orderId, allowedActions }: OrderActionsProps) {
                   돌아가기
                 </button>
                 <button type="submit" className={`${buttonStyles.button} ${buttonStyles.danger}`}>
-                  <BusyLabel busy={cancelling} busyLabel="취소하는 중">
-                    주문 취소하기
-                  </BusyLabel>
+                  주문 취소하기
                 </button>
               </div>
             </form>

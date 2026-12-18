@@ -5,6 +5,7 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { useId, useOptimistic } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { announce } from "@/components/announce";
+import { BusyLabel } from "@/components/BusyLabel";
 import { AlertIcon, MinusIcon, PlusIcon } from "@/components/icons";
 import { ProductImage } from "@/components/ProductImage";
 import notice from "@/components/notice.module.css";
@@ -102,9 +103,11 @@ export function CartLine({ item, selectFormId, selected, onSelect, leaving = fal
               <MinusIcon />
             </button>
             <span className={styles.quantity}>
-              <span className="visually-hidden">수량 </span>
-              {item.quantity}
-              <span className="visually-hidden">개</span>
+              <BusyLabel busy={quantityPending} busyLabel="수량을 바꾸는 중">
+                <span className="visually-hidden">수량 </span>
+                {item.quantity}
+                <span className="visually-hidden">개</span>
+              </BusyLabel>
             </span>
             <button
               type="submit"

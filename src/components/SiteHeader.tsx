@@ -1,5 +1,6 @@
 import { IntentLink as Link } from "@/components/IntentLink";
 import { logout } from "@/features/auth/actions";
+import { LogoutButton } from "@/features/auth/LogoutButton";
 import { listCategories } from "@/lib/api/catalog";
 import { safeLoginHref } from "@/lib/safe-next";
 import { MOTTO } from "@/lib/brand";
@@ -42,9 +43,7 @@ export async function SiteHeader() {
             <li>
               {session ? (
                 <form action={logout}>
-                  <button type="submit" className={styles.navButton}>
-                    로그아웃
-                  </button>
+                  <LogoutButton className={styles.navButton} />
                 </form>
               ) : (
                 <NavLink href="/login">로그인</NavLink>

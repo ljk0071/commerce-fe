@@ -159,6 +159,7 @@
 
 .navLink,
 .navButton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);

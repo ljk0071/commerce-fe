@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>21</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>173</b><span>단위 테스트</span></li>
-    <li><b>209</b><span>E2E 테스트 (Playwright · Chromium + WebKit)</span></li>
+    <li><b>200</b><span>단위 테스트</span></li>
+    <li><b>214</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -661,6 +661,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>주문할 때 휴대폰 번호 예시 부분에 -가 들어간 형태로 보여지는데, 실제로는 없어도 되잖아. 그리고 실제로도 없이 쓰는게 편하고. 그거에 맞게 안내문구를 수정해.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>주문서 휴대폰 번호의 안내를 "숫자만 입력하세요. 예: 01012345678"로, 오류 문구도 숫자만 넣으라는 말로 바꿨습니다. 계약의 패턴은 원래 하이픈을 선택으로 받으므로 검증 규칙은 그대로입니다.</li><li>주문서를 채우는 e2e도 하이픈 없는 번호로 바꿔, 안내대로 입력한 경우가 테스트됩니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>결제·예외·투어 e2e 28개 통과(Chromium)</li><li>타입 검사 통과</li></ul>
+    </article>
+    <article class="entry" id="p98">
+      <header><span class="no">#98</span><h3>기다리는 동안 스피너</h3><time datetime="2026-12-18">2026-12-18</time></header>
+      <blockquote class="prompt"><p>그리고 주문취소할 때 시간이 좀 걸리는데, 로딩이 없어서 순간 당황스러워져. 이런 인터랙션 부분도 전체적으로 점검해서, 적절히 로딩을 넣어줘.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>주문 취소의 스피너는 확인 창 안 버튼에 있었는데, 창이 누르는 즉시 닫혀 보이지 않았습니다. 환불이 끝날 때까지 바깥의 주문 취소 버튼에 스피너를 띄우고, 그동안 다시 누를 수 없게 했습니다.</li><li>Server Action을 쓰는 곳을 모두 점검했습니다. 로그인, 회원가입, 주문서, 장바구니 담기, 선택 삭제, 결제, 주소 검색은 이미 스피너가 있었습니다. 장바구니 수량 변경은 줄이 조금 흐려지기만 해서 수량 숫자 자리에 스피너를 넣었고, 헤더의 로그아웃에도 넣었습니다.</li><li>소셜 로그인은 페이지를 떠나는 일반 링크라 브라우저의 로딩 표시에 맡겼습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>새 e2e 3개 × 세 브라우저 통과</li><li>전체 E2E 640 통과, 기존 플레이키 2</li><li>단위 200</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
