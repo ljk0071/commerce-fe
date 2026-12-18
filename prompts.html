@@ -695,8 +695,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
     <article class="entry" id="p103">
       <header><span class="no">#103</span><h3>webkit CI 동시 실행 2개로</h3><time datetime="2026-12-19">2026-12-19</time></header>
       <blockquote class="prompt"><p>ㅇㅇ</p></blockquote>
-      <div class="did"><h4>Claude가 한 일</h4><ul><li>앞에서 제안한 대로 macOS에서 도는 webkit만 동시 실행을 4개에서 2개로 줄였습니다. RAM이 모자라 Next 서버가 스왑으로 밀려나던 것을 막기 위해서입니다. Linux에서 도는 chromium과 firefox는 4개 그대로입니다.</li></ul></div>
-      <ul class="chips" aria-label="검증"><li>같은 러너에서 잰 서버 멈춤의 합: 4개 35~72초, 2개 5초</li></ul>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>앞에서 제안한 대로 macOS에서 도는 webkit만 동시 실행을 4개에서 2개로 줄였습니다. RAM이 모자라 Next 서버가 스왑으로 밀려나던 것을 막기 위해서입니다. Linux에서 도는 chromium과 firefox는 4개 그대로입니다.</li><li>그래도 CI에서 장바구니 삭제 테스트 2개가 실패했습니다. 서버는 0.3초 만에 답했고, 줄이 흐려지는 짧은 순간을 테스트가 놓친 것이었습니다. 이 2개와, 같은 방식으로 정해진 시간만 기다리던 상품 목록 테스트를 확인이 끝날 때까지 요청을 붙잡도록 바꿨습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>같은 러너에서 잰 서버 멈춤의 합: 4개 35~72초, 2개 5초</li><li>삭제 테스트: 일부러 1.5초 늦게 보면 수정 전 18회 모두 실패, 수정 후 모두 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

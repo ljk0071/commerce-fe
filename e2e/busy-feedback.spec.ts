@@ -1,24 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { createOrderViaApi, createUser, DESKTOP, findProduct, putInCart, signIn } from "./support";
+import { expect, test } from "@playwright/test";
+import { createOrderViaApi, createUser, DESKTOP, findProduct, holdNextAction, putInCart, signIn } from "./support";
 
 /**
  * A change the server takes a moment to finish shows a spinner where it was asked for. Each test holds the page's
  * Server Action request until the spinner has been seen, then lets it through.
  */
 test.use(DESKTOP);
-
-/** Holds the next Server Action POST; the returned function lets it go on. */
-async function holdNextAction(page: Page) {
-  let release!: () => void;
-  const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/*", async (route) => {
-    const request = route.request();
-    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
-    await released;
-    await route.fallback();
-  });
-  return release;
-}
 
 test("busy: 주문 취소 shows a spinner until the refund is done", async ({ page, request }) => {
   const user = await createUser(request);

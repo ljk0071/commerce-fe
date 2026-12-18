@@ -79,9 +79,10 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
     test(`${name}: back after a slow move to a detail returns to the spot left`, async ({ page }) => {
       // As on next dev or a slow connection: no product page waits in the prefetch cache, and the move itself
       // takes long enough that the list is left dimmed for a while.
+      const { promise: released, resolve: release } = Promise.withResolvers<void>();
       await page.route(/\/products\/[0-9a-f-]{36}/, async (route) => {
         if (route.request().headers()["next-router-prefetch"]) return route.abort();
-        await new Promise((resolve) => setTimeout(resolve, 800));
+        await released;
         return route.continue();
       });
       await page.goto("/");
@@ -101,6 +102,7 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       await target.click();
       // The list stays, dimmed, while the product page is on its way.
       await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
+      release();
       await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.unroute(/\/products\/[0-9a-f-]{36}/);
