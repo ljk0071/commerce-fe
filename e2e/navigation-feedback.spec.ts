@@ -2,14 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { DESKTOP, hydrated, MOBILE } from "./support";
 
 /**
- * Holds every request for page data (the RSC payloads, prefetches included) for a while, so the moment between
- * a click and the next page can be looked at. The pages themselves are unchanged.
+ * Holds every request for page data (the RSC payloads, prefetches included) until the returned function is called,
+ * so the moment between a click and the next page can be looked at however slow the machine is.
  */
-async function slowPages(page: Page, ms = 1500) {
+async function holdPages(page: Page): Promise<() => void> {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
   await page.route("**/*", async (route) => {
-    if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, ms));
+    if (route.request().headers()["rsc"] === "1") await released;
     await route.continue();
   });
+  return release;
 }
 
 const boxes = (page: Page, selector: string) =>
@@ -29,7 +31,7 @@ test.describe("desktop", () => {
     await expect(all).toHaveAttribute("aria-current", "page");
     const before = await boxes(page, 'nav[aria-label="카테고리"] a');
     const brand = await all.evaluate((element) => getComputedStyle(element).color);
-    await slowPages(page);
+    const release = await holdPages(page);
     await hydrated(outer);
 
     await outer.click();
@@ -39,6 +41,7 @@ test.describe("desktop", () => {
     expect(await boxes(page, 'nav[aria-label="카테고리"] a')).toEqual(before);
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(1);
 
+    release();
     await expect(page).toHaveURL(/category=outer/);
     await expect(outer).toHaveAttribute("aria-current", "page");
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBe(1);
@@ -50,12 +53,13 @@ test.describe("desktop", () => {
     const low = sorts.getByRole("link", { name: "낮은 가격순" });
     const before = await boxes(page, 'nav[aria-label="정렬"] a');
     const brand = await sorts.locator('[aria-current="page"]').evaluate((element) => getComputedStyle(element).color);
-    await slowPages(page);
+    const release = await holdPages(page);
 
     await low.click();
 
     await expect.poll(() => low.evaluate((element) => getComputedStyle(element).color)).toBe(brand);
     expect(await boxes(page, 'nav[aria-label="정렬"] a')).toEqual(before);
+    release();
     await expect(page).toHaveURL(/sort=PRICE_ASC/);
   });
 
@@ -63,7 +67,7 @@ test.describe("desktop", () => {
     await page.goto("/");
     await page.locator('#all-products ul[role="list"] article h2 a').first().click();
     await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
-    await slowPages(page);
+    const release = await holdPages(page);
 
     await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();
 
@@ -71,6 +75,7 @@ test.describe("desktop", () => {
     await expect(page.locator("html")).toHaveAttribute("data-navigating", "");
     await expect(page.locator("main").getByRole("status")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    release();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("#all-products")).toBeVisible();
   });
@@ -82,11 +87,12 @@ test.describe("mobile", () => {
   test("nav: the category row does not move when a category is pressed", async ({ page }) => {
     await page.goto("/");
     const before = await boxes(page, 'nav[aria-label="카테고리"] a');
-    await slowPages(page);
+    const release = await holdPages(page);
 
     await page.getByRole("navigation", { name: "카테고리" }).getByRole("link", { name: "상의" }).click();
 
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(1);
     expect(await boxes(page, 'nav[aria-label="카테고리"] a')).toEqual(before);
+    release();
   });
 });
