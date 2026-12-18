@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API_BASE_URL, APP_URL, USES_MOCK } from "./env";
-import { hydrated, xsrfToken } from "./support";
+import { findProduct, hydrated, xsrfToken } from "./support";
 
 const PROVIDERS = [
   { id: "google", link: "Google로 로그인" },
@@ -57,22 +57,27 @@ test.describe("through the mock consent page", () => {
     await signedIn(page);
   });
 
-  test("oauth: a social login pressed the moment the dialog opens leaves for the provider, however slow the page data is", async ({ page, request }) => {
-    const product = await (await request.get(`${API_BASE_URL}/api/v1/products?size=1`)).json();
-    const path = `/products/${product.content[0].id}`;
-    await page.goto(path);
-    const add = page.getByRole("button", { name: "장바구니 담기" });
-    await hydrated(add);
-    await page.route(`**${path}?*`, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      await route.continue();
+  for (const session of ["logged out", "with a session the backend ended"]) {
+    test(`oauth: ${session}, a social login pressed the moment the dialog opens leaves for the provider`, async ({ page, request }) => {
+      const path = `/products/${(await findProduct(request, (item) => item.stockQuantity >= 20)).id}`;
+      if (session !== "logged out") {
+        await page.context().addCookies([{ name: "SESSION", value: "ended", url: APP_URL, httpOnly: true, sameSite: "Lax" }]);
+      }
+      await page.goto(path);
+      const add = page.getByRole("button", { name: "장바구니 담기" });
+      await hydrated(add);
+      // Slow page data, so a refresh still under way when the dialog opens is cancelled by the click.
+      await page.route(`**${path}?*`, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await route.continue();
+      });
+
+      await add.click();
+      await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "Google로 로그인" }).click();
+
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("목 서버");
     });
-
-    await add.click();
-    await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "Google로 로그인" }).click();
-
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("목 서버");
-  });
+  }
 
   test("oauth: the signup page starts the same flow and returns to next", async ({ page }) => {
     await page.goto("/signup?next=%2Fcart");

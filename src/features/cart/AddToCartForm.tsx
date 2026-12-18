@@ -2,7 +2,7 @@
 
 import { useRefreshingActionState } from "@/components/form/useRefreshingActionState";
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useId, useState } from "react";
+import { startTransition, useId, useState } from "react";
 import buttonStyles from "@/components/button.module.css";
 import { AlertIcon } from "@/components/icons";
 import notice from "@/components/notice.module.css";
@@ -35,7 +35,10 @@ export function AddToCartForm({ productId, maxQuantity, inCart, signedIn }: AddT
   const [state, formAction, pending] = useRefreshingActionState(async (previous: AddToCartState, formData: FormData) => {
     const result = await addToCart(previous, formData);
     if (result.status === "success") showToast(result.message, { action: { href: "/cart", label: "장바구니 보기" } });
-    if (result.status === "login") setLoginOpen(true);
+    // In a transition, so the dialog opens together with the refreshed page and not before it. A social login pressed
+    // during the refresh would cancel it, which Safari and Firefox report as a failed fetch, and Next.js would then
+    // load this page again over the login.
+    if (result.status === "login") startTransition(() => setLoginOpen(true));
     return result;
   }, IDLE);
   const quantityId = useId();
