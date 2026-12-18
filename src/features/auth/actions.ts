@@ -42,13 +42,17 @@ export async function signupAction(_previous: FormState, formData: FormData): Pr
   return leaveLogin(session, fields.next);
 }
 
-/** Ends the backend session. If the backend cannot be reached, the cookies are still deleted here, so this browser is logged out either way. */
+/**
+ * Ends the backend session, then deletes the cookies here whatever the backend answered, so this browser is
+ * logged out either way: the backend may be unreachable, or may not know the session any more (it expired in
+ * Redis while the browser kept SESSION) and send no Set-Cookie for it.
+ */
 export async function logout(): Promise<void> {
   try {
     await endBackendSession();
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    await forgetSession();
   }
+  await forgetSession();
   redirect("/");
 }
