@@ -638,6 +638,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <div class="did"><h4>Claude가 한 일</h4><ul><li>가이드의 반려 기준과 비교했습니다. 네이버로 가입할 때 별도 비밀번호를 받지 않는 것(콜백이 바로 원래 페이지로 보냄)과 로고, 앱 이름은 문제가 없었습니다.</li><li>걸리는 것은 "제공 정보 활용처"였습니다. 이름과 이메일을 받기만 하고 화면 어디에도 쓰지 않았습니다. 가이드가 인정 사례로 든 "쇼핑몰 구매자명"에 맞춰, 주문서에 주문자(이름 · 이메일)를 보여 주고 받는 분 칸을 이름으로 미리 채웠습니다.</li><li>주소 검색 e2e에 주문자 줄과 받는 분 기본값 확인을 더했고, 검수에 첨부할 로그인 화면과 주문서 화면을 캡처했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>전체 E2E 633 통과</li><li>단위 200</li></ul>
     </article>
+    <article class="entry" id="p94">
+      <header><span class="no">#94</span><h3>로그인 화면을 가운데로</h3><time datetime="2026-12-18">2026-12-18</time></header>
+      <blockquote class="prompt"><p>그리고 왜 로그인 화면 center가 아니야? 로그인으로만 가면 center여야지.</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>로그인과 회원가입 페이지가 함께 쓰는 <code>auth.module.css</code>의 한 열(최대 448px)이 다른 페이지처럼 왼쪽에 붙어 있었습니다. 폼만 보는 단일 작업 화면이라 열을 가운데로 옮겼습니다. 다른 페이지 위에 뜨는 로그인 대화상자는 그대로입니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>로그인·접근성·예외 E2E 396 통과 (3브라우저)</li></ul>
+    </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
   </section>

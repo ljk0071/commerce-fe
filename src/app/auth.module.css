@@ -1,8 +1,10 @@
-/* A single task: one narrow column that starts at the same left edge as every other page. */
+/* A single task: one narrow column in the middle of the page, so the form is the only thing to look at. */
 .page {
   display: grid;
   gap: 18px;
+  inline-size: 100%;
   max-inline-size: 448px;
+  margin-inline: auto;
   padding-block: 8px 32px;
 }
 
