@@ -73,10 +73,10 @@ export function CheckoutForm({ buyer, items, summary }: CheckoutFormProps) {
             autoComplete="shipping tel"
             required
             pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}"
-            hint="예: 010-1234-5678"
+            hint="숫자만 입력하세요. 예: 01012345678"
             enterKeyHint="next"
             defaultValue={values.phone}
-            errorText="010-1234-5678 형식으로 입력해 주세요."
+            errorText="휴대폰 번호를 숫자만 입력해 주세요. 예: 01012345678"
             serverError={fieldErrors.phone}
           />
           <AddressSearch

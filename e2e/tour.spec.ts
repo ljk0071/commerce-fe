@@ -19,7 +19,7 @@ test.use({ ...DESKTOP, launchOptions: { slowMo: WATCHED ? 150 : 0 } });
 
 const ADDRESS = {
   "받는 분": "김투어",
-  "휴대폰 번호": "010-1234-5678",
+  "휴대폰 번호": "01012345678",
   우편번호: "06236",
   주소: "서울시 강남구 테헤란로 1",
 } as const;
