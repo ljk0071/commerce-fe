@@ -1,13 +1,14 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/IntentLink";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import formStyles from "@/components/form/form.module.css";
 import { FormAlert } from "@/components/form/FormAlert";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { TextField } from "@/components/form/TextField";
 import { useServerForm } from "@/components/form/useServerForm";
-import type { User } from "@/lib/api/types";
+import { InlineLoginDialog } from "@/features/auth/InlineLoginDialog";
+import type { ExpectedCartItem, User } from "@/lib/api/types";
 import type { FormState } from "@/lib/form-state";
 import { uuidV4 } from "@/lib/uuid";
 import { placeOrder } from "./actions";
@@ -21,22 +22,33 @@ interface CheckoutFormProps {
   items: ReactNode;
   /** The totals. The submit button sits right under them, so the amount is the last thing read before ordering. */
   summary: ReactNode;
+  /** The cart lines shown above. The order is made only if the cart still holds exactly these (CART_CHANGED). */
+  expectedItems: ExpectedCartItem[];
 }
 
-export function CheckoutForm({ buyer, items, summary }: CheckoutFormProps) {
+export function CheckoutForm({ buyer, items, summary, expectedItems }: CheckoutFormProps) {
   const idempotencyKey = useRef<string | null>(null);
+  // The login dialog stays open while the page shows the buyer it was opened over. A login re-renders the page,
+  // which brings a new buyer object, and the dialog closes over the address the shopper typed.
+  const [loginOver, setLoginOver] = useState<User | null>(null);
+  const loginOpen = loginOver === buyer;
   const { formRef, alertRef, formAction, pending, failed, values, fieldErrors, blockWhilePending } = useServerForm(async (previous: FormState, formData: FormData) => {
     idempotencyKey.current ??= uuidV4();
     formData.set("idempotencyKey", idempotencyKey.current);
-    return placeOrder(previous, formData);
+    const result = await placeOrder(previous, formData);
+    if (result.status === "error" && result.code === "UNAUTHORIZED") setLoginOver(buyer);
+    return result;
   });
+  const shownFailure = failed?.code === "UNAUTHORIZED" && !loginOpen ? null : failed;
 
   return (
+    <>
     <form ref={formRef} action={formAction} onSubmit={blockWhilePending} className={styles.layout}>
-      {failed ? (
+      <input type="hidden" name="expectedItems" value={JSON.stringify(expectedItems)} />
+      {shownFailure ? (
         <FormAlert ref={alertRef}>
-          <p>{failed.message}</p>
-          {failed.code === "OUT_OF_STOCK" || failed.code === "CART_EMPTY" ? (
+          <p>{shownFailure.message}</p>
+          {shownFailure.code === "OUT_OF_STOCK" || shownFailure.code === "CART_EMPTY" || shownFailure.code === "CART_CHANGED" ? (
             <p>
               <Link href="/cart">장바구니에서 수량 바꾸기</Link>
             </p>
@@ -142,5 +154,8 @@ export function CheckoutForm({ buyer, items, summary }: CheckoutFormProps) {
         <SubmitButton pending={pending} label="주문하고 결제 단계로" pendingLabel="주문하는 중" />
       </div>
     </form>
+    {/* Outside the order form: the login sheet is a form of its own. */}
+    <InlineLoginDialog open={loginOpen} onClose={() => setLoginOver(null)} next="/checkout" />
+    </>
   );
 }

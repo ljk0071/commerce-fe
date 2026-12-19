@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import type { BackendCookies, Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { safeLoginHref } from "@/lib/safe-next";
+import { safeLoginHref, sessionEndedHref } from "@/lib/safe-next";
 import { SESSION_COOKIE, XSRF_COOKIE } from "@/lib/session-cookie";
 
 /*
@@ -55,6 +55,20 @@ export async function forgetSession(): Promise<void> {
   jar.delete(XSRF_COOKIE);
 }
 
+/**
+ * Where to send a browser whose session the backend no longer accepts. Its SESSION cookie must go first: the header
+ * and proxy.ts read the cookie as "logged in", so left in place it would show 로그아웃 and loop every page through
+ * login. A Server Action or a route handler deletes it here; a page cannot, so it goes through /auth/session-ended.
+ */
+export async function loginAfterSessionEnded(returnTo: string): Promise<string> {
+  try {
+    await forgetSession();
+  } catch {
+    return sessionEndedHref(returnTo);
+  }
+  return safeLoginHref(returnTo);
+}
+
 /** Runs fn with the session. No session, or one the backend no longer accepts, sends the user to login and back to returnTo. */
 export async function withSession<T>(returnTo: string, fn: (session: Session) => Promise<T>): Promise<T> {
   const session = await getSession();
@@ -62,7 +76,7 @@ export async function withSession<T>(returnTo: string, fn: (session: Session) =>
   try {
     return await fn(session);
   } catch (error) {
-    if (error instanceof ApiError && error.code === "UNAUTHORIZED") redirect(safeLoginHref(returnTo));
+    if (error instanceof ApiError && error.code === "UNAUTHORIZED") redirect(await loginAfterSessionEnded(returnTo));
     throw error;
   }
 }

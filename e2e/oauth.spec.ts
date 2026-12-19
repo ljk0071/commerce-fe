@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API_BASE_URL, APP_URL, USES_MOCK } from "./env";
-import { xsrfToken } from "./support";
+import { findProduct, hydrated, xsrfToken } from "./support";
 
 const PROVIDERS = [
   { id: "google", link: "Google로 로그인" },
@@ -57,6 +57,28 @@ test.describe("through the mock consent page", () => {
     await signedIn(page);
   });
 
+  for (const session of ["logged out", "with a session the backend ended"]) {
+    test(`oauth: ${session}, a social login pressed the moment the dialog opens leaves for the provider`, async ({ page, request }) => {
+      const path = `/products/${(await findProduct(request, (item) => item.stockQuantity >= 20)).id}`;
+      if (session !== "logged out") {
+        await page.context().addCookies([{ name: "SESSION", value: "ended", url: APP_URL, httpOnly: true, sameSite: "Lax" }]);
+      }
+      await page.goto(path);
+      const add = page.getByRole("button", { name: "장바구니 담기" });
+      await hydrated(add);
+      // Slow page data, so a refresh still under way when the dialog opens is cancelled by the click.
+      await page.route(`**${path}?*`, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await route.continue();
+      });
+
+      await add.click();
+      await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "Google로 로그인" }).click();
+
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("목 서버");
+    });
+  }
+
   test("oauth: the signup page starts the same flow and returns to next", async ({ page }) => {
     await page.goto("/signup?next=%2Fcart");
     await page.getByRole("link", { name: "네이버로 시작하기" }).click();
@@ -110,6 +132,20 @@ test.describe("through the mock consent page", () => {
     await expect(otherPage).toHaveURL("/login?error=OAUTH_FAILED");
     await failedAlert(otherPage);
     await other.close();
+  });
+
+  test("oauth: back onto the spent callback after a social login stays logged in instead of failing", async ({ page }) => {
+    await page.goto("/login?next=%2Fcart");
+    await page.getByRole("link", { name: "Google로 로그인" }).click();
+    const callback = page.waitForRequest((request) => request.url().startsWith(`${APP_URL}/auth/oauth/callback?code=`));
+    await page.getByRole("button", { name: "허용" }).click();
+    const usedUrl = (await callback).url();
+    await expect(page).toHaveURL("/cart");
+
+    await page.goto(usedUrl);
+
+    await expect(page).toHaveURL("/");
+    await signedIn(page);
   });
 
   test("oauth: a code started in another browser is rejected (login CSRF)", async ({ browser }) => {

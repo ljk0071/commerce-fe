@@ -26,11 +26,15 @@ jobs:
         include:
           - browser: chromium
             os: ubuntu-latest
+            workers: 4
           - browser: firefox
             os: ubuntu-latest
+            workers: 4
           # WebKit runs on macOS, Safari's own platform. On Linux three of its tests failed.
+          # That runner has 3 cores and 7 GB: with 4 workers it swapped the Next server out, which then stopped for seconds.
           - browser: webkit
             os: macos-latest
+            workers: 2
     name: check (${{ matrix.browser }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -48,7 +52,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- --project=${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=${{ matrix.workers }}
       - name: Upload traces of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

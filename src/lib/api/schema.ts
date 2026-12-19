@@ -287,6 +287,7 @@ export interface paths {
          *     하나라도 실패하면 아무것도 바뀌지 않는다.
          *     같은 사용자가 같은 Idempotency-Key로 다시 보내면 새 주문을 만들지 않고 처음 만든 주문을 200으로 돌려준다.
          *     같은 키를 다른 요청 본문으로 쓰면 422 IDEMPOTENCY_KEY_REUSED.
+         *     expectedItems를 보내면 지금 장바구니의 상품과 수량이 그와 똑같을 때만 주문한다. 다르면 409 CART_CHANGED이고 아무것도 바뀌지 않는다.
          *     이 동작은 spec/tla/Checkout.tla 의 CreateOrder 액션과 불변식으로 검증되어 있다.
          */
         post: operations["createOrder"];
@@ -558,6 +559,19 @@ export interface components {
         };
         CreateOrderRequest: {
             shippingAddress: components["schemas"]["ShippingAddress"];
+            /**
+             * @description 주문서에서 사용자가 확인한 장바구니 항목. 보내면 지금 장바구니와 상품, 수량이 모두 같아야 한다(순서는 보지 않는다).
+             *     주문서를 연 뒤 다른 탭이나 기기에서 장바구니를 바꿨으면 409 CART_CHANGED다. 보내지 않으면 지금 장바구니 그대로 주문한다.
+             */
+            expectedItems?: components["schemas"]["ExpectedCartItem"][];
+        };
+        ExpectedCartItem: {
+            /**
+             * Format: uuid
+             * @example 01a05a43-fc00-7000-8200-000000000001
+             */
+            productId: string;
+            quantity: number;
         };
         /** @description 토스페이먼츠 결제위젯 SDK v2에 넘길 값 */
         PaymentCheckoutResponse: {
@@ -573,6 +587,11 @@ export interface components {
             customerName: string;
             /** Format: email */
             customerEmail: string;
+            /**
+             * Format: date-time
+             * @description 결제 기한. 주문의 paymentDueAt과 같다. 지나면 결제할 수 없다
+             */
+            paymentDueAt: string;
         };
         ConfirmPaymentRequest: {
             paymentKey: string;
@@ -671,7 +690,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "UNSUPPORTED_REQUEST" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "UNSUPPORTED_REQUEST" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "OUT_OF_STOCK" | "CART_EMPTY" | "CART_CHANGED" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON 경로. 예 shippingAddress.phone */
             field: string;
@@ -1229,7 +1248,7 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description code: CART_EMPTY 또는 OUT_OF_STOCK */
+            /** @description code: CART_EMPTY, OUT_OF_STOCK 또는 CART_CHANGED */
             409: {
                 headers: {
                     [name: string]: unknown;

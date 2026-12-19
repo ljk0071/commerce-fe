@@ -9,6 +9,32 @@ export const api = createClient<paths>({
   cache: "no-store",
 });
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * A browser can hold SESSION without XSRF-TOKEN (the two cookies can be cleared or expire apart), and then every
+ * unsafe call is refused with 403. The token is not tied to the session, so an unsafe call without one first gets
+ * one the way a browser would, from any API answer, and sends it.
+ * shortcut: the token is not stored here (a page cannot set cookies), so each such call makes one extra GET until
+ * the next login stores a token.
+ */
+api.use({
+  async onRequest({ request }) {
+    if (SAFE_METHODS.has(request.method) || request.headers.has("X-XSRF-TOKEN")) return undefined;
+    const answer = await fetch(new URL("/api/v1/categories", request.url), { cache: "no-store" });
+    const token = answer.headers
+      .getSetCookie()
+      .map((cookie) => cookie.split(";")[0] ?? "")
+      .findLast((pair) => pair.startsWith(`${XSRF_COOKIE}=`) && pair.length > XSRF_COOKIE.length + 1)
+      ?.slice(XSRF_COOKIE.length + 1);
+    if (token === undefined) return undefined;
+    const headers = new Headers(request.headers);
+    headers.set("Cookie", [headers.get("Cookie"), `${XSRF_COOKIE}=${token}`].filter(Boolean).join("; "));
+    headers.set("X-XSRF-TOKEN", token);
+    return new Request(request, { headers });
+  },
+});
+
 export type FetchResult<T> = { data?: T; error?: unknown; response: Response };
 
 /** Awaits an openapi-fetch call and returns it when the backend answered 2xx, or throws ApiError. A 204 has no data. */

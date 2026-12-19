@@ -28,6 +28,20 @@ const BLOCKED_HINT: Record<Phase, string | null> = {
   ready: null,
 };
 const TERMS_HINT = "필수 약관에 동의해야 결제할 수 있습니다.";
+const EXPIRED_HINT = "결제 기한이 지나 결제할 수 없습니다. 주문 상세에서 주문 상태를 확인해 주세요.";
+
+/**
+ * Whether the payment deadline has passed. Past it the backend refuses the confirm with 409 ORDER_NOT_PAYABLE, but
+ * only after the card was authenticated at Toss, so the button stops before that.
+ */
+function usePastDue(dueAt: string): boolean {
+  const [pastDue, setPastDue] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setPastDue(true), Math.max(0, new Date(dueAt).getTime() - Date.now()));
+    return () => clearTimeout(timer);
+  }, [dueAt]);
+  return pastDue;
+}
 
 function sdkError(error: unknown): { code: string | undefined; message: string | undefined } {
   const record = typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
@@ -103,11 +117,12 @@ export function PaymentWidget({ orderId, checkout }: { orderId: string; checkout
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice>(null);
   const { phase, setPhase, agreed, widgets } = useTossWidgets(checkout, attempt);
-  const hint = BLOCKED_HINT[phase] ?? (agreed ? null : TERMS_HINT);
+  const pastDue = usePastDue(checkout.paymentDueAt);
+  const hint = pastDue ? EXPIRED_HINT : (BLOCKED_HINT[phase] ?? (agreed ? null : TERMS_HINT));
 
   async function pay() {
     const instance = widgets.current;
-    if (phase !== "ready" || !agreed || !instance) return;
+    if (pastDue || phase !== "ready" || !agreed || !instance) return;
     setPhase("requesting");
     setNotice(null);
     const base = `${window.location.origin}/orders/${orderId}/payment`;

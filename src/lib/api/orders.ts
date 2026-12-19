@@ -3,7 +3,7 @@ import type { PageOf, UiPage } from "@/lib/paging";
 import { api, call, credentials, type Session } from "./client";
 import { ApiError } from "./errors";
 import { fromPagedModel, toApiPage } from "./paged";
-import type { ConfirmPaymentRequest, Order, OrderSummary, PaymentCheckout, ShippingAddress } from "./types";
+import type { ConfirmPaymentRequest, ExpectedCartItem, Order, OrderSummary, PaymentCheckout, ShippingAddress } from "./types";
 
 export const ORDER_PAGE_SIZE = 20;
 
@@ -30,12 +30,18 @@ export async function getOrder(session: Session, orderId: string): Promise<Order
 }
 
 /** The same idempotencyKey always yields the same single order. */
-export function createOrder(session: Session, idempotencyKey: string, shippingAddress: ShippingAddress): Promise<Order> {
+/** expectedItems is the cart the shopper reviewed; the backend answers 409 CART_CHANGED when the cart differs now. */
+export function createOrder(
+  session: Session,
+  idempotencyKey: string,
+  shippingAddress: ShippingAddress,
+  expectedItems: ExpectedCartItem[],
+): Promise<Order> {
   return call(
     api.POST("/api/v1/orders", {
       headers: credentials(session),
       params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: { shippingAddress },
+      body: { shippingAddress, expectedItems },
     }),
   );
 }

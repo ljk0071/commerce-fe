@@ -18,3 +18,8 @@ export function safeNextPath(raw: unknown): string {
 export function safeLoginHref(next: string): string {
   return `/login?${new URLSearchParams({ next: safeNextPath(next) })}`;
 }
+
+/** Login by way of /auth/session-ended, which first deletes a session cookie the backend no longer accepts. */
+export function sessionEndedHref(next: string): string {
+  return `/auth/session-ended?${new URLSearchParams({ next: safeNextPath(next) })}`;
+}

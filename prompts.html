@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>21</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>200</b><span>단위 테스트</span></li>
-    <li><b>214</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
+    <li><b>201</b><span>단위 테스트</span></li>
+    <li><b>227</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
     <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -673,6 +673,30 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>지금 좀 버그가 있는거 같은데? 사파리에서 이전에 소셜 로그인을하고, 지금 세션 끝나고 로그아웃 하려는데 로그아웃이 안돼. 이런것만 요청만가네 로그아웃 계속 눌러도</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>운영 사이트에 지어낸 만료 세션 쿠키로 같은 로그아웃 액션을 보내 재현했습니다. 응답이 XSRF-TOKEN만 지우고 SESSION은 남겼습니다. 백엔드는 Redis에서 세션을 찾지 못하면 SESSION 쿠키를 지우지 않았고, 이 저장소는 백엔드가 보낸 Set-Cookie만 따라 하므로 헤더가 계속 로그인 상태였습니다. 계약은 "이미 끝난 세션이어도 SESSION을 지운다"였습니다.</li><li>백엔드는 로그아웃에서 SESSION을 늘 지우게 고쳤고(사용자 저장소), 이 저장소의 로그아웃 액션은 백엔드 답과 상관없이 마지막에 두 쿠키를 지우게 했습니다.</li><li>목 서버는 늘 SESSION을 지워 테스트가 이 경우를 지나치지 않았습니다. 백엔드에서 먼저 끝난 세션으로 로그아웃하는 e2e를 더해, 실제 백엔드로 돌릴 때 같은 문제를 잡게 했습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>새 e2e 1개 × 세 브라우저 통과</li><li>auth·edge-cases E2E 72 통과</li><li>typecheck·lint 통과</li></ul>
+    </article>
+    <article class="entry" id="p100">
+      <header><span class="no">#100</span><h3>실제 사용에서 놓친 경우 9가지</h3><time datetime="2026-12-19">2026-12-19</time></header>
+      <blockquote class="prompt"><p>전체를 다 고쳐</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>바로 앞 전수 조사에서 찾은 9가지를 모두 고쳤습니다. 공통 원인은 "SESSION 쿠키가 있으면 로그인 상태"로 보는데, 백엔드가 세션을 끝내도 이 저장소의 쿠키는 그대로 남는다는 점이었습니다. 401을 받으면 Server Action과 라우트 핸들러는 그 자리에서 쿠키를 지우고, 쿠키를 지울 수 없는 페이지는 <code>/auth/session-ended</code>를 거치게 했습니다. 이 라우트는 백엔드에 세션이 정말 끝났는지 물은 뒤에만 지우므로, 외부 링크로 남을 로그아웃시킬 수 없습니다.</li><li>세션이 끝난 채로 장바구니 담기를 누르면 로그인 창이 바로 닫히던 문제, XSRF-TOKEN만 사라지면 모든 쓰기가 403이 되던 문제(토큰이 세션에 묶여 있지 않아 API 응답에서 새로 받아 보냄), 주문 목록 "더 보기"가 401에도 다시 시도만 보여 주던 문제를 고쳤습니다.</li><li>배포로 Server Action id가 바뀐 탭은 오류 페이지 대신 한 번 새로 고칩니다. 주문서에서 세션이 끝나면 주문서 위에 로그인 창을 띄워 입력한 배송지를 지킵니다. 소셜 로그인 뒤 뒤로 가기로 쓴 코드를 다시 열면 실패 대신 그대로 로그인 상태로 보냅니다.</li><li>계약을 1.1.0으로 올리고 백엔드도 같이 고쳤습니다. 결제 페이지는 <code>paymentDueAt</code>으로 기한을 보여 주고 지나면 결제 버튼을 막습니다. 카드 인증까지 한 뒤에야 409를 받던 경우입니다. 결제 중 취소된 주문은 상품을 장바구니에 다시 담을 수 있습니다. 주문은 주문서에서 본 장바구니를 <code>expectedItems</code>로 보내고, 다른 탭에서 바뀌었으면 409 <code>CART_CHANGED</code>로 바뀐 장바구니를 다시 보여 줍니다. 다른 계정으로 로그인된 채 토스에서 돌아오면 404 대신 결제한 계정으로 로그인하게 합니다.</li><li>목 서버도 같은 규칙을 따르게 했고, 9가지마다 e2e를 하나씩 더했습니다(장바구니 복원 포함 11개).</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 225 × 세 브라우저 통과 (firefox 1건은 테스트 순서 경합, 고친 뒤 재통과)</li><li>새 e2e 11개 × 3회 반복 통과</li><li>단위 테스트 201 통과</li><li>typecheck·lint 통과</li></ul>
+    </article>
+    <article class="entry" id="p101">
+      <header><span class="no">#101</span><h3>webkit CI가 왜 계속 실패하나</h3><time datetime="2026-12-19">2026-12-19</time></header>
+      <blockquote class="prompt"><p>3번</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>"3번"은 앞서 제시한 선택지 중 "머지 전에 webkit CI 실패 원인 조사"입니다. 실패한 네 번의 실행에서 trace를 모두 받아 요청 단위로 시간을 맞춰 봤고, 원인이 하나가 아님을 확인했습니다.</li><li>그중 하나는 실제 버그였습니다. 로그아웃 상태에서 담기를 누르고 곧바로 소셜 로그인을 누르면, 진행 중이던 화면 새로고침이 취소됩니다. Safari와 Firefox는 이를 통신 실패로 알리고, Next.js가 상품 페이지를 다시 열어 로그인 이동을 덮어썼습니다.</li><li>다른 하나는 응답을 1.5초만 붙잡아 두는 테스트였습니다. 느린 장비에서는 흐려진 화면을 보기 전에 이동이 끝났습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>로그인 버그: webkit·firefox 5회 중 5회 재현, chromium 0회</li></ul>
+    </article>
+    <article class="entry" id="p102">
+      <header><span class="no">#102</span><h3>로그인 버그 수정과 CI 멈춤의 경위</h3><time datetime="2026-12-19">2026-12-19</time></header>
+      <blockquote class="prompt"><p>1,2 하고 3은 더 디깅해서 알아봐. 상태개선이 아니라, 발생하게된 경위를 알아야 할거같아</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>로그인 창을 새로 고친 화면과 함께 열어, 소셜 로그인을 누를 때 취소될 요청이 남지 않게 했습니다. 처음에는 새로고침을 건너뛰었는데, 세션이 끝난 경우 헤더가 로그인 상태로 남아 기존 e2e가 실패했고 방법을 바꿨습니다.</li><li>이동 중 화면을 보는 테스트는 정해진 시간 대신 확인이 끝날 때까지 응답을 붙잡습니다.</li><li>CI 멈춤은 서버의 이벤트 루프, 페이지 폴트, 스왑을 재는 진단용 브랜치로 조사했습니다. webkit 작업은 Linux에서 Secure 쿠키가 localhost에 저장되지 않아 macOS로 옮겼는데, 그 러너는 3코어에 RAM 7GB입니다. 동시 실행 수 4는 그대로여서 RAM이 1~2분 만에 바닥났고, macOS가 Next 서버의 메모리를 스왑으로 밀어냈습니다. 서버는 CPU를 거의 쓰지 않은 채 최대 4.1초씩 멈췄습니다.</li><li>동시 실행 수만 바꿔 다시 쟀습니다. 멈춤의 합은 4개일 때 35~72초, 3개일 때 27초, 2개일 때 5초, 1개일 때 8초였습니다. 이번에는 경위만 밝히고 CI 설정은 바꾸지 않았습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>새 e2e 2개: 수정 전 webkit·firefox 12회 모두 실패, 수정 후 통과</li><li>E2E 227 × 세 브라우저 CI 통과</li><li>단위 테스트 201 통과</li><li>typecheck·lint 통과</li></ul>
+    </article>
+    <article class="entry" id="p103">
+      <header><span class="no">#103</span><h3>webkit CI 동시 실행 2개로</h3><time datetime="2026-12-19">2026-12-19</time></header>
+      <blockquote class="prompt"><p>ㅇㅇ</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>앞에서 제안한 대로 macOS에서 도는 webkit만 동시 실행을 4개에서 2개로 줄였습니다. RAM이 모자라 Next 서버가 스왑으로 밀려나던 것을 막기 위해서입니다. Linux에서 도는 chromium과 firefox는 4개 그대로입니다.</li><li>그래도 CI에서 장바구니 삭제 테스트 2개가 실패했습니다. 서버는 0.3초 만에 답했고, 줄이 흐려지는 짧은 순간을 테스트가 놓친 것이었습니다. 이 2개와, 같은 방식으로 정해진 시간만 기다리던 상품 목록 테스트를 확인이 끝날 때까지 요청을 붙잡도록 바꿨습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>같은 러너에서 잰 서버 멈춤의 합: 4개 35~72초, 2개 5초</li><li>삭제 테스트: 일부러 1.5초 늦게 보면 수정 전 18회 모두 실패, 수정 후 모두 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

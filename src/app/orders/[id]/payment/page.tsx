@@ -8,7 +8,7 @@ import { PaymentWidget } from "@/features/payment/PaymentWidget";
 import { ApiError } from "@/lib/api/errors";
 import { startPaymentCheckout } from "@/lib/api/orders";
 import type { PaymentCheckout } from "@/lib/api/types";
-import { formatPrice } from "@/lib/format";
+import { formatDateTime, formatPrice } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { withSession } from "@/lib/session";
 import styles from "./page.module.css";
@@ -48,6 +48,12 @@ export default async function PaymentPage({ params }: PageProps<"/orders/[id]/pa
               <div>
                 <dt>상품</dt>
                 <dd>{result.checkout.orderName}</dd>
+              </div>
+              <div>
+                <dt>결제 기한</dt>
+                <dd>
+                  <time dateTime={result.checkout.paymentDueAt}>{formatDateTime(result.checkout.paymentDueAt)}</time>까지
+                </dd>
               </div>
               <div className={styles.grand}>
                 <dt>결제할 금액</dt>

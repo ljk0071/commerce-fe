@@ -9,6 +9,7 @@ import {
   createUser,
   DESKTOP,
   findProduct,
+  getCartViaApi,
   getOrderViaApi,
   orderCount,
   putInCart,
@@ -396,6 +397,201 @@ test.describe("결제와 환불", () => {
       await page.reload();
       await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
       expect((await getOrderViaApi(request, user, orderId)).status).toBe("PAID");
+    });
+  });
+});
+
+/** Ends the user's session on the backend, as an expiry or a logout elsewhere would; the browser keeps its cookies. */
+async function endSession(request: APIRequestContext, user: TestUser) {
+  const out = await request.post(`${API_BASE_URL}/api/v1/auth/logout`, {
+    headers: { Cookie: `SESSION=${user.session}; XSRF-TOKEN=${user.xsrf}`, "X-XSRF-TOKEN": user.xsrf },
+  });
+  expect(out.status()).toBe(204);
+}
+
+/** Logs in through the dialog opened over the page. */
+async function logInOver(page: Page, user: TestUser) {
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await dialog.getByLabel("이메일").fill(user.email);
+  await dialog.locator('input[autocomplete="current-password"]').fill(user.password);
+  await dialog.getByRole("button", { name: "로그인", exact: true }).click();
+}
+
+test.describe("실제 사용에서 놓친 경우", () => {
+  test("edge: 장바구니 담기 with a session the backend ended opens the login, which stays open and makes the add", async ({ page, request }) => {
+    const user = await createUser(request);
+    const product = await findProduct(request, (p) => p.stockQuantity >= 20);
+    await signIn(page.context(), user);
+    await step(page, "세션이 백엔드에서 끝난 채로 상품 열기", async () => {
+      await endSession(request, user);
+      await page.goto(`/products/${product.id}`);
+    });
+    await step(page, "장바구니 담기를 누르면 로그인 창이 열려 있고, 헤더는 로그인으로 바뀜", async () => {
+      await page.getByRole("button", { name: "장바구니 담기" }).click();
+      await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "로그인" })).toBeVisible();
+      expect((await page.context().cookies()).map((c) => c.name)).not.toContain("SESSION");
+    });
+    await step(page, "로그인하면 담기가 이어짐", async () => {
+      await logInOver(page, user);
+      await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+    });
+  });
+
+  test("edge: a browser that lost its XSRF-TOKEN cookie can still add to the cart and open the payment page", async ({ page, request }) => {
+    const { orderId } = await pendingOrder(page, request);
+    const product = await findProduct(request, (p) => p.stockQuantity >= 20);
+    await step(page, "SESSION만 남고 XSRF-TOKEN 쿠키가 사라짐", async () => {
+      await page.context().clearCookies({ name: "XSRF-TOKEN" });
+    });
+    await step(page, "결제 페이지가 열림", async () => {
+      await page.goto(`/orders/${orderId}/payment`);
+      await expect(payButton(page)).toBeVisible();
+    });
+    await step(page, "장바구니 담기도 됨", async () => {
+      await page.goto(`/products/${product.id}`);
+      await page.getByRole("button", { name: "장바구니 담기" }).click();
+      await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+    });
+  });
+
+  test("edge: a form sent from a page loaded before a deploy reloads the page instead of showing an error", async ({ page, request }) => {
+    const product = await findProduct(request, (p) => p.stockQuantity >= 20);
+    const user = await createUser(request);
+    await signIn(page.context(), user);
+    await page.goto(`/products/${product.id}`);
+    await step(page, "배포로 이 페이지가 아는 Server Action이 서버에서 사라짐", async () => {
+      await page.route(`**/products/${product.id}`, async (route) => {
+        const headers = route.request().headers();
+        if (route.request().method() !== "POST" || !headers["next-action"]) return route.continue();
+        await route.continue({ headers: { ...headers, "next-action": "00".repeat(21) } });
+      });
+    });
+    await step(page, "장바구니 담기를 누르면 페이지가 다시 열림", async () => {
+      const reloaded = page.waitForEvent("load");
+      await page.getByRole("button", { name: "장바구니 담기" }).click();
+      await reloaded;
+      await page.unroute(`**/products/${product.id}`);
+    });
+    await step(page, "다시 누르면 담김", async () => {
+      await page.getByRole("button", { name: "장바구니 담기" }).click();
+      await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 1개를 담았습니다.");
+    });
+  });
+
+  test("edge: the payment page shows the deadline and stops the pay button once it passes", async ({ page, request }) => {
+    const { orderId } = await pendingOrder(page, request);
+    if (USES_MOCK) await fakeToss(page, { kind: "approve", paymentKey: `tgen_${Date.now()}` });
+    await page.clock.install();
+    await step(page, "결제 페이지에 결제 기한이 보임", async () => {
+      await page.goto(`/orders/${orderId}/payment`);
+      await expect(page.getByRole("main").getByText("결제 기한")).toBeVisible();
+      await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
+    });
+    await step(page, "30분이 지나면 결제 버튼이 막히고 이유가 보임", async () => {
+      await page.clock.fastForward("31:00");
+      await expect(payButton(page)).toHaveAttribute("aria-disabled", "true");
+      await expect(page.getByText("결제 기한이 지나 결제할 수 없습니다.", { exact: false })).toBeVisible();
+    });
+  });
+
+  test("edge: an order cancelled while paying offers to put its products back in the cart", async ({ page, request }) => {
+    const { user, orderId } = await pendingOrder(page, request);
+    const { lines } = (await getOrderViaApi(request, user, orderId)) as unknown as { lines: { productId: string; quantity: number }[] };
+    await step(page, "결제 기한이 지나 주문이 취소된 뒤 결제 실패 페이지", async () => {
+      await cancelOrderViaApi(request, user, orderId);
+      await page.goto(`/orders/${orderId}/payment/fail?code=ORDER_NOT_PAYABLE&message=${encodeURIComponent("결제할 수 없는 주문입니다.")}`);
+    });
+    await step(page, "주문 상품 다시 담기를 누르면 장바구니로 가고 상품이 담겨 있음", async () => {
+      await page.getByRole("button", { name: "주문 상품 다시 담기" }).click();
+      await expect(page).toHaveURL("/cart");
+      const cart = await getCartViaApi(request, user);
+      expect(cart.items.map((item) => [item.productId, item.quantity])).toEqual(lines.map((line) => [line.productId, line.quantity]));
+    });
+  });
+
+  test("edge: Toss returning to a browser logged in to another account asks for the paying account, then confirms", async ({ page, request }) => {
+    const { user, orderId } = await pendingOrder(page, request);
+    const other = await createUser(request);
+    const { tossOrderId, amount } = await checkoutViaApi(request, user, orderId);
+    const success = `/orders/${orderId}/payment/success?${new URLSearchParams({ paymentKey: `tgen_${Date.now()}`, orderId: tossOrderId, amount: String(amount.amount) })}`;
+    await step(page, "다른 계정으로 로그인된 브라우저에 토스가 돌아옴", async () => {
+      await signIn(page.context(), other);
+      await page.goto(success);
+    });
+    await step(page, "결제한 계정으로 로그인해 달라는 로그인 페이지", async () => {
+      await expect(page).toHaveURL(/\/login\?next=/);
+      await expect(page.getByText("결제를 마치려면 결제한 계정으로 로그인해 주세요.")).toBeVisible();
+    });
+    // Toss's test API refuses a paymentKey it never issued, so only the mock's fake Toss can approve this one.
+    if (!USES_MOCK) return;
+    await step(page, "결제한 계정으로 로그인하면 결제가 승인됨", async () => {
+      await page.getByLabel("이메일").fill(user.email);
+      await page.locator("#current-password").fill(user.password);
+      await page.getByRole("button", { name: "로그인", exact: true }).click();
+      await expect(orderStatus(page)).toHaveAttribute("data-status", "PAID");
+    });
+  });
+
+  test("edge: ordering after the session ended logs in over the form and keeps the address", async ({ page, request }) => {
+    const user = await onCheckout(page, request);
+    await step(page, "배송지를 입력하는 사이 세션이 끝남", async () => {
+      await fillAddress(page);
+      await endSession(request, user);
+      await page.getByRole("button", { name: "주문하고 결제 단계로" }).click();
+    });
+    await step(page, "주문서 위에 로그인 창이 열림", async () => {
+      await expect(page.getByRole("dialog", { name: "로그인" })).toBeVisible();
+      await expect(page).toHaveURL("/checkout");
+    });
+    await step(page, "로그인하면 창이 닫히고 입력한 배송지가 그대로 있음", async () => {
+      await logInOver(page, user);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      for (const [label, value] of Object.entries(ADDRESS)) await expect(field(page, label)).toHaveValue(value);
+    });
+    await step(page, "다시 누르면 주문됨", async () => {
+      await page.getByRole("button", { name: "주문하고 결제 단계로" }).click();
+      await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+    });
+  });
+
+  test("edge: a cart changed in another tab after the order form opened is not ordered unseen", async ({ page, request }) => {
+    const user = await onCheckout(page, request);
+    const [line] = (await getCartViaApi(request, user)).items;
+    await step(page, "주문서를 연 뒤 다른 탭에서 수량을 3개로 바꿈", async () => {
+      await fillAddress(page);
+      await putInCart(request, user, line!.productId, 3);
+      await page.getByRole("button", { name: "주문하고 결제 단계로" }).click();
+    });
+    await step(page, "바뀌었다는 안내와 함께 주문서가 지금 장바구니를 보여 줌", async () => {
+      await expect(formAlert(page)).toContainText("장바구니가 바뀌었습니다");
+      await expect(page.getByRole("main")).toContainText("× 3");
+      expect(await orderCount(request, user)).toBe(0);
+    });
+    await step(page, "확인하고 다시 누르면 주문됨", async () => {
+      await page.getByRole("button", { name: "주문하고 결제 단계로" }).click();
+      await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+    });
+  });
+
+  test("edge: 더 보기 on the order list after the session ended goes to login", async ({ page, request }) => {
+    const user = await createUser(request);
+    const product = await findProduct(request, (p) => p.stockQuantity >= 20);
+    // One more than a page, each cancelled so the stock comes back.
+    for (let i = 0; i < 21; i++) {
+      await putInCart(request, user, product.id, 1);
+      await cancelOrderViaApi(request, user, await createOrderViaApi(request, user));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page.context(), user);
+    await page.goto("/orders");
+    await step(page, "세션이 끝난 뒤 더 보기", async () => {
+      await endSession(request, user);
+      await page.getByRole("button", { name: "더 보기" }).click();
+    });
+    await step(page, "다시 시도 대신 로그인으로", async () => {
+      await expect(page).toHaveURL("/login?next=%2Forders");
+      expect((await page.context().cookies()).map((c) => c.name)).not.toContain("SESSION");
     });
   });
 });

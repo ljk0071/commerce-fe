@@ -7,6 +7,7 @@ export type Rule = { label: string; optional?: boolean } & (
   | { type: 'integer'; minimum?: number; maximum?: number }
   | { type: 'enum'; values: readonly string[] }
   | { type: 'object'; fields: Record<string, Rule> }
+  | { type: 'array'; items: Rule; maxItems?: number }
 );
 export type Shape<T> = { [K in keyof T]-?: Rule };
 
@@ -55,6 +56,11 @@ export function check(value: unknown, rule: Rule, field: string, errors: FieldEr
         if (parsed !== undefined) result[key] = parsed;
       }
       return result;
+    }
+    case 'array': {
+      if (!Array.isArray(value)) return malformed();
+      if (rule.maxItems !== undefined && value.length > rule.maxItems) return fail(`${topic} ${rule.maxItems}개 이하여야 합니다.`);
+      return value.map((item, index) => check(item, rule.items, `${field}[${index}]`, errors));
     }
   }
 }

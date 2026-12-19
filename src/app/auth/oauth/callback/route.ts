@@ -9,11 +9,12 @@ import {
   parseOAuthError,
   type OAuthErrorCode,
 } from "@/features/auth/oauth";
-import { exchangeOAuthCode } from "@/lib/api/auth";
+import { exchangeOAuthCode, getMe } from "@/lib/api/auth";
 import type { Session } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { safeNextPath } from "@/lib/safe-next";
 import { completePendingAdd } from "@/lib/pending-add";
+import { getSession } from "@/lib/session";
 
 /** Where the backend's success and failure handlers send the browser: ?code= signs in, ?error= goes back to login. */
 export async function GET(request: NextRequest) {
@@ -23,9 +24,24 @@ export async function GET(request: NextRequest) {
   jar.delete({ name: OAUTH_NEXT_COOKIE, path: OAUTH_NEXT_PATH });
   jar.delete({ name: OAUTH_BINDING_COOKIE, path: OAUTH_BINDING_PATH });
   const result = await signIn(request.nextUrl.searchParams, binding);
+  // Back (or a reload) onto this URL after a social login that worked: the code is spent, but the browser is logged in.
+  if ("error" in result && (await loggedIn())) redirect(next);
   if ("error" in result) redirect(`/login?${new URLSearchParams(next === "/" ? { error: result.error } : { error: result.error, next })}`);
   // A cart add pressed before login is made now, as after a password login.
   redirect(safeNextPath(await completePendingAdd(result.session, next)));
+}
+
+/** Whether the browser holds a session the backend still accepts. */
+async function loggedIn(): Promise<boolean> {
+  const session = await getSession();
+  if (!session) return false;
+  try {
+    await getMe(session);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError) return false;
+    throw error;
+  }
 }
 
 /**

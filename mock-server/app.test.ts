@@ -430,6 +430,27 @@ describe('orders', () => {
     expect((await order(demo, key)).status).toBe(201);
   });
 
+  it('fails CART_CHANGED when the cart is not the one the shopper reviewed', async () => {
+    const { call, login, putItem } = await start();
+    const token = await login();
+    await putItem(token, cheap.id, 2);
+    await putItem(token, limited.id, 1);
+    const send = (expectedItems: object[]) =>
+      call('POST', '/api/v1/orders', { token, key: randomUUID(), body: { shippingAddress: ADDRESS, expectedItems } });
+
+    for (const expectedItems of [
+      [{ productId: cheap.id, quantity: 1 }, { productId: limited.id, quantity: 1 }],
+      [{ productId: cheap.id, quantity: 2 }],
+      [{ productId: cheap.id, quantity: 2 }, { productId: cheap.id, quantity: 2 }],
+    ]) {
+      const changed = await send(expectedItems);
+      expect(changed.status).toBe(409);
+      expect(changed.body.code).toBe('CART_CHANGED');
+    }
+    expect((await call('GET', '/api/v1/cart', { token })).body.items).toHaveLength(2);
+    expect((await send([{ productId: limited.id, quantity: 1 }, { productId: cheap.id, quantity: 2 }])).status).toBe(201);
+  });
+
   it('cancels an order and releases its stock exactly once', async () => {
     const time = clock();
     const { call, login, putItem, product, order } = await start({ now: time.now });
@@ -583,7 +604,7 @@ describe('payments (Toss)', () => {
   }
 
   it('gives the widget the client key, a fixed customer key, a unique Toss order id and the server total', async () => {
-    const { placeOrder, checkout, signup, call } = await setup();
+    const { placeOrder, checkout, signup, call, getOrder } = await setup();
     const first = await placeOrder();
     const second = await placeOrder();
     const a = await checkout(first.id);
@@ -597,6 +618,7 @@ describe('payments (Toss)', () => {
       amount: first.total,
       customerName: '데모 사용자',
       customerEmail: 'demo@example.com',
+      paymentDueAt: (await getOrder(first.id)).paymentDueAt,
     });
     expect(b.customerKey).toBe(a.customerKey);
     expect(b.tossOrderId).not.toBe(a.tossOrderId);

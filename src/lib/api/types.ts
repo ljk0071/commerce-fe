@@ -14,6 +14,7 @@ export type User = Schemas["UserResponse"];
 export type Cart = Schemas["CartResponse"];
 export type CartItem = Schemas["CartItemResponse"];
 export type ShippingAddress = Schemas["ShippingAddress"];
+export type ExpectedCartItem = Schemas["ExpectedCartItem"];
 export type PaymentCheckout = Schemas["PaymentCheckoutResponse"];
 export type ConfirmPaymentRequest = Schemas["ConfirmPaymentRequest"];
 export type PaymentSummary = Schemas["PaymentSummaryResponse"];

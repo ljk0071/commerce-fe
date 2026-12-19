@@ -45,6 +45,7 @@ export default async function CheckoutPage() {
           </section>
         }
         summary={<CartSummary cart={cart} />}
+        expectedItems={cart.items.map(({ productId, quantity }) => ({ productId, quantity }))}
       />
     </div>
   );

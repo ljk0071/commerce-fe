@@ -170,3 +170,16 @@ export async function listedProductIds(page: Page): Promise<string[]> {
 export async function hydrated(locator: Locator) {
   await expect.poll(() => locator.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$")))).toBe(true);
 }
+
+/** Holds the next Server Action POST; the returned function lets it go on. */
+export async function holdNextAction(page: Page) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
+    await released;
+    await route.fallback();
+  });
+  return release;
+}

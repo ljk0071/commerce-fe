@@ -3,6 +3,7 @@ import { confirmIdempotencyKey, failHref, parseSuccessQuery } from "@/features/p
 import { ApiError } from "@/lib/api/errors";
 import { confirmPayment } from "@/lib/api/orders";
 import { parseId } from "@/lib/ids";
+import { safeLoginHref } from "@/lib/safe-next";
 import { withSession } from "@/lib/session";
 
 const seeOther = (location: string) => new Response(null, { status: 303, headers: { Location: location } });
@@ -26,7 +27,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/orders/[id]/
     );
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code === "NOT_FOUND") return new Response("Not Found", { status: 404 });
+    // The order is someone else's: this browser is logged in to another account than the one that paid. Logging in
+    // to the paying account comes back here and confirms, if within the 10 minutes Toss waits for a confirm.
+    if (error.code === "NOT_FOUND") return seeOther(safeLoginHref(`${request.nextUrl.pathname}${request.nextUrl.search}`));
     const retry = error.code === "INTERNAL_ERROR" ? `${request.nextUrl.pathname}${request.nextUrl.search}` : undefined;
     return seeOther(failHref(orderId, error.tossCode ?? error.code, error.message, retry));
   }
