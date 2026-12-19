@@ -451,6 +451,27 @@ describe('orders', () => {
     expect((await send([{ productId: limited.id, quantity: 1 }, { productId: cheap.id, quantity: 2 }])).status).toBe(201);
   });
 
+  it('keeps a shopper to five unpaid orders, and takes a new one after a cancel', async () => {
+    const { call, signup, putItem, product, order } = await start();
+    const token = await signup('five@example.com');
+    const before = (await product(cheap.id)).stockQuantity;
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      await putItem(token, cheap.id, 1);
+      ids.push((await order(token)).body.id);
+    }
+    await putItem(token, cheap.id, 1);
+
+    const sixth = await order(token);
+
+    expect(sixth.status).toBe(409);
+    expect(sixth.body.code).toBe('CONFLICT');
+    expect(sixth.body.detail).toContain('결제하지 않은 주문이 5건');
+    expect((await product(cheap.id)).stockQuantity).toBe(before - 5);
+    await call('POST', `/api/v1/orders/${ids[0]}/cancel`, { token });
+    expect((await order(token)).status).toBe(201);
+  });
+
   it('cancels an order and releases its stock exactly once', async () => {
     const time = clock();
     const { call, login, putItem, product, order } = await start({ now: time.now });

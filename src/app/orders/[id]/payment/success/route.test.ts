@@ -85,12 +85,15 @@ describe("GET /orders/[id]/payment/success", () => {
     expect(Object.fromEntries(target.searchParams)).toEqual({ code, message: body.detail });
   });
 
-  it("offers to repeat the confirm when the backend fails, since the same key cannot charge twice", async () => {
-    answer = { status: 503, body: { code: "INTERNAL_ERROR", detail: "잠시 후 다시 시도해 주세요." } };
+  it.each([
+    ["the backend fails", 503, "INTERNAL_ERROR"],
+    ["another request is still working on the order", 409, "CONFLICT"],
+  ])("offers to repeat the confirm when %s, since the same key cannot charge twice", async (_name, status, code) => {
+    answer = { status, body: { code, detail: "잠시 후 다시 시도해 주세요." } };
 
     const target = location(await succeed(ORDER));
 
-    expect(target.searchParams.get("code")).toBe("INTERNAL_ERROR");
+    expect(target.searchParams.get("code")).toBe(code);
     expect(target.searchParams.get("retry")).toBe(`/orders/${ORDER}/payment/success?${QUERY}`);
   });
 

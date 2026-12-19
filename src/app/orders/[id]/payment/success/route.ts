@@ -30,7 +30,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/orders/[id]/
     // The order is someone else's: this browser is logged in to another account than the one that paid. Logging in
     // to the paying account comes back here and confirms, if within the 10 minutes Toss waits for a confirm.
     if (error.code === "NOT_FOUND") return seeOther(safeLoginHref(`${request.nextUrl.pathname}${request.nextUrl.search}`));
-    const retry = error.code === "INTERNAL_ERROR" ? `${request.nextUrl.pathname}${request.nextUrl.search}` : undefined;
+    // CONFLICT: another request is still working on this order, so the same confirm can succeed in a moment.
+    const retry = error.code === "INTERNAL_ERROR" || error.code === "CONFLICT" ? `${request.nextUrl.pathname}${request.nextUrl.search}` : undefined;
     return seeOther(failHref(orderId, error.tossCode ?? error.code, error.message, retry));
   }
   return seeOther(`/orders/${orderId}?paid=1`);
