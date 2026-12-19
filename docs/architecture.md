@@ -92,7 +92,8 @@
 ## 주문과 멱등성
 
 - 주문 폼은 처음 제출할 때 UUID 하나를 만들고, 폼이 마운트되어 있는 동안 모든 재시도에 같은 값을 `Idempotency-Key`로 보낸다. 사용자가 두 번 누르거나 네트워크 오류 뒤 다시 보내도 같은 키를 쓰므로 주문은 하나만 생긴다.
-- 결제 승인의 `Idempotency-Key`는 토스가 준 `paymentKey`에서 만든 UUID v5다(`src/features/payment/toss-return.ts`). 상태를 저장하지 않는 Route Handler라도 결제 완료 주소를 새로 고치면 같은 키가 나가므로 두 번 결제되지 않는다. 승인 요청이 서버 오류로 끝나면 실패 화면이 같은 주소를 다시 여는 링크를 준다.
+- 결제 승인의 `Idempotency-Key`는 토스가 준 `paymentKey`에서 만든 UUID v5다(`src/features/payment/toss-return.ts`). 상태를 저장하지 않는 Route Handler라도 결제 완료 주소를 새로 고치면 같은 키가 나가므로 두 번 결제되지 않는다. 승인 요청이 서버 오류나 409 `CONFLICT`(다른 요청이 같은 주문을 처리 중)로 끝나면 실패 화면이 같은 주소를 다시 여는 링크를 준다.
+- 한 사용자는 결제하지 않은 주문을 다섯 건까지만 둘 수 있다. 결제하지 않은 주문도 재고를 잡아서다. 넘으면 `createOrder`가 409 `CONFLICT`를 주고 주문서는 `Problem.detail`을 보여 준다.
 - 장바구니 수량은 `PUT /cart/items/{id}`로 "지정"한다. 더하기 요청이 아니라서 재시도해도 결과가 같다. 수량 버튼은 `CartItem.maxQuantity`에서 멈추고, 409 `OUT_OF_STOCK`이 오면 장바구니를 다시 읽어 새 상한을 그린다. 무료 배송 기준 금액도 `Cart.freeShippingThreshold`에서 읽는다. 금액과 상한은 프론트엔드 상수로 두지 않는다.
 - 주문 화면의 버튼은 `Order.allowedActions`만 보고 그린다. 상태값으로 버튼을 다시 계산하지 않는다. 상태 전이 규칙은 백엔드 한 곳에만 있다.
 - 주문, 재고, 결제 규칙은 [spec/tla/Checkout.tla](../spec/tla/Checkout.tla)로 검증한다.

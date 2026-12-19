@@ -107,7 +107,7 @@ properties: [CartClearedAfterOrder]
 - Then 아무것도 고르지 않으면 "선택 삭제"는 `aria-disabled="true"`이고 눌러도 요청을 보내지 않는다
 - Then "전체 선택"은 모든 항목을 고르고, 모두 고른 상태에서는 "전체 해제"로 바뀐다. 옆에 "N개 중 M개 선택"이 보인다
 - Then 체크박스는 지울 항목을 고르는 데만 쓴다. "주문하기"는 여전히 장바구니 전체를 주문하므로 처음에는 아무것도 고르지 않은 상태다
-- 검증: e2e: cart: ticked lines are removed together by 선택 삭제
+- 검증: e2e: CT-11 고른 항목만 한 번에 지운다
 
 ## 화면 상태
 

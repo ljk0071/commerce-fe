@@ -61,8 +61,28 @@ jobs:
           path: test-results
           retention-days: 7
 
+  # The TLA+ models of docs/planning. Its own job: it needs no browser, and the Checkout model alone takes minutes.
+  # ubuntu-latest comes with Java.
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: bash scripts/verify-specs.sh
+      - name: Upload the TLC logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tlc-logs
+          path: .tools/logs
+          include-hidden-files: true
+          retention-days: 7
+
   deploy:
-    needs: check
+    needs: [check, specs]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

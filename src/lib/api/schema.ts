@@ -1248,7 +1248,7 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description code: CART_EMPTY, OUT_OF_STOCK 또는 CART_CHANGED */
+            /** @description code: CART_EMPTY, OUT_OF_STOCK(재고나 maxPerOrder보다 많은 수량), CART_CHANGED 또는 CONFLICT(결제하지 않은 주문이 이미 한도만큼 있음) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1360,7 +1360,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description code: ORDER_NOT_PAYABLE 또는 PAYMENT_REJECTED */
+            /** @description code: ORDER_NOT_PAYABLE, PAYMENT_REJECTED 또는 CONFLICT(다른 요청이 이 주문을 처리하는 중) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1404,7 +1404,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description code: ORDER_NOT_CANCELLABLE */
+            /** @description code: ORDER_NOT_CANCELLABLE 또는 CONFLICT(다른 요청이 이 주문을 처리하는 중) */
             409: {
                 headers: {
                     [name: string]: unknown;

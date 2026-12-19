@@ -23,6 +23,8 @@ const SESSION_COOKIE = 'SESSION';
 const XSRF_COOKIE = 'XSRF-TOKEN';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 const FREE_SHIPPING_FROM = 50_000;
+/** Unpaid orders hold stock, so one shopper may keep only this many. The backend's commerce.orders.max-unpaid-orders. */
+const MAX_UNPAID_ORDERS = 5;
 const SHIPPING_FEE = 3_000;
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -461,6 +463,10 @@ export function createApp(options: AppOptions = {}) {
       const reviewed = new Map(expected?.map(({ productId, quantity }) => [productId, quantity]));
       if (expected && (reviewed.size !== expected.length || reviewed.size !== cart.size || [...cart].some(([id, quantity]) => reviewed.get(id) !== quantity))) {
         throw new ApiError(409, 'CART_CHANGED', '주문서를 연 뒤 장바구니가 바뀌었습니다. 바뀐 내용을 확인하고 다시 주문해 주세요.');
+      }
+      const unpaid = db.orders.filter((o) => o.userId === me.id && o.status === 'PENDING_PAYMENT').length;
+      if (unpaid >= MAX_UNPAID_ORDERS) {
+        throw new ApiError(409, 'CONFLICT', `결제하지 않은 주문이 ${MAX_UNPAID_ORDERS}건 있습니다. 주문 내역에서 결제하거나 취소한 뒤 다시 주문해 주세요.`);
       }
       const short = wanted.find((w) => w.quantity > w.product.stockQuantity);
       if (short) throw outOfStock(short.product);
