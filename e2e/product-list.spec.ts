@@ -116,7 +116,8 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
     test(`${name}: back puts the header as it was when the list was left, from the first frame`, async ({ page }) => {
       await page.goto("/");
       const listLinks = page.locator('#all-products ul[role="list"] article h2 a');
-      await expect(listLinks.first()).toBeVisible();
+      // Safari's script hides the header, so scrolling before it runs would leave the list with the header in view.
+      await hydrated(listLinks.first());
       // Down the list the way a reader goes there, so the header slides away as it does for them. Chrome hides it
       // on a real scroll (scroll-state query); Safari's script hides it on any scroll, and mobile WebKit has no wheel.
       if (name === "desktop" && test.info().project.name !== "webkit") {

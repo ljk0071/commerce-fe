@@ -6,6 +6,7 @@ import {
   confirmViaApi,
   createOrderViaApi,
   createUser,
+  DESKTOP,
   findProduct,
   putInCart,
   signIn,
@@ -18,7 +19,7 @@ import { fakeToss, TOSS_SDK_URL } from "./toss";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const VIEWPORTS = [
   { name: "390x844", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  { name: "1280x800", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false },
+  { name: "1280x800", ...DESKTOP, isMobile: false, hasTouch: false },
 ] as const;
 const SCHEMES = ["light", "dark"] as const;
 

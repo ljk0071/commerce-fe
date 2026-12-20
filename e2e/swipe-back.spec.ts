@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createUser, signIn } from "./support";
+import { createUser, hydrated, signIn } from "./support";
 
 /** An iPhone as far as the page can tell: a touch screen, and the user agent the gesture looks for. */
 const IPHONE = {
@@ -19,6 +19,9 @@ async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: 
   await page.evaluate(
     async ({ from, to, y }) => {
       const target = document.elementFromPoint(from, y) ?? document.body;
+      // Times of a 60 Hz finger, whatever the machine's frames take: the gesture reads the speed from them, and a row
+      // let go slowly rolls back to where it was.
+      let time = performance.now();
       // A plain event that carries the touch lists. Safari has no Touch or TouchEvent constructor for a page
       // to call, and the gesture reads nothing but these fields.
       const fire = (type: string, x: number) => {
@@ -26,6 +29,7 @@ async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: 
         const touches = type === "touchend" ? [] : [touch];
         const event = new Event(type, { cancelable: true, bubbles: true });
         Object.assign(event, { touches, targetTouches: touches, changedTouches: [touch] });
+        Object.defineProperty(event, "timeStamp", { value: (time += 16) });
         target.dispatchEvent(event);
       };
       const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
@@ -50,7 +54,8 @@ test.describe("iOS swipe back", () => {
   test("iphone: 상품 목록에서 상세로 들어간 뒤 오른쪽으로 밀면 목록으로 돌아온다", async ({ page }) => {
     await page.goto("/");
     const names = page.locator('#all-products ul[role="list"] article h2 a');
-    await expect(names.first()).toBeVisible();
+    // The gesture is a script. Clicked before the page hydrates, the link loads a page where it may not run yet.
+    await hydrated(names.first());
     await names.first().click();
     await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
 
@@ -65,7 +70,9 @@ test.describe("iOS swipe back", () => {
   test("iphone: 가로로 스크롤하는 큐레이션 줄의 사진 위에서도 끝에서 밀면 뒤로 가고, 왼쪽으로 밀면 줄이 넘어간다", async ({ page }) => {
     await page.goto("/?sort=PRICE_ASC");
     // To the front page through a link, so the tab holds a page behind it for the gesture to find.
-    await page.getByRole("banner").getByRole("link", { name: "첫마디 홈" }).click();
+    const home = page.getByRole("banner").getByRole("link", { name: "첫마디 홈" });
+    await hydrated(home);
+    await home.click();
     await expect(page).toHaveURL(/\/$/);
 
     const row = page.getByRole("region", { name: "새로 들어온 상품" }).locator('ul[role="list"]');
@@ -89,7 +96,9 @@ test.describe("iOS swipe back", () => {
     const user = await createUser(request);
     await signIn(context, user);
     await page.goto("/");
-    await page.locator('#all-products ul[role="list"] article h2 a').first().click();
+    const name = page.locator('#all-products ul[role="list"] article h2 a').first();
+    await hydrated(name);
+    await name.click();
     await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
 
     // The gesture takes every touch that lands this close to the left edge, which is where the bar's button

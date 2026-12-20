@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USES_MOCK } from "./env";
 import { CAPTION_KEY, installCaption, resetSteps, step, WATCHED } from "./steps";
-import { DESKTOP, findProduct } from "./support";
+import { DESKTOP, findProduct, hydrated } from "./support";
 import { answerTossTestWindow, fakeToss } from "./toss";
 
 /**
@@ -153,7 +153,9 @@ test("tour: every feature from browsing to a refunded order, as one shopper", as
   });
 
   await step(page, "결제한 주문 취소하기 (환불)", async () => {
-    await page.getByRole("button", { name: "주문 취소", exact: true }).click();
+    const cancel = page.getByRole("button", { name: "주문 취소", exact: true });
+    await hydrated(cancel);
+    await cancel.click();
     await page.getByRole("dialog", { name: "주문을 취소할까요?" }).getByRole("button", { name: "주문 취소하기" }).click();
     await expect(orderStatus(page)).toHaveAttribute("data-status", "CANCELLED");
     await expect(page.getByRole("button", { name: "주문 취소", exact: true })).toHaveCount(0);
