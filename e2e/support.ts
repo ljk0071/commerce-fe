@@ -2,7 +2,11 @@ import { expect, type APIRequestContext, type APIResponse, type BrowserContext, 
 import { API_BASE_URL, APP_URL } from "./env";
 
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
-export const DESKTOP = { viewport: { width: 1280, height: 800 } } as const;
+/**
+ * The scale is set because the webkit project is an iPhone 13, whose 3 would draw this viewport at 3840x2400. On the
+ * macOS CI runner (3 cores, 7 GB) that filled the memory, and pages stopped for seconds while it swapped.
+ */
+export const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } as const;
 
 /** Safari's Tab skips links and buttons unless the reader turns that on; Option+Tab reaches them, as its users do. */
 export const tabKey = (browserName: string) => (browserName === "webkit" ? "Alt+Tab" : "Tab");
