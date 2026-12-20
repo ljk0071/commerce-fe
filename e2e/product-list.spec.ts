@@ -191,8 +191,23 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       await page.goto("/");
       // A first visit decodes off the main thread, so scrolling never waits on a photo.
       expect(await decodings()).toEqual(["async"]);
-      await hydrated(page.locator('#all-products a[href^="/products/"]').first());
-      await page.locator('#all-products a[href^="/products/"]').first().click();
+      const product = page.locator('#all-products a[href^="/products/"]').first();
+      await hydrated(product);
+      // The app brings back at once only a photo that was shown, so leave after the ones on screen have loaded.
+      await product.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.querySelectorAll<HTMLImageElement>("main img")]
+              .filter((img) => {
+                const box = img.getBoundingClientRect();
+                return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+              })
+              .every((img) => img.complete && img.naturalWidth > 0),
+          ),
+        )
+        .toBe(true);
+      await product.click();
       await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
