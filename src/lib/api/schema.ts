@@ -288,6 +288,7 @@ export interface paths {
          *     같은 사용자가 같은 Idempotency-Key로 다시 보내면 새 주문을 만들지 않고 처음 만든 주문을 200으로 돌려준다.
          *     같은 키를 다른 요청 본문으로 쓰면 422 IDEMPOTENCY_KEY_REUSED.
          *     expectedItems를 보내면 지금 장바구니의 상품과 수량이 그와 똑같을 때만 주문한다. 다르면 409 CART_CHANGED이고 아무것도 바뀌지 않는다.
+         *     주문이 몰리면 차례를 기다리고, 오래 기다려도 차례가 오지 않으면 503이다. 아무것도 바뀌지 않았으므로 같은 Idempotency-Key로 다시 보내면 된다.
          *     이 동작은 spec/tla/Checkout.tla 의 CreateOrder 액션과 불변식으로 검증되어 있다.
          */
         post: operations["createOrder"];
@@ -1259,6 +1260,15 @@ export interface operations {
             };
             /** @description code: IDEMPOTENCY_KEY_REUSED */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: INTERNAL_ERROR. 주문이 몰려 기다리는 시간 안에 차례가 오지 않았다. detail을 보여 주고 다시 시도하게 한다 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

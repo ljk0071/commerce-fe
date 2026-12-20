@@ -6,46 +6,62 @@ export const TOSS_SDK_URL = "https://js.tosspayments.com/v2/standard";
 /** What the fake payment window does when the buyer presses pay. */
 export type FakeTossOutcome =
   | { kind: "approve"; paymentKey: string; amount?: number }
+  /** The buyer closes the window on a PC, where it is an iframe over the page. */
+  | { kind: "close" }
+  /** The buyer cancels on mobile, where Toss took over the page. */
   | { kind: "cancel" }
   | { kind: "reject"; code: string; message: string };
 
 /**
  * A stand-in for the Toss SDK v2 with the widget calls the app uses. renderPaymentMethods and renderAgreement draw
  * a small iframe each, like the real widget; requestPayment goes to successUrl or failUrl the way the Toss window does,
- * so the amount in the successUrl is the one setAmount got.
+ * so the amount in the successUrl is the one setAmount got. Error codes and the orderId rule are the real SDK's, measured
+ * on 2026-12-20.
  */
 const FAKE_SDK = String.raw`
 (() => {
   const state = (window.__fakeToss ??= { outcome: { kind: "approve", paymentKey: "tgen_fake" } });
-  const frame = (selector, title, body) => {
+  const frame = (selector, title, body, renderedCode) => {
     const host = document.querySelector(selector);
     if (!host) throw { code: "INVALID_SELECTOR", message: "selector " + selector + " not found" };
-    if (host.querySelector("iframe")) throw { code: "ALREADY_RENDERED", message: "one widget per selector" };
+    if (host.querySelector("iframe")) throw { code: renderedCode, message: "one widget per selector" };
     const iframe = document.createElement("iframe");
     iframe.title = title;
     iframe.style.cssText = "display:block;inline-size:100%;block-size:7rem;border:0;background:#fff";
     iframe.srcdoc = '<!doctype html><html lang="ko"><body style="font:16px sans-serif;margin:12px;color:#191f28">' + body + "</body></html>";
     host.append(iframe);
-    return { destroy: async () => iframe.remove() };
+    return { iframe, destroy: async () => iframe.remove() };
   };
   window.TossPayments = () => {
     return {
       widgets() {
         let amount;
+        let agreed = true;
         return {
           async setAmount(value) {
             amount = value;
           },
           async renderPaymentMethods(options) {
-            const widget = frame(options.selector, "결제 수단 (가짜 토스)", "<p>가짜 결제수단: 카드</p>");
-            return { ...widget, on() {} };
+            const widget = frame(options.selector, "결제 수단 (가짜 토스)", "<p>가짜 결제수단: 카드</p>", "PAYMENT_METHODS_WIDGET_ALREADY_RENDERED");
+            return { destroy: widget.destroy, on() {} };
           },
           async renderAgreement(options) {
-            const widget = frame(options.selector, "약관 동의 (가짜 토스)", "<p>[필수] 결제 서비스 이용 약관 동의함</p>");
-            return { ...widget, on() {} };
+            const terms = '<label><input type="checkbox" checked> [필수] 결제 서비스 이용 약관 동의</label>';
+            const { iframe, destroy } = frame(options.selector, "약관 동의 (가짜 토스)", terms, "AGREEMENT_WIDGET_ALREADY_RENDERED");
+            const listeners = [];
+            iframe.addEventListener("load", () => {
+              iframe.contentDocument.querySelector("input")?.addEventListener("change", (event) => {
+                agreed = event.target.checked;
+                for (const listener of listeners) listener({ agreedRequiredTerms: agreed });
+              });
+            });
+            return { destroy, on: (event, listener) => void (event === "agreementStatusChange" && listeners.push(listener)) };
           },
           async requestPayment(request) {
+            if (!/^[A-Za-z0-9_=-]{10,64}$/.test(request.orderId)) throw { code: "INVALID_PARAMETERS", message: "orderId: 10 to 64 letters, digits, -, _ or =" };
+            if (!agreed) throw { code: "NEED_AGREEMENT_WITH_REQUIRED_TERMS", message: "필수 약관에 동의해주세요." };
             const outcome = state.outcome;
+            if (outcome.kind === "close") throw { code: "USER_CANCEL", message: "사용자가 결제를 취소하였습니다" };
             if (outcome.kind === "approve") {
               const query = new URLSearchParams({
                 paymentType: "NORMAL",

@@ -73,21 +73,39 @@ test("payment: paying through the Toss widget shows PAID with the payment summar
 
 test("payment: closing the Toss window is a cancel, not an error, and the order can still be paid", async ({ page, request }) => {
   const { user, orderId } = await pendingOrder(page, request);
-  if (USES_MOCK) await fakeToss(page, { kind: "cancel" });
+  if (USES_MOCK) await fakeToss(page, { kind: "close" });
   await openPayment(page, orderId);
 
   await payButton(page).click();
-  if (!USES_MOCK) {
-    // On a PC Toss's window is an iframe: closing it rejects requestPayment with USER_CANCEL and the page stays.
-    await answerTossTestWindow(page, "close");
-    await expect(page).toHaveURL(`/orders/${orderId}/payment`);
-    await expect(page.getByRole("main").getByText("결제를 취소했습니다. 다시 결제하려면 결제하기를 눌러 주세요.")).toBeVisible();
-    await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
-    await expectPending(request, user, orderId);
-    return;
-  }
+  if (!USES_MOCK) await answerTossTestWindow(page, "close");
+  // On a PC Toss's window is an iframe: closing it rejects requestPayment with USER_CANCEL and the page stays.
+  await expect(page).toHaveURL(`/orders/${orderId}/payment`);
+  await expect(page.getByRole("main").getByText("결제를 취소했습니다. 다시 결제하려면 결제하기를 눌러 주세요.")).toBeVisible();
+  await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
+  await expectPending(request, user, orderId);
+});
 
-  // The fake window answers the way Toss does where it redirects (mobile): to failUrl with PAY_PROCESS_CANCELED.
+test("payment: unticking the required terms disables the pay button until they are ticked again", async ({ page, request }) => {
+  test.skip(!USES_MOCK, "The real terms widget is Toss's own markup; only the fake's checkbox is ours to drive.");
+  const { orderId } = await pendingOrder(page, request);
+  await fakeToss(page);
+  await openPayment(page, orderId);
+  const terms = page.frameLocator("#payment-agreement iframe").getByRole("checkbox");
+
+  await terms.uncheck();
+  await expect(payButton(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByText("필수 약관에 동의해야 결제할 수 있습니다.")).toBeVisible();
+  await terms.check();
+  await expect(payButton(page)).not.toHaveAttribute("aria-disabled");
+});
+
+test("payment: cancelling where Toss takes over the page (mobile) comes back to the fail page as a cancel", async ({ page, request }) => {
+  test.skip(!USES_MOCK, "Toss's test window redirects only on a phone.");
+  const { user, orderId } = await pendingOrder(page, request);
+  await fakeToss(page, { kind: "cancel" });
+  await openPayment(page, orderId);
+
+  await payButton(page).click();
   await expect(page).toHaveURL(new RegExp(`^${APP_URL}/orders/${orderId}/payment/fail\\?code=PAY_PROCESS_CANCELED`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("결제를 취소했습니다");
   await expect(page.getByText(/오류 코드/)).toHaveCount(0);

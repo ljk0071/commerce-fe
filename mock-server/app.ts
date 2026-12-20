@@ -3,19 +3,20 @@
 // X-XSRF-TOKEN header on unsafe methods. The social login browser paths live in oauth.ts; Toss Payments calls go through toss.ts.
 import { randomBytes } from 'node:crypto';
 import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { components, operations } from '../src/lib/api/schema.ts';
 import { byIdDesc, newId } from './ids.ts';
 import { BINDING, cookie, createOAuth } from './oauth.ts';
 import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
-import { check, type FieldError, type Rule, type Shape } from './validate.ts';
+import { check, type FieldError, type FieldErrors, type Rule, type Shape } from './validate.ts';
 
 type Schemas = components['schemas'];
 type Money = Schemas['Money'];
 type OrderStatus = Schemas['OrderStatus'];
 type Action = Schemas['OrderResponse']['allowedActions'][number];
 
-export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway };
+export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway; orderWaitMs?: number };
 
 /** The backend's server.servlet.session.timeout: a session ends after 30 minutes without a request. */
 const SESSION_IDLE_MS = 30 * 60_000;
@@ -26,6 +27,10 @@ const FREE_SHIPPING_FROM = 50_000;
 /** Unpaid orders hold stock, so one shopper may keep only this many. The backend's commerce.orders.max-unpaid-orders. */
 const MAX_UNPAID_ORDERS = 5;
 const SHIPPING_FEE = 3_000;
+/** BCrypt's limit, which the backend checks on top of the contract's 64 characters. */
+const MAX_PASSWORD_BYTES = 72;
+/** Toss statuses of a payment that was not approved. */
+const NOT_APPROVED = new Set(['ABORTED', 'EXPIRED', 'CANCELED', 'PARTIAL_CANCELED']);
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The backend's message for a value of the wrong type (GlobalExceptionHandler.INVALID_VALUE). */
@@ -116,11 +121,19 @@ class ApiError extends Error {
   }
 }
 
-const invalid = (errors: FieldError[], detail = errors.length === 1 ? errors[0]!.message : '입력한 내용을 확인해 주세요.') =>
-  new ApiError(400, 'VALIDATION_FAILED', detail, errors);
-const notFound = (detail: string) => new ApiError(404, 'NOT_FOUND', detail);
+const invalid = (errors?: FieldError[]) => new ApiError(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.', errors);
+const notFound = () => new ApiError(404, 'NOT_FOUND', '요청한 정보를 찾을 수 없습니다.');
+const unsupported = (status: 405 | 415) => new ApiError(status, 'UNSUPPORTED_REQUEST', '지원하지 않는 요청입니다.');
 const outOfStock = (p: Product) => new ApiError(409, 'OUT_OF_STOCK', `${p.name} 상품의 재고가 부족합니다. 남은 수량은 ${p.stockQuantity}개입니다.`);
-const notPayable = (o: Order) => new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATUS_PHRASE[o.status]} 주문은 결제할 수 없습니다.`);
+const amountMismatch = () => new ApiError(422, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다. 결제를 다시 시작해 주세요.');
+const approvalUnknown = () => new ApiError(500, 'INTERNAL_ERROR', '결제 승인 결과를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+const refundUnknown = () =>
+  new ApiError(500, 'INTERNAL_ERROR', '결제 취소(환불) 결과를 아직 확인하지 못했습니다. 환불이 확인되면 주문이 취소됩니다. 잠시 뒤 주문을 다시 확인해 주세요.');
+
+function requirePayable(o: Order, at: Date) {
+  if (!ALLOWED_ACTIONS[o.status].includes('PAY')) throw new ApiError(409, 'ORDER_NOT_PAYABLE', `${STATUS_PHRASE[o.status]} 주문은 결제할 수 없습니다.`);
+  if (o.paymentDueAt.getTime() <= at.getTime()) throw new ApiError(409, 'ORDER_NOT_PAYABLE', '결제 기한이 지난 주문은 결제할 수 없습니다.');
+}
 const rejected = ({ code, message }: TossFailure) => new ApiError(409, 'PAYMENT_REJECTED', message, undefined, code);
 
 type Req = { params: Record<string, string>; query: URLSearchParams; headers: IncomingHttpHeaders; body: string; now: Date; user: () => User };
@@ -129,22 +142,24 @@ type Reply = { status: number; body: unknown; cookies?: string[] };
 type Route = (r: Req) => Reply | Promise<Reply>;
 const ok = (body: unknown): Reply => ({ status: 200, body });
 
-function validated<T>(input: Record<string, unknown>, fields: Shape<T>): T {
-  const errors: FieldError[] = [];
+function validated<T>(input: Record<string, unknown>, fields: Shape<T>, from: 'body' | 'query'): T {
+  const errors: FieldErrors = [];
   const value = check(input, { type: 'object', label: '요청', fields }, '', errors);
+  if (errors.unreadable && from === 'body') throw invalid();
   if (errors.length > 0) throw invalid(errors);
   return value as T;
 }
 
 function parseBody<T>(r: Req, fields: Shape<T>): T {
+  if (!/^application\/json\s*(;|$)/i.test(r.headers['content-type'] ?? '')) throw unsupported(415);
   let json: unknown;
   try {
     json = JSON.parse(r.body);
   } catch {
-    throw invalid([], '요청 본문을 읽을 수 없습니다.');
+    throw invalid();
   }
-  if (typeof json !== 'object' || json === null || Array.isArray(json)) throw invalid([], '요청 본문을 읽을 수 없습니다.');
-  return validated(json as Record<string, unknown>, fields);
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) throw invalid();
+  return validated(json as Record<string, unknown>, fields, 'body');
 }
 
 function parseQuery<T>(r: Req, fields: Shape<T>): T {
@@ -153,7 +168,7 @@ function parseQuery<T>(r: Req, fields: Shape<T>): T {
     const raw = r.query.get(name) || undefined;
     input[name] = rule.type === 'integer' && raw !== undefined && /^-?\d+$/.test(raw) ? Number(raw) : raw;
   }
-  return validated(input, fields);
+  return validated(input, fields, 'query');
 }
 
 /** Like the backend: an id that is not a UUID is 400 VALIDATION_FAILED on that parameter, a well-formed unknown one 404. */
@@ -260,7 +275,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 }
 
 export function createApp(options: AppOptions = {}) {
-  const { now = () => new Date(), latencyMs = 0, failRate = 0 } = options;
+  const { now = () => new Date(), latencyMs = 0, failRate = 0, orderWaitMs = 10_000 } = options;
   const toss = options.toss ?? createFakeToss(now);
   const db = seed();
   const products = new Map(db.products.map((p) => [p.id, p]));
@@ -268,13 +283,23 @@ export function createApp(options: AppOptions = {}) {
   const carts = new Map<string, Map<string, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
   const customerKeys = new Map<string, string>();
-  const orderLocks = new Map<string, Promise<unknown>>();
+  const busyOrders = new Set<string>();
+  /** The order each paymentKey was first confirmed for. */
+  const paymentOrders = new Map<string, string>();
 
-  /** Runs one state change on an order at a time, like the backend's row lock, so a refresh cannot confirm twice. */
-  function locked<T>(order: Order, task: () => Promise<T>): Promise<T> {
-    const run = (orderLocks.get(order.id) ?? Promise.resolve()).then(task);
-    orderLocks.set(order.id, run.catch(() => undefined));
-    return run;
+  /** Runs one state change on an order at a time, like the backend's order lease: a request that waited too long gets 409. */
+  async function locked<T>(order: Order, task: () => Promise<T>): Promise<T> {
+    const giveUpAt = performance.now() + orderWaitMs;
+    while (busyOrders.has(order.id)) {
+      if (performance.now() >= giveUpAt) throw new ApiError(409, 'CONFLICT', '다른 요청이 이 주문을 처리하고 있습니다. 잠시 뒤 다시 시도해 주세요.');
+      await sleep(50);
+    }
+    busyOrders.add(order.id);
+    try {
+      return await task();
+    } finally {
+      busyOrders.delete(order.id);
+    }
   }
 
   /** Toss's customerKey: fixed per user and unguessable. */
@@ -334,7 +359,7 @@ export function createApp(options: AppOptions = {}) {
 
   function ownOrder(user: User, id: string): Order {
     const order = db.orders.find((o) => o.id === id && o.userId === user.id);
-    if (!order) throw notFound('주문을 찾을 수 없습니다.');
+    if (!order) throw notFound();
     return order;
   }
 
@@ -346,16 +371,19 @@ export function createApp(options: AppOptions = {}) {
     order.cancelledAt = at;
   }
 
+  /** Skips an order that another request holds: its payment may be going through right now. */
   function expireOverdueOrders(at: Date) {
     for (const order of db.orders) {
-      if (order.status === 'PENDING_PAYMENT' && order.paymentDueAt.getTime() <= at.getTime()) cancel(order, order.paymentDueAt);
+      if (!busyOrders.has(order.id) && order.status === 'PENDING_PAYMENT' && order.paymentDueAt.getTime() <= at.getTime()) cancel(order, order.paymentDueAt);
     }
   }
 
   async function refund(order: Order) {
     if (order.status !== 'PAID' || !order.payment?.paymentKey) return;
-    const result = await toss.cancel(order.payment.paymentKey, '구매자가 주문을 취소했습니다.');
-    if (!result.ok && result.error.code !== 'ALREADY_CANCELED_PAYMENT') {
+    const result = await toss.cancel(order.payment.paymentKey, '구매자 요청 취소').catch(() => {
+      throw refundUnknown();
+    });
+    if (!result.ok) {
       throw new ApiError(500, 'INTERNAL_ERROR', '결제를 취소(환불)하지 못했습니다. 주문은 결제 완료 상태 그대로입니다. 잠시 뒤 다시 시도해 주세요.');
     }
   }
@@ -363,8 +391,11 @@ export function createApp(options: AppOptions = {}) {
   const routes: Record<string, Route> = {
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
+      if (Buffer.byteLength(body.password) > MAX_PASSWORD_BYTES) {
+        throw invalid([{ field: 'password', message: '비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.' }]);
+      }
       if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입한 이메일입니다.');
-      const user: User = { id: newId(), email: body.email, name: body.name, passwordHash: hashPassword(body.password) };
+      const user: User = { id: newId(), email: body.email.toLowerCase(), name: body.name, passwordHash: hashPassword(body.password) };
       db.users.push(user);
       return logIn(r, user, 201);
     },
@@ -404,7 +435,7 @@ export function createApp(options: AppOptions = {}) {
 
     'GET /products/:productId': (r) => {
       const product = products.get(pathId(r, 'productId'));
-      if (!product) throw notFound('상품을 찾을 수 없습니다.');
+      if (!product) throw notFound();
       return ok(toDetail(product));
     },
 
@@ -415,7 +446,7 @@ export function createApp(options: AppOptions = {}) {
       const productId = pathId(r, 'productId');
       const { quantity } = parseBody(r, SET_CART_ITEM);
       const product = products.get(productId);
-      if (!product) throw notFound('상품을 찾을 수 없습니다.');
+      if (!product) throw notFound();
       if (quantity > product.maxPerOrder) throw invalid([{ field: 'quantity', message: `한 번에 최대 ${product.maxPerOrder}개까지 담을 수 있습니다.` }]);
       if (quantity > product.stockQuantity) throw outOfStock(product);
       return ok(toCart(cartOf(me).set(productId, quantity)));
@@ -499,7 +530,7 @@ export function createApp(options: AppOptions = {}) {
     'POST /orders/:orderId/payment/checkout': (r) => {
       const me = r.user();
       const order = ownOrder(me, pathId(r, 'orderId'));
-      if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
+      requirePayable(order, r.now);
       const checkout: Schemas['PaymentCheckoutResponse'] = {
         clientKey: toss.clientKey,
         customerKey: customerKeyOf(me),
@@ -523,19 +554,25 @@ export function createApp(options: AppOptions = {}) {
       return locked(order, async () => {
         if (replay(key, fingerprint)) return ok(toOrder(order));
         if (order.status === 'PAID' && order.payment?.paymentKey === body.paymentKey) return ok(toOrder(order));
-        if (!ALLOWED_ACTIONS[order.status].includes('PAY')) throw notPayable(order);
-        if (body.tossOrderId !== order.tossOrderId || body.amount !== orderTotal(order).amount) {
-          throw new ApiError(422, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다. 결제를 다시 시작해 주세요.');
-        }
-        const result = await toss.confirm({ paymentKey: body.paymentKey, orderId: body.tossOrderId, amount: body.amount });
+        requirePayable(order, now());
+        if (body.tossOrderId !== order.tossOrderId || body.amount !== orderTotal(order).amount) throw amountMismatch();
+        if ((paymentOrders.get(body.paymentKey) ?? order.id) !== order.id) throw amountMismatch();
+        paymentOrders.set(body.paymentKey, order.id);
+        const result = await toss.confirm({ paymentKey: body.paymentKey, orderId: body.tossOrderId, amount: body.amount }).catch(() => {
+          throw approvalUnknown();
+        });
         if (!result.ok) throw rejected(result.error);
         const approval = result.value;
-        if (approval.status !== 'DONE') {
-          await toss.cancel(body.paymentKey, '입금을 기다리는 결제수단은 받지 않습니다.');
+        if (approval.status === 'WAITING_FOR_DEPOSIT') {
+          // Only a confirmed cancel is a rejection: otherwise the buyer may still deposit money.
+          const cancelled = await toss.cancel(body.paymentKey, '지원하지 않는 결제수단').catch(() => undefined);
+          if (!cancelled?.ok) throw approvalUnknown();
           throw rejected({ code: approval.status, message: '지원하지 않는 결제수단입니다. 다른 결제수단으로 다시 결제해 주세요.' });
         }
+        if (NOT_APPROVED.has(approval.status)) throw rejected({ code: approval.status, message: '결제가 승인되지 않았습니다. 다시 결제해 주세요.' });
+        if (approval.status !== 'DONE') throw approvalUnknown();
         order.status = 'PAID';
-        order.paidAt = r.now;
+        order.paidAt = now();
         order.payment = { paymentKey: body.paymentKey, method: approval.method, approvedAt: approval.approvedAt, receiptUrl: approval.receiptUrl };
         idempotencyKeys.set(key, { fingerprint, order });
         return ok(toOrder(order));
@@ -564,7 +601,7 @@ export function createApp(options: AppOptions = {}) {
       const body = await readBody(req);
       if (!url.pathname.startsWith('/api/v1/')) {
         const page = oauth.browser(req.method, url, req.headers, body, now());
-        if (!page) throw notFound('요청한 주소를 찾을 수 없습니다.');
+        if (!page) throw notFound();
         return send(res, page.status, page.headers['content-type'] ?? 'text/plain', page.body, page.headers);
       }
 
@@ -580,12 +617,6 @@ export function createApp(options: AppOptions = {}) {
 
       const at = now();
       expireOverdueOrders(at);
-      const matches = table.filter((route) => route.pattern.test(url.pathname));
-      const route = matches.find((candidate) => candidate.method === req.method);
-      if (!route) {
-        if (matches.length > 0) throw new ApiError(405, 'UNSUPPORTED_REQUEST', '지원하지 않는 요청입니다.');
-        throw notFound('요청한 주소를 찾을 수 없습니다.');
-      }
       const user = () => {
         const id = cookie(req.headers, SESSION_COOKIE);
         const session = id === undefined ? undefined : sessions.get(id);
@@ -593,6 +624,13 @@ export function createApp(options: AppOptions = {}) {
         session.lastAccessedAt = at.getTime();
         return session.user;
       };
+      const matches = table.filter((route) => route.pattern.test(url.pathname));
+      const route = matches.find((candidate) => candidate.method === req.method);
+      if (!route) {
+        // Like the backend, only someone logged in learns whether the path exists.
+        user();
+        throw matches.length > 0 ? unsupported(405) : notFound();
+      }
       const params = route.pattern.exec(url.pathname)?.groups ?? {};
       const reply = await route.handle({ params, query: url.searchParams, headers: req.headers, body, now: at, user });
       const cookies = [...(issuedXsrf && !reply.cookies?.some((c) => c.startsWith(`${XSRF_COOKIE}=`)) ? [issuedXsrf] : []), ...(reply.cookies ?? [])];

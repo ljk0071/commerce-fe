@@ -123,7 +123,7 @@
 
 목 서버로 돌 때와 실제 백엔드로 돌 때 토스 쪽이 다르다.
 
-- 목 서버: `e2e/toss.ts`의 `fakeToss`가 토스 SDK 스크립트(`https://js.tosspayments.com/v2/standard`)를 가짜로 바꾼다. 가짜는 위젯마다 iframe 하나를 그리고, 결제 버튼을 누르면 토스 결제창처럼 `successUrl`이나 `failUrl`로 이동한다. 목 서버는 `MOCK_TOSS=fake`로 떠서 네트워크 없이 승인하고, `fail_`로 시작하는 결제 키는 거절, `refund_fail_`로 시작하는 결제의 환불은 실패시킨다.
+- 목 서버: `e2e/toss.ts`의 `fakeToss`가 토스 SDK 스크립트(`https://js.tosspayments.com/v2/standard`)를 가짜로 바꾼다. 가짜는 위젯마다 iframe 하나를 그리고, 결제 버튼을 누르면 토스 결제창처럼 `successUrl`이나 `failUrl`로 이동한다. PC에서 창을 닫는 경우(`close`)는 이동하지 않고 `USER_CANCEL`로 거절한다. 목 서버는 `MOCK_TOSS=fake`로 떠서 네트워크 없이 승인하고, `fail_`로 시작하는 결제 키는 거절, `refund_fail_`로 시작하는 결제의 환불은 거절한다.
 - 실제 백엔드(`API_BASE_URL`): 진짜 SDK와 위젯이 백엔드의 테스트 클라이언트 키로 뜨고, `answerTossTestWindow`가 토스 테스트 결제창(위젯 기본값인 퀵계좌이체 데모)을 끝까지 누른다. 데모가 미리 넣어 둔 테스트 휴대폰 번호로 다음, 화면에 적힌 테스트 비밀번호 000000, 결제하기, 000000 순서다. 토스 테스트 환경이 승인하고 돈은 나가지 않는다. 백엔드는 토스 테스트 API로 승인하고, 주문을 취소하면 환불도 토스 테스트 API로 한다.
 - 실제 토스에서 거절을 만들 때는 `alterSuccessUrl`로 결제창이 돌아오는 `successUrl`의 값을 바꾼다. 토스가 발급하지 않은 결제 키면 토스 승인 API가 거절하고, 금액을 바꾸면 백엔드가 토스를 부르기 전에 `PAYMENT_AMOUNT_MISMATCH`로 막는다.
 - PC에서 토스 결제창은 iframe이라, 닫으면 페이지를 떠나지 않고 `USER_CANCEL`로 끝난다. 가짜는 리다이렉트 방식(모바일)처럼 `failUrl`로 간다. 결제창 닫기 테스트는 모드별로 그 동작을 확인한다.

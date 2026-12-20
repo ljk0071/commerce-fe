@@ -1,7 +1,7 @@
 // HTTP-level tests for the mock server: the behaviors the frontend, its e2e tests and the backend developer rely on.
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type AppOptions } from './app.ts';
 import { byIdDesc, categoryId, orderId, productId, userId } from './ids.ts';
 import { seed, type Product } from './seed.ts';
@@ -268,8 +268,9 @@ describe('auth', () => {
   });
 
   it('answers a method a path does not take with 405 UNSUPPORTED_REQUEST', async () => {
-    const { call } = await start();
-    const res = await call('GET', '/api/v1/auth/login');
+    const { call, login } = await start();
+    expect((await call('GET', '/api/v1/auth/login')).status).toBe(401);
+    const res = await call('GET', '/api/v1/auth/login', { token: await login() });
     expect(res.status).toBe(405);
     expect(res.body.code).toBe('UNSUPPORTED_REQUEST');
   });
@@ -607,10 +608,10 @@ describe('payments (Toss)', () => {
     return { gateway, confirms, cancels };
   }
 
-  async function setup(overrides: Partial<TossGateway> = {}) {
+  async function setup(overrides: Partial<TossGateway> = {}, options: AppOptions = {}) {
     const time = clock();
     const toss = recordingToss(time.now, overrides);
-    const app = await start({ now: time.now, toss: toss.gateway });
+    const app = await start({ now: time.now, toss: toss.gateway, ...options });
     const token = await app.login();
     const placeOrder = async () => {
       await app.putItem(token, cheap.id, 2);
@@ -755,7 +756,7 @@ describe('payments (Toss)', () => {
   it('refunds a PAID order through Toss once when it is cancelled, and keeps it PAID when the refund fails', async () => {
     let refundWorks = false;
     const cancel: TossGateway['cancel'] = async () =>
-      refundWorks ? { ok: true, value: null } : { ok: false, error: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING', message: '내부 시스템 처리 작업이 실패했습니다.' } };
+      refundWorks ? { ok: true, value: null } : { ok: false, error: { code: 'NOT_CANCELABLE_PAYMENT', message: '취소 할 수 없는 결제 입니다.' } };
     const { placeOrder, checkout, confirm, call, token, getOrder, product, toss } = await setup({ cancel });
     const before = (await product(cheap.id)).stockQuantity;
     const placed = await placeOrder();
@@ -764,6 +765,7 @@ describe('payments (Toss)', () => {
 
     const failed = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
     expect(failed.status).toBe(500);
+    expect(failed.body.detail).toContain('주문은 결제 완료 상태 그대로입니다');
     expect((await getOrder(placed.id)).status).toBe('PAID');
     refundWorks = true;
     const cancelled = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
@@ -773,6 +775,86 @@ describe('payments (Toss)', () => {
     expect(again.body).toEqual(cancelled.body);
     expect(toss.cancels).toEqual(['tgen_refund', 'tgen_refund']);
     expect((await product(cheap.id)).stockQuantity).toBe(before);
+  });
+
+  it('answers 500 with its own message when Toss does not tell whether it approved or refunded, and a retry works', async () => {
+    const fake = createFakeToss();
+    let answers = false;
+    const whenAnswering = <T,>(reply: () => Promise<T>) => (answers ? reply() : Promise.reject(new Error('timeout')));
+    const { placeOrder, checkout, confirm, call, token, getOrder } = await setup({
+      confirm: (request) => whenAnswering(() => fake.confirm(request)),
+      cancel: (paymentKey, reason) => whenAnswering(() => fake.cancel(paymentKey, reason)),
+    });
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    const body = { paymentKey: 'tgen_unknown', tossOrderId, amount: amount.amount };
+    const key = randomUUID();
+
+    const unknown = await confirm(placed.id, body, key);
+    expect(unknown.status).toBe(500);
+    expect(unknown.body.detail).toContain('결제 승인 결과를 확인하지 못했습니다');
+    expect((await getOrder(placed.id)).status).toBe('PENDING_PAYMENT');
+    answers = true;
+    expect((await confirm(placed.id, body, key)).body.status).toBe('PAID');
+
+    answers = false;
+    const refund = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+    expect(refund.status).toBe(500);
+    expect(refund.body.detail).toContain('환불이 확인되면 주문이 취소됩니다');
+    expect((await getOrder(placed.id)).status).toBe('PAID');
+    answers = true;
+    expect((await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token })).body.status).toBe('CANCELLED');
+  });
+
+  it('does not call a deposit payment rejected until Toss confirms its cancel', async () => {
+    const { placeOrder, checkout, confirm } = await setup({
+      confirm: async () => ({ ok: true, value: { status: 'WAITING_FOR_DEPOSIT', method: '가상계좌', approvedAt: new Date(), receiptUrl: null } }),
+      cancel: async () => ({ ok: false, error: { code: 'NOT_CANCELABLE_PAYMENT', message: '취소 할 수 없는 결제 입니다.' } }),
+    });
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+
+    expect((await confirm(placed.id, { paymentKey: 'tgen_va', tossOrderId, amount: amount.amount })).status).toBe(500);
+  });
+
+  it('refuses a paymentKey that another order already used, without calling Toss', async () => {
+    const { placeOrder, checkout, confirm, toss } = await setup();
+    const first = await placeOrder();
+    const second = await placeOrder();
+    const a = await checkout(first.id);
+    const b = await checkout(second.id);
+    await confirm(first.id, { paymentKey: 'tgen_shared', tossOrderId: a.tossOrderId, amount: a.amount.amount });
+
+    const reused = await confirm(second.id, { paymentKey: 'tgen_shared', tossOrderId: b.tossOrderId, amount: b.amount.amount });
+
+    expect(reused.status).toBe(422);
+    expect(reused.body.code).toBe('PAYMENT_AMOUNT_MISMATCH');
+    expect(toss.confirms).toHaveLength(1);
+  });
+
+  it('answers 409 CONFLICT to a request that waited too long for an order, and does not expire an order being paid', async () => {
+    let approve = () => {};
+    const approved = new Promise<void>((resolve) => (approve = resolve));
+    const { placeOrder, checkout, confirm, call, token, time, product } = await setup(
+      { confirm: async (request) => (await approved, createFakeToss().confirm(request)) },
+      { orderWaitMs: 0 },
+    );
+    const placed = await placeOrder();
+    const { tossOrderId, amount } = await checkout(placed.id);
+    const reserved = (await product(cheap.id)).stockQuantity;
+    const paying = confirm(placed.id, { paymentKey: 'tgen_slow', tossOrderId, amount: amount.amount });
+    await vi.waitFor(async () => {
+      const busy = await call('POST', `/api/v1/orders/${placed.id}/cancel`, { token });
+      expect(busy.status).toBe(409);
+      expect(busy.body.code).toBe('CONFLICT');
+    });
+
+    time.advance(31 * MINUTE);
+    expect((await product(cheap.id)).stockQuantity).toBe(reserved);
+    approve();
+    // The session idles out after 30 minutes too, but this request was authenticated before that.
+    expect((await paying).body).toMatchObject({ status: 'PAID', cancelledAt: null });
+    expect((await product(cheap.id)).stockQuantity).toBe(reserved);
   });
 
   it('cancels a seeded PAID order without calling Toss, since Toss never saw it', async () => {
@@ -955,7 +1037,8 @@ describe('social login', () => {
     expect((await go('GET', '/login/oauth2/code/kakao?code=allow')).status).toBe(404);
     expect((await exchange('')).body.code).toBe('VALIDATION_FAILED');
     const missingBinding = await call('POST', '/api/v1/auth/oauth/token', { body: { code: 'any-code' } });
-    expect(missingBinding.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ field: 'binding' }] });
+    expect(missingBinding.body.code).toBe('VALIDATION_FAILED');
+    expect((await exchange('any-code', 'short')).body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ field: 'binding' }] });
   });
 });
 
@@ -963,10 +1046,10 @@ describe('errors', () => {
   it('reports every invalid field with its JSON path', async () => {
     const { call, login, order } = await start();
     const token = await login();
-    const bad = await order(token, randomUUID(), { recipient: '', phone: '02-123-4567', address1: 'x'.repeat(101), memo: 7 });
+    const bad = await order(token, randomUUID(), { recipient: '', phone: '02-123-4567', postalCode: '123', address1: 'x'.repeat(101), memo: 'x'.repeat(101) });
     expect(bad.status).toBe(400);
     expect(bad.headers.get('content-type')).toBe('application/problem+json');
-    expect(bad.body).toMatchObject({ type: 'about:blank', title: 'Bad Request', status: 400, code: 'VALIDATION_FAILED', instance: '/api/v1/orders' });
+    expect(bad.body).toMatchObject({ type: 'about:blank', title: 'Bad Request', status: 400, detail: '입력값을 확인해 주세요.', code: 'VALIDATION_FAILED', instance: '/api/v1/orders' });
     expect(bad.body.errors.map((e: { field: string }) => e.field)).toEqual([
       'shippingAddress.recipient',
       'shippingAddress.phone',
@@ -975,8 +1058,12 @@ describe('errors', () => {
       'shippingAddress.memo',
     ]);
     expect(bad.body.errors.every((e: { message: string }) => /[가-힣]/.test(e.message))).toBe(true);
-    const empty = await call('POST', '/api/v1/orders', { token, key: randomUUID(), body: {} });
-    expect(empty.body.errors).toEqual([{ field: 'shippingAddress', message: '배송지를 입력해 주세요.' }]);
+    // Like the backend, a body with a missing value or the wrong JSON type cannot be read, so no field is named.
+    for (const body of [{}, { shippingAddress: { ...ADDRESS, memo: 7 } }]) {
+      const unreadable = await call('POST', '/api/v1/orders', { token, key: randomUUID(), body });
+      expect(unreadable.status).toBe(400);
+      expect(unreadable.body).not.toHaveProperty('errors');
+    }
 
     const noKey = await call('POST', '/api/v1/orders', { token, body: { shippingAddress: ADDRESS } });
     expect(noKey.body.errors).toEqual([{ field: 'Idempotency-Key', message: expect.any(String) }]);
@@ -990,7 +1077,8 @@ describe('errors', () => {
     expect((await call('GET', '/api/v1/products/abc')).body.errors).toEqual([{ field: 'productId', message: expect.any(String) }]);
     expect((await call('GET', '/api/v1/orders/0', { token })).body.errors[0].field).toBe('orderId');
     expect((await call('GET', `/api/v1/orders/${MISSING}`, { token })).body.code).toBe('NOT_FOUND');
-    expect((await call('PUT', `/api/v1/cart/items/${productId(1)}`, { token, body: { quantity: 1.5 } })).body.errors[0].field).toBe('quantity');
+    expect((await call('PUT', `/api/v1/cart/items/${productId(1)}`, { token, body: { quantity: 1.5 } })).status).toBe(400);
+    expect((await call('PUT', `/api/v1/cart/items/${productId(1)}`, { token, body: { quantity: 0 } })).body.errors[0].field).toBe('quantity');
 
     const signup = await call('POST', '/api/v1/auth/signup', { body: { email: 'nope', password: 'short', name: '' } });
     expect(signup.body.errors).toEqual([
@@ -1007,16 +1095,32 @@ describe('errors', () => {
     ]);
     const malformed = await call('POST', '/api/v1/auth/login', { raw: '{"email":' });
     expect(malformed.status).toBe(400);
-    expect(malformed.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [] });
+    expect(malformed.body.code).toBe('VALIDATION_FAILED');
+    expect(malformed.body).not.toHaveProperty('errors');
+  });
+
+  it('refuses a body that is not JSON with 415, and a password over 72 bytes', async () => {
+    const { origin, call } = await start();
+    const form = await fetch(`${origin}/api/v1/auth/login`, { method: 'POST', headers: { cookie: `XSRF-TOKEN=${XSRF}`, 'x-xsrf-token': XSRF, 'content-type': 'text/plain' }, body: '{}' });
+    expect(form.status).toBe(415);
+    expect((await form.json()).code).toBe('UNSUPPORTED_REQUEST');
+
+    const korean = await call('POST', '/api/v1/auth/signup', { body: { email: 'long@example.com', password: '가'.repeat(25), name: '긴 비밀번호' } });
+    expect(korean.status).toBe(400);
+    expect(korean.body.errors[0].field).toBe('password');
+    const upper = await call('POST', '/api/v1/auth/signup', { body: { email: 'Upper@Example.com', password: '가'.repeat(24), name: '대문자' } });
+    expect(upper.body.user.email).toBe('upper@example.com');
   });
 
   it('answers unknown routes with a NOT_FOUND problem', async () => {
-    const { call } = await start();
-    const res = await call('GET', '/api/v1/nope?x=1');
+    const { call, login } = await start();
+    const token = await login();
+    expect((await call('GET', '/api/v1/nope')).status).toBe(401);
+    const res = await call('GET', '/api/v1/nope?x=1', { token });
     expect(res.status).toBe(404);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
     expect(res.body).toEqual({ type: 'about:blank', title: 'Not Found', status: 404, detail: expect.any(String), instance: '/api/v1/nope', code: 'NOT_FOUND' });
-    expect((await call('DELETE', '/api/v1/products')).body.code).toBe('UNSUPPORTED_REQUEST');
+    expect((await call('DELETE', '/api/v1/products', { token })).body.code).toBe('UNSUPPORTED_REQUEST');
     expect((await call('GET', '/elsewhere')).body.code).toBe('NOT_FOUND');
   });
 

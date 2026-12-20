@@ -4,14 +4,27 @@ import { createFakeToss, createSandboxToss } from './toss.ts';
 
 type Sent = { url: string; init: RequestInit };
 
-function tossAnswering(status: number, body: unknown) {
+type Reply = { status: number; body: unknown } | 'no answer';
+
+/** Answers each request with the next reply, and every later one with the last. */
+function tossReplying(...replies: Reply[]) {
   const sent: Sent[] = [];
   const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const reply = replies[Math.min(sent.length, replies.length - 1)]!;
     sent.push({ url: String(url), init: init! });
-    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (reply === 'no answer') throw new TypeError('fetch failed');
+    return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'content-type': 'application/json' } });
   }) as typeof globalThis.fetch;
-  return { toss: createSandboxToss({ clientKey: 'test_gck_x', secretKey: 'test_gsk_secret', fetch }), sent };
+  return { toss: createSandboxToss({ clientKey: 'test_gck_x', secretKey: 'test_gsk_secret', fetch, processingBackoffMs: 0 }), sent };
 }
+const tossAnswering = (status: number, body: unknown) => tossReplying({ status, body });
+
+const FAILED: Reply = { status: 500, body: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING', message: '내부 시스템 처리 작업이 실패했습니다.' } };
+const PROCESSING: Reply = { status: 409, body: { code: 'IDEMPOTENT_REQUEST_PROCESSING', message: '이전 멱등 요청이 처리중입니다.' } };
+const REFUSED: Reply = { status: 403, body: { code: 'NOT_CANCELABLE_PAYMENT', message: '취소 할 수 없는 결제 입니다.' } };
+const REQUEST = { paymentKey: 'tgen_1', orderId: 'order-1', amount: 1000 };
+const payment = (status: string): Reply => ({ status: 200, body: { status, orderId: 'order-1', totalAmount: 1000, method: '카드' } });
+const methods = (sent: Sent[]) => sent.map(({ init }) => init.method);
 
 const header = (sent: Sent, name: string) => new Headers(sent.init.headers).get(name);
 
@@ -56,6 +69,44 @@ describe('sandbox Toss gateway', () => {
     await expect(toss.confirm({ paymentKey: 'tgen_1', orderId: 'order-1', amount: 1000 })).rejects.toThrow('Toss answered 500');
   });
 
+  it('sends an unanswered confirm again with the same key, waits while Toss works on it, and looks the payment up at last', async () => {
+    const resent = tossReplying('no answer', payment('DONE'));
+    expect(await resent.toss.confirm(REQUEST)).toMatchObject({ ok: true, value: { status: 'DONE' } });
+    expect(header(resent.sent[1]!, 'idempotency-key')).toBe(header(resent.sent[0]!, 'idempotency-key'));
+
+    const busy = tossReplying(PROCESSING, payment('DONE'));
+    expect(await busy.toss.confirm(REQUEST)).toMatchObject({ ok: true });
+
+    const lookedUp = tossReplying(FAILED, FAILED, payment('DONE'));
+    expect(await lookedUp.toss.confirm(REQUEST)).toMatchObject({ ok: true, value: { status: 'DONE' } });
+    expect(methods(lookedUp.sent)).toEqual(['POST', 'POST', 'GET']);
+
+    const refusedLater = tossReplying('no answer', REFUSED, payment('ABORTED'));
+    expect(await refusedLater.toss.confirm(REQUEST)).toMatchObject({ ok: true, value: { status: 'ABORTED' } });
+  });
+
+  it('retries a failed refund with a new key after checking that the payment is not cancelled yet', async () => {
+    const retried = tossReplying(REFUSED, payment('DONE'), { status: 200, body: { status: 'CANCELED' } });
+    expect(await retried.toss.cancel('tgen_1', '취소')).toEqual({ ok: true, value: null });
+    expect(methods(retried.sent)).toEqual(['POST', 'GET', 'POST']);
+    expect(header(retried.sent[2]!, 'idempotency-key')).not.toBe(header(retried.sent[0]!, 'idempotency-key'));
+
+    const already = tossReplying(FAILED, FAILED, payment('CANCELED'));
+    expect(await already.toss.cancel('tgen_1', '취소')).toEqual({ ok: true, value: null });
+
+    const refused = tossReplying(REFUSED, payment('DONE'), REFUSED, payment('DONE'));
+    expect(await refused.toss.cancel('tgen_1', '취소')).toMatchObject({ ok: false, error: { code: 'NOT_CANCELABLE_PAYMENT' } });
+  });
+
+  it('throws when a refund gets no answer or Toss keeps working on it, without using a new key', async () => {
+    const silent = tossReplying('no answer');
+    await expect(silent.toss.cancel('tgen_1', '취소')).rejects.toThrow('fetch failed');
+    expect(silent.sent).toHaveLength(2);
+    const busy = tossReplying(PROCESSING);
+    await expect(busy.toss.cancel('tgen_1', '취소')).rejects.toThrow('Toss answered 409');
+    expect(busy.sent).toHaveLength(4);
+  });
+
   it('cancels at /v1/payments/{paymentKey}/cancel with a reason and a fixed Idempotency-Key', async () => {
     const { toss, sent } = tossAnswering(200, { status: 'CANCELED' });
 
@@ -73,7 +124,7 @@ describe('fake Toss gateway', () => {
     const toss = createFakeToss();
     expect(await toss.confirm({ paymentKey: 'fail_card', orderId: 'o', amount: 1000 })).toMatchObject({ ok: false, error: { code: 'REJECT_CARD_PAYMENT' } });
     expect(await toss.confirm({ paymentKey: 'refund_fail_x', orderId: 'o', amount: 1000 })).toMatchObject({ ok: true });
-    expect(await toss.cancel('refund_fail_x', '취소')).toMatchObject({ ok: false, error: { code: 'FAILED_INTERNAL_SYSTEM_PROCESSING' } });
+    expect(await toss.cancel('refund_fail_x', '취소')).toMatchObject({ ok: false, error: { code: 'NOT_CANCELABLE_PAYMENT' } });
     expect(await toss.cancel('tgen_ok', '취소')).toEqual({ ok: true, value: null });
   });
 });
