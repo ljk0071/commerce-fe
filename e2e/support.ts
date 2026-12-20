@@ -4,7 +4,7 @@ import { API_BASE_URL, APP_URL } from "./env";
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
 /**
  * The scale is set because the webkit project is an iPhone 13, whose 3 would draw this viewport at 3840x2400. On the
- * macOS CI runner (3 cores, 7 GB) that filled the memory, and pages stopped for seconds while it swapped.
+ * macOS CI runner (3 cores, 7 GB) that made seven tests a run take over 9 seconds, near the timeouts; at 1, about one.
  */
 export const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } as const;
 
