@@ -31,11 +31,17 @@ jobs:
             os: ubuntu-latest
             workers: 4
           # WebKit runs on macOS, Safari's own platform. On Linux three of its tests failed.
-          # That runner has 3 cores and 7 GB: with 4 workers it swapped the Next server out, which then stopped for seconds.
+          # That runner has 3 cores and 7 GB, and two pages at once still made it swap now and then. So WebKit is
+          # split over two runners, one page at a time on each, which takes about as long.
           - browser: webkit
             os: macos-latest
-            workers: 2
-    name: check (${{ matrix.browser }})
+            workers: 1
+            shard: 1
+          - browser: webkit
+            os: macos-latest
+            workers: 1
+            shard: 2
+    name: check (${{ matrix.browser }}${{ matrix.shard && format(' {0}/2', matrix.shard) || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -52,12 +58,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=${{ matrix.workers }}
+      - run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=${{ matrix.workers }}${{ matrix.shard && format(' --shard={0}/2', matrix.shard) || '' }}
       - name: Upload traces of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ matrix.browser }}
+          name: test-results-${{ matrix.browser }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
           path: test-results
           retention-days: 7
 
