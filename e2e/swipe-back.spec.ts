@@ -19,6 +19,9 @@ async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: 
   await page.evaluate(
     async ({ from, to, y }) => {
       const target = document.elementFromPoint(from, y) ?? document.body;
+      // Times of a 60 Hz finger, whatever the machine's frames take: the gesture reads the speed from them, and a row
+      // let go slowly rolls back to where it was.
+      let time = performance.now();
       // A plain event that carries the touch lists. Safari has no Touch or TouchEvent constructor for a page
       // to call, and the gesture reads nothing but these fields.
       const fire = (type: string, x: number) => {
@@ -26,6 +29,7 @@ async function swipeBack(page: Page, { from, to, y = 420 }: { from: number; to: 
         const touches = type === "touchend" ? [] : [touch];
         const event = new Event(type, { cancelable: true, bubbles: true });
         Object.assign(event, { touches, targetTouches: touches, changedTouches: [touch] });
+        Object.defineProperty(event, "timeStamp", { value: (time += 16) });
         target.dispatchEvent(event);
       };
       const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
