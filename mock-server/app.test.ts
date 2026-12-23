@@ -43,13 +43,22 @@ async function start(options: AppOptions = {}) {
   }
   const login = async (email = 'demo@example.com', password = 'demo1234!') =>
     sessionOf((await call('POST', '/api/v1/auth/login', { body: { email, password } })).headers);
-  const signup = async (email: string) =>
-    sessionOf((await call('POST', '/api/v1/auth/signup', { body: { email, password: 'password123', name: '테스터' } })).headers);
+  /** The newest mail to an address, read as from Mailpit. */
+  const mailText = async (email: string): Promise<string> => (await call('GET', `/view/latest.txt?query=${encodeURIComponent(`to:${email}`)}`)).body;
+  const tokenIn = (text: string) => /\?token=([\w-]+)/.exec(text)?.[1];
+  /** Asks for the mail of one of the two flows and returns the token in it. */
+  const mailedToken = async (flow: 'signup' | 'password-reset', email: string) => {
+    expect((await call('POST', `/api/v1/auth/${flow}/email`, { body: { email } })).status).toBe(202);
+    return tokenIn(await mailText(email));
+  };
+  const signUpWith = async (email: string, password = 'password123', name = '테스터') =>
+    call('POST', '/api/v1/auth/signup', { body: { token: await mailedToken('signup', email), password, name } });
+  const signup = async (email: string) => sessionOf((await signUpWith(email)).headers);
   const product = async (id: string) => (await call('GET', `/api/v1/products/${id}`)).body;
   const search = async (q: string) => (await call('GET', `/api/v1/products?size=60&q=${encodeURIComponent(q)}`)).body.content;
   const putItem = (token: string, productId: string, quantity: number) => call('PUT', `/api/v1/cart/items/${productId}`, { token, body: { quantity } });
   const order = (token: string, key: string = randomUUID(), shippingAddress: object = ADDRESS) => call('POST', '/api/v1/orders', { token, key, body: { shippingAddress } });
-  return { origin, call, login, signup, product, search, putItem, order };
+  return { origin, call, login, signup, signUpWith, mailText, mailedToken, product, search, putItem, order };
 }
 
 const ADDRESS = { recipient: '홍길동', phone: '010-1234-5678', postalCode: '06236', address1: '서울특별시 강남구 테헤란로 1' };
@@ -186,17 +195,13 @@ describe('auth', () => {
     expect((await call('GET', '/api/v1/me', { token: 'not-a-token' })).status).toBe(401);
   });
 
-  it('signs up, logs in, and refuses a taken email case-insensitively', async () => {
-    const { call, signup } = await start();
-    const created = await call('POST', '/api/v1/auth/signup', { body: { email: 'new@example.com', password: 'password123', name: '새 사용자' } });
+  it('signs up with the token of the mailed link, and logs in', async () => {
+    const { call, signup, signUpWith } = await start();
+    const created = await signUpWith('New@example.com', 'password123', '새 사용자');
     expect(created.status).toBe(201);
     expect(created.body).toEqual({ user: { id: expect.stringMatching(UUID_V7), email: 'new@example.com', name: '새 사용자' } });
     expect((await call('GET', '/api/v1/me', { token: sessionOf(created.headers) })).body).toEqual(created.body.user);
 
-    const taken = await call('POST', '/api/v1/auth/signup', { body: { email: 'NEW@example.com', password: 'password123', name: '중복' } });
-    expect(taken.status).toBe(409);
-    expect(taken.body.code).toBe('EMAIL_TAKEN');
-    expect((await call('POST', '/api/v1/auth/signup', { body: { email: 'Demo@Example.com', password: 'password123', name: 'x' } })).body.code).toBe('EMAIL_TAKEN');
     expect(await signup('other@example.com')).toEqual(expect.any(String));
 
     const wrong = await call('POST', '/api/v1/auth/login', { body: { email: 'demo@example.com', password: 'wrong-password' } });
@@ -204,6 +209,91 @@ describe('auth', () => {
     expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
     const demo = await call('POST', '/api/v1/auth/login', { body: { email: 'demo@example.com', password: 'demo1234!' } });
     expect(demo.body.user).toEqual({ id: userId(1), email: 'demo@example.com', name: '데모 사용자' });
+  });
+
+  it('answers a registered email like a new one, and tells only its mailbox', async () => {
+    const { call, mailText } = await start({ frontendUrl: 'https://shop.example' });
+    const ask = (email: string) => call('POST', '/api/v1/auth/signup/email', { body: { email } });
+    const [fresh, registered] = [await ask('fresh@example.com'), await ask('Demo@Example.com')];
+
+    expect([fresh.status, fresh.body]).toEqual([202, '']);
+    expect([registered.status, registered.body]).toEqual([202, '']);
+    expect(await mailText('fresh@example.com')).toMatch(/https:\/\/shop\.example\/signup\?token=[\w-]+/);
+    expect(await mailText('demo@example.com')).toContain('https://shop.example/login');
+    expect(await mailText('demo@example.com')).not.toContain('token=');
+  });
+
+  it('takes a signup token once, for 10 minutes, for signing up only, and refuses an email registered meanwhile', async () => {
+    const time = clock();
+    const { call, mailedToken } = await start({ now: time.now });
+    const use = async (token: string | undefined) => (await call('POST', '/api/v1/auth/signup', { body: { token, password: 'password123', name: 'x' } })).body;
+    const [first, second] = [await mailedToken('signup', 'once@example.com'), await mailedToken('signup', 'once@example.com')];
+
+    expect((await use(first)).user.email).toBe('once@example.com');
+    expect((await use(first)).code).toBe('SIGNUP_TOKEN_INVALID');
+    expect((await use(second)).code).toBe('EMAIL_TAKEN');
+    expect((await use('unknown')).code).toBe('SIGNUP_TOKEN_INVALID');
+    expect((await use(await mailedToken('password-reset', 'demo@example.com'))).code).toBe('SIGNUP_TOKEN_INVALID');
+    const late = await mailedToken('signup', 'late@example.com');
+    time.advance(10 * MINUTE);
+    expect((await use(late)).code).toBe('SIGNUP_TOKEN_INVALID');
+  });
+
+  it('resets a password with a mailed token, ends that user\'s sessions and starts none', async () => {
+    const { call, login, signup, mailedToken } = await start();
+    const [demo, other] = [await login(), await signup('other@example.com')];
+    const token = await mailedToken('password-reset', 'Demo@example.com');
+    const reset = (password: string) => call('POST', '/api/v1/auth/password-reset', { body: { token, password } });
+
+    // Too long for BCrypt: refused before the token is used, so the same link still works.
+    expect((await reset('가'.repeat(25))).body.errors[0].field).toBe('password');
+    const done = await reset('changed-password');
+    expect(done.status).toBe(204);
+    expect(setCookie(done.headers, 'SESSION')).toBeUndefined();
+    expect((await reset('changed-again')).body.code).toBe('PASSWORD_RESET_TOKEN_INVALID');
+
+    expect((await call('GET', '/api/v1/me', { token: demo })).status).toBe(401);
+    expect((await call('GET', '/api/v1/me', { token: other })).status).toBe(200);
+    expect((await call('POST', '/api/v1/auth/login', { body: { email: 'demo@example.com', password: 'demo1234!' } })).status).toBe(401);
+    expect(await login('demo@example.com', 'changed-password')).toEqual(expect.any(String));
+  });
+
+  it('answers a reset for an unknown email with 202 and mails no link', async () => {
+    const { mailedToken, mailText } = await start();
+    expect(await mailedToken('password-reset', 'nobody@example.com')).toBeUndefined();
+    expect(await mailText('nobody@example.com')).toContain('가입한 계정이 없습니다');
+  });
+
+  it('limits mails and logins per email with 429 and Retry-After, and refills them evenly', async () => {
+    const time = clock();
+    const { call } = await start({ now: time.now });
+    const calls = (path: string, body: object, times: number) => Promise.all(Array.from({ length: times }, () => call('POST', path, { body })));
+    for (const flow of ['signup', 'password-reset']) {
+      const answers = await calls(`/api/v1/auth/${flow}/email`, { email: 'busy@example.com' }, 4);
+      expect(answers.map((r) => r.status).sort()).toEqual([202, 202, 202, 429]);
+      const refused = await call('POST', `/api/v1/auth/${flow}/email`, { body: { email: 'BUSY@example.com' } });
+      expect(refused.body.code).toBe('TOO_MANY_REQUESTS');
+      expect(refused.headers.get('retry-after')).toBe('201');
+      expect((await call('POST', `/api/v1/auth/${flow}/email`, { body: { email: 'calm@example.com' } })).status).toBe(202);
+    }
+    await calls('/api/v1/auth/login', { email: 'demo@example.com', password: 'wrong-password' }, 10);
+    const right = { body: { email: 'demo@example.com', password: 'demo1234!' } };
+    expect((await call('POST', '/api/v1/auth/login', right)).status).toBe(429);
+    time.advance(MINUTE);
+    expect((await call('POST', '/api/v1/auth/login', right)).status).toBe(200);
+    expect((await call('POST', '/api/v1/auth/login', right)).status).toBe(429);
+  });
+
+  it('ends a session 12 hours after its login, however busy it is', async () => {
+    const time = clock();
+    const { call, login } = await start({ now: time.now });
+    const token = await login();
+    for (let elapsed = 0; elapsed < 12 * 60 - 20; elapsed += 20) {
+      time.advance(20 * MINUTE);
+      expect((await call('GET', '/api/v1/me', { token })).status).toBe(200);
+    }
+    time.advance(20 * MINUTE);
+    expect((await call('GET', '/api/v1/me', { token })).status).toBe(401);
   });
 
   it('ends a session after 30 minutes without a request, and each request starts the 30 minutes again', async () => {
@@ -874,7 +964,7 @@ describe('social login', () => {
   const OTHER_BINDING = 'o'.repeat(43);
 
   async function browser(options: AppOptions = {}) {
-    const { origin, call, login } = await start(options);
+    const { origin, call, login, mailedToken, mailText } = await start(options);
     async function go(method: 'GET' | 'POST', path: string, { headers = {}, form }: Browse = {}) {
       const res = await fetch(origin + path, {
         method,
@@ -897,7 +987,7 @@ describe('social login', () => {
     }
     const codeOf = (location: string | null) => new URL(location!, 'http://frontend.test').searchParams.get('code')!;
     const exchange = (code: string, binding = BINDING) => call('POST', '/api/v1/auth/oauth/token', { body: { code, binding } });
-    return { origin, go, consent, codeOf, exchange, login, call };
+    return { origin, go, consent, codeOf, exchange, login, call, mailedToken, mailText };
   }
 
   it('serves a consent page whose redirect_uri follows X-Forwarded-Host and X-Forwarded-Proto, and sets the state cookie', async () => {
@@ -1019,15 +1109,16 @@ describe('social login', () => {
     expect(await login()).toEqual(expect.any(String));
   });
 
-  it('refuses a password login and a signup with a social user email', async () => {
-    const { consent, codeOf, exchange, call } = await browser();
+  it('refuses a password login with a social user email, and mails it no signup or reset link', async () => {
+    const { consent, codeOf, exchange, call, mailedToken, mailText } = await browser();
     await exchange(codeOf((await consent('google', { code: 'allow' })).location));
 
     const login = await call('POST', '/api/v1/auth/login', { body: { email: 'google-user@example.com', password: 'anything1' } });
-    const signup = await call('POST', '/api/v1/auth/signup', { body: { email: 'Google-User@example.com', password: 'password123', name: '다른 사람' } });
 
     expect(login.body.code).toBe('INVALID_CREDENTIALS');
-    expect(signup.body.code).toBe('EMAIL_TAKEN');
+    expect(await mailedToken('signup', 'Google-User@example.com')).toBeUndefined();
+    expect(await mailedToken('password-reset', 'Google-User@example.com')).toBeUndefined();
+    expect(await mailText('google-user@example.com')).toContain('소셜 로그인');
   });
 
   it('answers an unknown provider with 404 and a malformed token request with VALIDATION_FAILED', async () => {
@@ -1080,13 +1171,15 @@ describe('errors', () => {
     expect((await call('PUT', `/api/v1/cart/items/${productId(1)}`, { token, body: { quantity: 1.5 } })).status).toBe(400);
     expect((await call('PUT', `/api/v1/cart/items/${productId(1)}`, { token, body: { quantity: 0 } })).body.errors[0].field).toBe('quantity');
 
-    const signup = await call('POST', '/api/v1/auth/signup', { body: { email: 'nope', password: 'short', name: '' } });
+    const signup = await call('POST', '/api/v1/auth/signup', { body: { token: 'x'.repeat(101), password: 'short', name: '' } });
     expect(signup.body.errors).toEqual([
-      { field: 'email', message: '이메일 형식이 올바르지 않습니다.' },
+      { field: 'token', message: '링크는 100자 이하여야 합니다.' },
       { field: 'password', message: '비밀번호는 8자 이상이어야 합니다.' },
       { field: 'name', message: '이름을 입력해 주세요.' },
     ]);
-    const blankName = await call('POST', '/api/v1/auth/signup', { body: { email: 'blank@example.com', password: 'password123', name: ' \t\n ' } });
+    const badEmail = await call('POST', '/api/v1/auth/signup/email', { body: { email: 'nope' } });
+    expect(badEmail.body.errors).toEqual([{ field: 'email', message: '이메일 형식이 올바르지 않습니다.' }]);
+    const blankName = await call('POST', '/api/v1/auth/signup', { body: { token: 'unused', password: 'password123', name: ' \t\n ' } });
     expect(blankName.body.errors).toEqual([{ field: 'name', message: '이름을 공백만으로 입력할 수 없습니다.' }]);
     const blankAddress = await order(token, randomUUID(), { ...ADDRESS, recipient: '   ', address1: '\t' });
     expect(blankAddress.body.errors).toEqual([
@@ -1100,15 +1193,16 @@ describe('errors', () => {
   });
 
   it('refuses a body that is not JSON with 415, and a password over 72 bytes', async () => {
-    const { origin, call } = await start();
+    const { origin, call, mailedToken } = await start();
     const form = await fetch(`${origin}/api/v1/auth/login`, { method: 'POST', headers: { cookie: `XSRF-TOKEN=${XSRF}`, 'x-xsrf-token': XSRF, 'content-type': 'text/plain' }, body: '{}' });
     expect(form.status).toBe(415);
     expect((await form.json()).code).toBe('UNSUPPORTED_REQUEST');
 
-    const korean = await call('POST', '/api/v1/auth/signup', { body: { email: 'long@example.com', password: '가'.repeat(25), name: '긴 비밀번호' } });
+    const token = await mailedToken('signup', 'Upper@Example.com');
+    const korean = await call('POST', '/api/v1/auth/signup', { body: { token, password: '가'.repeat(25), name: '긴 비밀번호' } });
     expect(korean.status).toBe(400);
     expect(korean.body.errors[0].field).toBe('password');
-    const upper = await call('POST', '/api/v1/auth/signup', { body: { email: 'Upper@Example.com', password: '가'.repeat(24), name: '대문자' } });
+    const upper = await call('POST', '/api/v1/auth/signup', { body: { token, password: '가'.repeat(24), name: '대문자' } });
     expect(upper.body.user.email).toBe('upper@example.com');
   });
 
@@ -1126,7 +1220,7 @@ describe('errors', () => {
 
   it('fails the configured fraction of requests with INTERNAL_ERROR', async () => {
     const { call } = await start({ failRate: 1 });
-    const res = await call('POST', '/api/v1/auth/signup', { body: { email: 'x@example.com', password: 'password123', name: 'x' } });
+    const res = await call('POST', '/api/v1/auth/signup', { body: { token: 'x', password: 'password123', name: 'x' } });
     expect(res.status).toBe(500);
     expect(res.body).toMatchObject({ title: 'Internal Server Error', code: 'INTERNAL_ERROR' });
   });

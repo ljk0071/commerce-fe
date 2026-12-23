@@ -131,6 +131,27 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "회원가입", path: () => "/signup", signedIn: false },
+  { name: "회원가입: 메일의 링크", path: () => "/signup?token=any", signedIn: false },
+  {
+    name: "비밀번호 재설정: 메일을 보낸 뒤",
+    path: () => "/password-reset",
+    signedIn: false,
+    prepare: async (page) => {
+      await page.getByLabel("이메일").fill(`a11y-${crypto.randomUUID()}@example.com`);
+      await page.getByRole("button", { name: "재설정 메일 받기" }).click();
+      await expect(page.getByRole("main").getByRole("status")).toBeVisible();
+    },
+  },
+  {
+    name: "비밀번호 재설정: 끝난 링크",
+    path: () => "/password-reset?token=any",
+    signedIn: false,
+    prepare: async (page) => {
+      await page.locator("#new-password").fill("a11y-password-1");
+      await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    },
+  },
   { name: "소셜 로그인 오류", path: () => "/login?error=EMAIL_TAKEN", signedIn: false },
   { name: "없는 페이지", path: () => "/no-such-page", signedIn: false },
   { name: "없는 상품", path: () => "/products/01a05a43-fc00-7000-8900-000000000001", signedIn: false },

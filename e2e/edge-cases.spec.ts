@@ -11,6 +11,8 @@ import {
   findProduct,
   getCartViaApi,
   getOrderViaApi,
+  mailedLink,
+  mailTo,
   orderCount,
   putInCart,
   signIn,
@@ -58,6 +60,14 @@ async function fillAddress(page: Page, overrides: Partial<Record<keyof typeof AD
   for (const [label, value] of Object.entries({ ...ADDRESS, ...overrides })) await field(page, label).fill(value);
 }
 
+/** Sends the sign-up mail from the screen. */
+async function requestSignupMail(page: Page, email: string) {
+  await page.goto("/signup");
+  await page.getByLabel("이메일").fill(email);
+  await page.getByRole("button", { name: "가입 메일 받기" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText(`${email} 주소로 메일을 보냈습니다.`);
+}
+
 /** A signed-in shopper with one product in the cart, on the order form. */
 async function onCheckout(page: Page, request: APIRequestContext) {
   const user = await createUser(request);
@@ -96,26 +106,36 @@ async function payViaApi(request: APIRequestContext, user: TestUser, orderId: st
 }
 
 test.describe("회원가입과 로그인", () => {
-  test("edge: the browser stops a malformed email, a short password and an empty name, and no account is made", async ({ page }) => {
-    await step(page, "회원가입: 잘못된 이메일, 7자 비밀번호, 빈 이름으로 가입 누르기", async () => {
+  test("edge: the browser stops a malformed email, a short password and an empty name, and no account is made", async ({ page, request }) => {
+    const email = `edge-short-${crypto.randomUUID()}@example.com`;
+    await step(page, "회원가입: 잘못된 이메일로 메일 받기 누르기", async () => {
       await page.goto("/signup");
       await page.getByLabel("이메일").fill("not-an-email");
+      await page.getByRole("button", { name: "가입 메일 받기" }).click();
+      expect(await browserAccepts(page.getByLabel("이메일"))).toBe(false);
+      await expect(page.getByRole("main").getByRole("status")).toHaveCount(0);
+    });
+    await step(page, "메일의 링크에서 7자 비밀번호와 빈 이름으로 가입 누르기", async () => {
+      await requestSignupMail(page, email);
+      await page.goto(await mailedLink(request, email, "/signup"));
       await page.locator("#new-password").fill("short-7");
       await page.getByRole("button", { name: "회원가입", exact: true }).click();
     });
     await step(page, "브라우저가 막아 가입되지 않음", async () => {
-      await expect(page).toHaveURL("/signup");
-      expect(await browserAccepts(page.getByLabel("이메일"))).toBe(false);
       expect(await browserAccepts(page.getByLabel("이름"))).toBe(false);
       expect(await browserAccepts(page.locator("#new-password"))).toBe(false);
+      await expect(page).toHaveURL(/\/signup\?token=/);
       await expect(page.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
     });
   });
 
   test("edge: a name of only spaces sent past the browser check is refused by the backend, next to the field", async ({ page, request }) => {
+    const email = `edge-blank-${crypto.randomUUID()}@example.com`;
+    let link = "";
     await step(page, "회원가입: 이름에 공백만 넣고 브라우저 검사를 건너뛰어 보내기", async () => {
-      await page.goto("/signup");
-      await page.getByLabel("이메일").fill(`edge-blank-${crypto.randomUUID()}@example.com`);
+      await requestSignupMail(page, email);
+      link = await mailedLink(request, email, "/signup");
+      await page.goto(link);
       await page.getByLabel("이름").fill("   ");
       await page.locator("#new-password").fill("edge-password-1");
       await skipBrowserCheck(page);
@@ -124,32 +144,81 @@ test.describe("회원가입과 로그인", () => {
     await step(page, "백엔드가 거절하고 이름 칸에 오류가 표시됨", async () => {
       await expect(formAlert(page)).toBeVisible();
       await expect(page.getByLabel("이름")).toHaveAttribute("aria-invalid", "true");
-      await expect(page).toHaveURL("/signup");
+      await expect(page).toHaveURL(link);
       await expect(page.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
     });
     // The form trims the name, so the backend's own rule is checked by a request that does not.
     const xsrf = await xsrfToken(request);
     const direct = await request.post(`${API_BASE_URL}/api/v1/auth/signup`, {
       headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
-      data: { email: `edge-blank-api-${crypto.randomUUID()}@example.com`, password: "edge-password-1", name: " \t\n " },
+      data: { token: new URLSearchParams(link.split("?")[1]).get("token"), password: "edge-password-1", name: " \t\n " },
     });
     expect(direct.status()).toBe(400);
     expect((await direct.json()).errors).toEqual([{ field: "name", message: expect.any(String) }]);
-  });
-
-  test("edge: signing up with an email already registered says so and keeps what was typed", async ({ page, request }) => {
-    const taken = await createUser(request);
-    await step(page, "이미 가입한 이메일로 회원가입", async () => {
-      await page.goto("/signup");
-      await page.getByLabel("이메일").fill(taken.email);
-      await page.getByLabel("이름").fill("중복 사용자");
+    await step(page, "이름을 고치면 같은 링크로 가입됨", async () => {
+      await page.getByLabel("이름").fill("공백 아님");
       await page.locator("#new-password").fill("edge-password-1");
       await page.getByRole("button", { name: "회원가입", exact: true }).click();
+      await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
     });
-    await step(page, "\"이미 가입한 이메일입니다.\" 안내, 입력값은 그대로", async () => {
-      await expect(formAlert(page)).toContainText("이미 가입한 이메일입니다.");
-      await expect(page.getByLabel("이메일")).toHaveValue(taken.email);
-      await expect(page.getByLabel("이름")).toHaveValue("중복 사용자");
+  });
+
+  test("edge: signing up with an email already registered looks the same on screen, and only its mailbox is told", async ({ page, request }) => {
+    const taken = await createUser(request);
+    await step(page, "이미 가입한 이메일로 회원가입", async () => {
+      await requestSignupMail(page, taken.email);
+    });
+    await step(page, "메일에만 이미 가입했다고 적힘", async () => {
+      await expect(formAlert(page)).toHaveCount(0);
+      expect(await mailTo(request, taken.email, /계정이 이미 있습니다/)).not.toContain("token=");
+    });
+  });
+
+  test("edge: a mailed link that was used or never existed says so and leads to a new mail", async ({ page, request }) => {
+    const email = `edge-used-${crypto.randomUUID()}@example.com`;
+    await step(page, "링크 하나로 가입한 뒤 로그아웃하고 같은 링크를 다시 열기", async () => {
+      await requestSignupMail(page, email);
+      const link = await mailedLink(request, email, "/signup");
+      for (const name of ["처음", "다시"]) {
+        await page.goto(link);
+        await page.getByLabel("이름").fill(name);
+        await page.locator("#new-password").fill("edge-password-1");
+        await page.getByRole("button", { name: "회원가입", exact: true }).click();
+        if (name === "처음") await page.getByRole("button", { name: "로그아웃" }).click();
+      }
+    });
+    await step(page, "다시 받을 수 있는 안내가 보임", async () => {
+      await expect(formAlert(page)).toContainText("링크가 만료되었거나 이미 사용되었습니다.");
+      await expect(page.getByLabel("이름")).toHaveValue("다시");
+      await formAlert(page).getByRole("link", { name: "메일 다시 받기" }).click();
+      await expect(page.getByRole("button", { name: "가입 메일 받기" })).toBeVisible();
+    });
+    await step(page, "비밀번호 재설정의 없는 링크도 같음", async () => {
+      await page.goto("/password-reset?token=no-such-token");
+      await page.locator("#new-password").fill("edge-password-2");
+      await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+      await expect(formAlert(page)).toContainText("링크가 만료되었거나 이미 사용되었습니다.");
+      await formAlert(page).getByRole("link", { name: "메일 다시 받기" }).click();
+      await expect(page.getByRole("button", { name: "재설정 메일 받기" })).toBeVisible();
+    });
+  });
+
+  test("edge: asking for a fourth mail in a row says to wait and keeps the email", async ({ page }) => {
+    const email = `edge-many-${crypto.randomUUID()}@example.com`;
+    await step(page, "가입 메일을 이어서 네 번 요청", async () => {
+      await page.goto("/signup");
+      await page.getByLabel("이메일").fill(email);
+      const main = page.getByRole("main");
+      for (const name of ["가입 메일 받기", "메일 다시 받기", "메일 다시 받기", "메일 다시 받기"]) {
+        const answered = page.waitForResponse((response) => response.request().method() === "POST");
+        await main.getByRole("button", { name }).click();
+        await answered;
+        await expect(main.locator('button[type="submit"]')).not.toHaveAttribute("aria-disabled");
+      }
+    });
+    await step(page, "잠시 뒤에 하라는 안내, 이메일은 그대로", async () => {
+      await expect(formAlert(page)).toContainText("요청이 너무 많습니다.");
+      await expect(page.getByLabel("이메일")).toHaveValue(email);
     });
   });
 

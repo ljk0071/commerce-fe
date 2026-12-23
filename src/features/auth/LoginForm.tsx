@@ -55,6 +55,9 @@ export function LoginForm({ next, framed = true, idPrefix = "" }: LoginFormProps
         <p>
           처음 오셨나요? <Link href={`/signup?${new URLSearchParams({ next })}`}>회원가입</Link>
         </p>
+        <p>
+          <Link href="/password-reset">비밀번호를 잊으셨나요?</Link>
+        </p>
       </div>
     </form>
   );

@@ -14,10 +14,13 @@ import { SESSION_COOKIE, XSRF_COOKIE } from "@/lib/session-cookie";
  * is stored back here (keepBackendCookies).
  */
 
-/** The backend's cookies as this browser sent them. */
+/**
+ * The backend's cookies as this browser sent them. A cookie that a Server Action just deleted reads as an empty
+ * value while Next.js renders the page again for that action's answer, so an empty one counts as none.
+ */
 export async function backendCookies(): Promise<BackendCookies> {
   const jar = await cookies();
-  return { sessionId: jar.get(SESSION_COOKIE)?.value, xsrfToken: jar.get(XSRF_COOKIE)?.value };
+  return { sessionId: jar.get(SESSION_COOKIE)?.value || undefined, xsrfToken: jar.get(XSRF_COOKIE)?.value || undefined };
 }
 
 /** The browser's backend session, or undefined when it holds none. Holding one does not mean the backend still accepts it. */

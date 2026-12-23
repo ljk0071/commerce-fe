@@ -35,8 +35,10 @@
   stroke-width: 2px;
 }
 
+/* A message can hold a long email, which breaks anywhere rather than widen the page. */
 .notice > :not(svg) {
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .error {

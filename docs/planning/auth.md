@@ -2,7 +2,7 @@
 id: auth
 title: 회원가입과 로그인
 status: ready
-api: [signup, login, logout, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
+api: [requestSignupEmail, signup, requestPasswordResetEmail, resetPassword, login, logout, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
 spec: none
 properties: []
 ---
@@ -16,6 +16,7 @@ properties: []
 - 처음 온 구매자로서 이메일로 가입하고 바로 쇼핑을 이어 가고 싶다.
 - 돌아온 구매자로서 로그인하고 하던 화면으로 돌아가고 싶다.
 - 구매자로서 내 계정이 남의 손에 넘어가지 않기를 바란다.
+- 비밀번호를 잊은 구매자로서 메일로 본인임을 확인하고 새 비밀번호를 정하고 싶다.
 - 구매자로서 비밀번호를 만들지 않고 쓰던 Google, Apple, 네이버 계정으로 바로 시작하고 싶다.
 
 ## 인수 조건
@@ -23,16 +24,18 @@ properties: []
 ### AU-01 회원가입
 
 - Given 가입하지 않은 이메일이다
-- When 사용자가 `/signup`에서 이메일, 비밀번호(8자 이상 64자 이하), 이름을 내고 가입한다
-- Then `signup`이 201을 주고, `SESSION`과 `XSRF-TOKEN` 쿠키가 생기고, `next`나 `/`로 이동한다. 헤더에 이름이 보인다
-- 검증: e2e: AU-01 가입하면 바로 로그인된 상태가 된다
+- When 사용자가 `/signup`에서 이메일을 내고, 받은 메일의 `/signup?token=...` 링크에서 이름과 비밀번호(8자 이상 64자 이하)를 내고 가입한다
+- Then `requestSignupEmail`이 202를 주면 "메일을 보냈습니다" 안내가 `role="status"`로 보이고 포커스가 그리로 간다. 이메일은 남아 있어 메일을 다시 받을 수 있다
+- Then 링크에서 가입하면 `signup`이 201을 주고, `SESSION`과 `XSRF-TOKEN` 쿠키가 생기고, `next`나 `/`로 이동한다. 메일의 링크에는 `next`가 없어서 메일을 요청할 때 httpOnly 쿠키 `signup_next`(SameSite=Lax, 운영에서 Secure, 10분, `Path=/signup`)에 넣어 둔다. 다른 브라우저에서 링크를 열면 `/`로 간다
+- 검증: e2e: AU-01 auth: signup from a protected page goes on from the mailed link, signs in and returns there
 
 ### AU-02 이미 가입한 이메일
 
-- Given `demo@example.com`은 이미 가입했다
-- When 사용자가 그 이메일로 가입한다
-- Then 409 `EMAIL_TAKEN`의 `detail` 문장이 이메일 입력 아래에 보이고 포커스가 이메일 입력으로 간다
-- 검증: e2e: AU-02 가입한 이메일로 다시 가입하면 이메일 오류가 보인다
+- Given 이미 가입한 이메일이다
+- When 사용자가 그 이메일로 가입 메일을 요청한다
+- Then 화면은 가입하지 않은 이메일일 때와 같다. 가입 여부를 화면으로 알 수 없고, 이미 가입했다는 안내는 메일로만 간다
+- Then 메일을 보낸 뒤 같은 이메일로 먼저 가입했으면 링크에서 가입할 때 409 `EMAIL_TAKEN`의 `detail` 문장이 폼 위 `role="alert"`에 보인다
+- 검증: e2e: AU-02 edge: signing up with an email already registered looks the same on screen, and only its mailbox is told
 
 ### AU-03 입력 검증
 
@@ -82,7 +85,7 @@ properties: []
 
 - Given 로그인했다
 - When 응답의 `Set-Cookie`를 본다
-- Then `SESSION` 쿠키는 `HttpOnly`, `SameSite=Lax`, `Path=/`이고 `Max-Age`가 없다(세션은 백엔드가 30분 유휴 뒤 끝낸다). `XSRF-TOKEN`은 `SameSite=Lax`, `Path=/`이고 `HttpOnly`가 아니다. 운영 환경에서는 둘 다 `Secure`도 붙는다. 속성은 백엔드가 정하고 Next.js는 그대로 옮긴다
+- Then `SESSION` 쿠키는 `HttpOnly`, `SameSite=Lax`, `Path=/`이고 `Max-Age`가 없다(세션은 백엔드가 30분 유휴 뒤, 길어도 로그인하고 12시간 뒤 끝낸다). `XSRF-TOKEN`은 `SameSite=Lax`, `Path=/`이고 `HttpOnly`가 아니다. 운영 환경에서는 둘 다 `Secure`도 붙는다. 속성은 백엔드가 정하고 Next.js는 그대로 옮긴다
 - 검증: e2e: AU-09 세션 쿠키는 HttpOnly와 SameSite=Lax로 저장된다
 
 ### AU-10 자동 완성
@@ -155,11 +158,40 @@ properties: []
 - Then 피해자는 `/login?error=OAUTH_FAILED`에서 "소셜 로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요."를 보고, `SESSION` 쿠키가 생기지 않는다. 콜백은 어느 경우에도 `oauth_binding`과 `oauth_next`를 지운다
 - 검증: e2e: AU-18 oauth: a code started in another browser is rejected (login CSRF)
 
+### AU-19 비밀번호 재설정
+
+- Given 비밀번호로 가입한 이메일이다
+- When 사용자가 로그인 폼의 "비밀번호를 잊으셨나요?"로 `/password-reset`에 가서 이메일을 내고, 받은 메일의 `/password-reset?token=...` 링크에서 새 비밀번호를 낸다
+- Then `resetPassword`가 204를 주고 "비밀번호를 바꿨습니다" 안내와 로그인 링크가 보인다. 로그인시키지는 않는다
+- Then 그 회원의 세션은 모든 브라우저에서 끝난다. 이 브라우저에 로그인이 있으면 쿠키도 지워 헤더에 "로그인"이 보인다
+- 검증: e2e: AU-19 auth: a forgotten password is changed from the mailed link, which ends the login in every browser
+
+### AU-20 가입하지 않은 이메일의 재설정
+
+- Given 가입하지 않았거나 소셜 로그인으로만 가입한 이메일이다
+- When 사용자가 그 이메일로 재설정 메일을 요청한다
+- Then 화면은 AU-19와 같고, 비밀번호를 바꿀 수 없다는 안내는 메일로만 간다
+- 검증: e2e: AU-20 auth: asking to reset the password of an unknown email answers the same, and only the mail says so
+
+### AU-21 끝난 링크
+
+- Given 메일의 링크를 이미 썼거나, 10분이 지났거나, 없는 token이다
+- When 사용자가 그 링크에서 폼을 낸다
+- Then 400 `SIGNUP_TOKEN_INVALID`나 `PASSWORD_RESET_TOKEN_INVALID`의 `detail` 문장이 폼 위 `role="alert"`에 보이고, 그 안에 메일을 다시 받는 링크가 있다
+- 검증: e2e: AU-21 edge: a mailed link that was used or never existed says so and leads to a new mail
+
+### AU-22 횟수 제한
+
+- Given 같은 이메일로 메일을 3번 이어서 요청했거나 로그인을 10번 이어서 시도했다
+- When 한 번 더 한다
+- Then 429 `TOO_MANY_REQUESTS`의 "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."가 폼 위 `role="alert"`에 보이고 이메일은 남는다
+- 검증: e2e: AU-22 edge: asking for a fourth mail in a row says to wait and keeps the email
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 제출 중에는 버튼이 비활성이고 "로그인 중" 또는 "가입 중"을 보여 준다 |
 | empty | 없다 |
-| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17, AU-18. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
+| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17, AU-18, 끝난 메일 링크는 AU-21, 횟수 제한은 AU-22. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
 | success | `next`나 `/`로 이동하고 헤더에 사용자 이름이 보인다 |

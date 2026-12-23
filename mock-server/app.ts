@@ -6,7 +6,9 @@ import { STATUS_CODES, type IncomingHttpHeaders, type IncomingMessage, type Serv
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { components, operations } from '../src/lib/api/schema.ts';
 import { byIdDesc, newId } from './ids.ts';
+import { createAccountEmails, type Mail } from './mail.ts';
 import { BINDING, cookie, createOAuth } from './oauth.ts';
+import { createRateLimit } from './rate-limit.ts';
 import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
 import { check, type FieldError, type FieldErrors, type Rule, type Shape } from './validate.ts';
@@ -16,10 +18,12 @@ type Money = Schemas['Money'];
 type OrderStatus = Schemas['OrderStatus'];
 type Action = Schemas['OrderResponse']['allowedActions'][number];
 
-export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway; orderWaitMs?: number };
+export type AppOptions = { now?: () => Date; latencyMs?: number; failRate?: number; toss?: TossGateway; orderWaitMs?: number; frontendUrl?: string; onMail?: (mail: Mail) => void };
 
 /** The backend's server.servlet.session.timeout: a session ends after 30 minutes without a request. */
 const SESSION_IDLE_MS = 30 * 60_000;
+/** A session ends 12 hours after its login, however busy it is. */
+const SESSION_MAX_MS = 12 * 60 * 60_000;
 const SESSION_COOKIE = 'SESSION';
 const XSRF_COOKIE = 'XSRF-TOKEN';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
@@ -29,6 +33,7 @@ const MAX_UNPAID_ORDERS = 5;
 const SHIPPING_FEE = 3_000;
 /** BCrypt's limit, which the backend checks on top of the contract's 64 characters. */
 const MAX_PASSWORD_BYTES = 72;
+const LINK_INVALID = '링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.';
 /** Toss statuses of a payment that was not approved. */
 const NOT_APPROVED = new Set(['ABORTED', 'EXPIRED', 'CANCELED', 'PARTIAL_CANCELED']);
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
@@ -69,9 +74,15 @@ const PRODUCT_QUERY: Shape<NonNullable<operations['listProducts']['parameters'][
 // The contract's pattern for text that must not be only spaces, tabs or line breaks. An empty value fails minLength instead.
 const NOT_BLANK = /^(?![ \t\r\n]+$)[\s\S]*$/;
 const notBlank = (object: string) => ({ regex: NOT_BLANK, message: `${object} 공백만으로 입력할 수 없습니다.` });
-const SIGNUP: Shape<Schemas['SignupRequest']> = {
+const ACCOUNT_EMAIL: Shape<Schemas['SignupEmailRequest'] & Schemas['PasswordResetEmailRequest']> = {
   email: { type: 'string', label: '이메일', email: true, maxLength: 254 },
+};
+const PASSWORD_RESET: Shape<Schemas['PasswordResetRequest']> = {
+  token: { type: 'string', label: '링크', maxLength: 100 },
   password: { type: 'string', label: '비밀번호', minLength: 8, maxLength: 64 },
+};
+const SIGNUP: Shape<Schemas['SignupRequest']> = {
+  ...PASSWORD_RESET,
   name: { type: 'string', label: '이름', minLength: 1, maxLength: 30, pattern: notBlank('이름을') },
 };
 const LOGIN: Shape<Schemas['LoginRequest']> = {
@@ -112,6 +123,8 @@ class ApiError extends Error {
   readonly code: Schemas['ErrorCode'];
   readonly errors: FieldError[] | undefined;
   readonly tossCode: string | undefined;
+  /** Seconds, for a 429. */
+  retryAfter: number | undefined;
   constructor(status: number, code: Schemas['ErrorCode'], detail: string, errors?: FieldError[], tossCode?: string) {
     super(detail);
     this.status = status;
@@ -137,7 +150,7 @@ function requirePayable(o: Order, at: Date) {
 const rejected = ({ code, message }: TossFailure) => new ApiError(409, 'PAYMENT_REJECTED', message, undefined, code);
 
 type Req = { params: Record<string, string>; query: URLSearchParams; headers: IncomingHttpHeaders; body: string; now: Date; user: () => User };
-/** cookies are Set-Cookie values; a reply without a body (204) has body undefined. */
+/** cookies are Set-Cookie values; a reply without a body (202, 204) has body undefined. */
 type Reply = { status: number; body: unknown; cookies?: string[] };
 type Route = (r: Req) => Reply | Promise<Reply>;
 const ok = (body: unknown): Reply => ({ status: 200, body });
@@ -256,8 +269,8 @@ const toOrderSummary = (o: Order): Schemas['OrderSummaryResponse'] => ({
   lineCount: o.lines.length,
 });
 
-function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string | string[]> = {}) {
-  if (status === 204) return void res.writeHead(status, headers).end();
+function send(res: ServerResponse, status: number, type: string, body: string | undefined, headers: Record<string, string | string[]> = {}) {
+  if (body === undefined) return void res.writeHead(status, status === 204 ? headers : { 'content-length': 0, ...headers }).end();
   res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body), ...headers }).end(body);
 }
 
@@ -279,7 +292,12 @@ export function createApp(options: AppOptions = {}) {
   const toss = options.toss ?? createFakeToss(now);
   const db = seed();
   const products = new Map(db.products.map((p) => [p.id, p]));
-  const sessions = new Map<string, { user: User; lastAccessedAt: number }>();
+  const sessions = new Map<string, { user: User; startedAt: number; lastAccessedAt: number }>();
+  const emails = createAccountEmails(options.frontendUrl ?? 'http://localhost:3000', options.onMail);
+  // The backend's bucket4j.methods, each counted per email.
+  const signupEmailLimit = createRateLimit(3, 10 * 60_000);
+  const passwordResetEmailLimit = createRateLimit(3, 10 * 60_000);
+  const loginLimit = createRateLimit(10, 10 * 60_000);
   const carts = new Map<string, Map<string, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
   const customerKeys = new Map<string, string>();
@@ -348,7 +366,7 @@ export function createApp(options: AppOptions = {}) {
     const previous = cookie(r.headers, SESSION_COOKIE);
     if (previous !== undefined) sessions.delete(previous);
     const id = newToken();
-    sessions.set(id, { user, lastAccessedAt: r.now.getTime() });
+    sessions.set(id, { user, startedAt: r.now.getTime(), lastAccessedAt: r.now.getTime() });
     const body: Schemas['AuthResponse'] = { user: toUser(user) };
     return { status, body, cookies: [sessionCookie(id), xsrfCookie(newToken())] };
   }
@@ -356,6 +374,21 @@ export function createApp(options: AppOptions = {}) {
   const oauth = createOAuth(db.users);
 
   const findUser = (email: string) => db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+
+  function limit(take: ReturnType<typeof createRateLimit>, email: string, at: Date) {
+    const wait = take(email.toLowerCase(), at);
+    if (wait === 0) return;
+    const error = new ApiError(429, 'TOO_MANY_REQUESTS', '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+    error.retryAfter = wait;
+    throw error;
+  }
+
+  /** Checked before the token is used, so the same link works again with a shorter password. */
+  function checkPasswordBytes(password: string) {
+    if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+      throw invalid([{ field: 'password', message: '비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.' }]);
+    }
+  }
 
   function ownOrder(user: User, id: string): Order {
     const order = db.orders.find((o) => o.id === id && o.userId === user.id);
@@ -389,22 +422,50 @@ export function createApp(options: AppOptions = {}) {
   }
 
   const routes: Record<string, Route> = {
+    // 202 whoever the email belongs to: only the mail says whether it is registered.
+    'POST /auth/signup/email': (r) => {
+      const { email } = parseBody(r, ACCOUNT_EMAIL);
+      limit(signupEmailLimit, email, r.now);
+      emails.sendSignup(email, findUser(email), r.now);
+      return { status: 202, body: undefined };
+    },
+
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
-      if (Buffer.byteLength(body.password) > MAX_PASSWORD_BYTES) {
-        throw invalid([{ field: 'password', message: '비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.' }]);
-      }
-      if (findUser(body.email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입한 이메일입니다.');
-      const user: User = { id: newId(), email: body.email.toLowerCase(), name: body.name, passwordHash: hashPassword(body.password) };
+      checkPasswordBytes(body.password);
+      const email = emails.redeem('signup', body.token, r.now);
+      if (email === undefined) throw new ApiError(400, 'SIGNUP_TOKEN_INVALID', LINK_INVALID);
+      if (findUser(email)) throw new ApiError(409, 'EMAIL_TAKEN', '이미 가입한 이메일입니다.');
+      const user: User = { id: newId(), email, name: body.name, passwordHash: hashPassword(body.password) };
       db.users.push(user);
       return logIn(r, user, 201);
     },
 
     'POST /auth/login': (r) => {
       const body = parseBody(r, LOGIN);
+      limit(loginLimit, body.email, r.now);
       const user = findUser(body.email);
       if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않습니다.');
       return logIn(r, user);
+    },
+
+    'POST /auth/password-reset/email': (r) => {
+      const { email } = parseBody(r, ACCOUNT_EMAIL);
+      limit(passwordResetEmailLimit, email, r.now);
+      emails.sendPasswordReset(email, findUser(email), r.now);
+      return { status: 202, body: undefined };
+    },
+
+    // Ends every session of the user and starts none.
+    'POST /auth/password-reset': (r) => {
+      const body = parseBody(r, PASSWORD_RESET);
+      checkPasswordBytes(body.password);
+      const email = emails.redeem('password-reset', body.token, r.now);
+      const user = email === undefined ? undefined : findUser(email);
+      if (!user || user.passwordHash === null) throw new ApiError(400, 'PASSWORD_RESET_TOKEN_INVALID', LINK_INVALID);
+      user.passwordHash = hashPassword(body.password);
+      for (const [id, session] of sessions) if (session.user === user) sessions.delete(id);
+      return { status: 204, body: undefined };
     },
 
     'POST /auth/oauth/token': (r) => {
@@ -600,6 +661,8 @@ export function createApp(options: AppOptions = {}) {
     try {
       const body = await readBody(req);
       if (!url.pathname.startsWith('/api/v1/')) {
+        const mail = req.method === 'GET' && url.pathname === '/view/latest.txt' ? emails.latestText(url) : undefined;
+        if (mail !== undefined) return send(res, 200, 'text/plain; charset=utf-8', mail);
         const page = oauth.browser(req.method, url, req.headers, body, now());
         if (!page) throw notFound();
         return send(res, page.status, page.headers['content-type'] ?? 'text/plain', page.body, page.headers);
@@ -620,7 +683,7 @@ export function createApp(options: AppOptions = {}) {
       const user = () => {
         const id = cookie(req.headers, SESSION_COOKIE);
         const session = id === undefined ? undefined : sessions.get(id);
-        if (!session || at.getTime() - session.lastAccessedAt >= SESSION_IDLE_MS) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+        if (!session || at.getTime() - session.lastAccessedAt >= SESSION_IDLE_MS || at.getTime() - session.startedAt >= SESSION_MAX_MS) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
         session.lastAccessedAt = at.getTime();
         return session.user;
       };
@@ -648,7 +711,10 @@ export function createApp(options: AppOptions = {}) {
         ...(e.tossCode && { tossCode: e.tossCode }),
         ...(e.errors && { errors: e.errors }),
       };
-      send(res, e.status, 'application/problem+json', JSON.stringify(problem), issuedXsrf ? { 'set-cookie': [issuedXsrf] } : {});
+      send(res, e.status, 'application/problem+json', JSON.stringify(problem), {
+        ...(issuedXsrf && { 'set-cookie': [issuedXsrf] }),
+        ...(e.retryAfter && { 'retry-after': String(e.retryAfter) }),
+      });
     }
   }
 

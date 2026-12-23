@@ -24,6 +24,7 @@ describe("parseProblem", () => {
     [404, "NOT_FOUND"],
     [405, "UNSUPPORTED_REQUEST"],
     [409, "CONFLICT"],
+    [429, "TOO_MANY_REQUESTS"],
     [502, "INTERNAL_ERROR"],
   ] as const)("derives a code from status %i when the body is not a Problem", (status, code) => {
     const error = parseProblem(status, "<html>Bad Gateway</html>");
