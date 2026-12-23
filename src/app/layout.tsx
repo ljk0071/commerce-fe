@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { IntentLink as Link } from "@/components/IntentLink";
 import { LiveRegion } from "@/components/LiveRegion";
 import { ModalSlot } from "@/components/ModalSlot";
-import { NavigationProgress } from "@/components/NavigationProgress";
+import { NavigationProgress, UrlWatcher } from "@/components/NavigationProgress";
 import { ScrollMemory } from "@/components/ScrollMemory";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SwipeBack } from "@/components/SwipeBack";
@@ -41,9 +41,10 @@ export default async function RootLayout({ children, modal }: LayoutProps<"/">) 
         <a className="skip-link" href="#content">
           본문 바로가기
         </a>
+        <NavigationProgress />
         {/* It reads the query to know when a search has landed; static pages such as 404 render it on the client. */}
         <Suspense fallback={null}>
-          <NavigationProgress />
+          <UrlWatcher />
           <ScrollMemory />
         </Suspense>
         <SiteHeader />

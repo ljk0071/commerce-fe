@@ -6,7 +6,7 @@
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 가입과 비밀번호 재설정 메일은 `MAIL_URL`의 `GET /view/latest.txt?query=to:<이메일>`로 읽는다. 목 서버는 이 주소를 직접 주고, `API_BASE_URL`을 주면 백엔드 compose의 Mailpit(`http://localhost:8025`)에서 읽는다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 972개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 324개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 252개다. 접근성 테스트는 화면 23개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 975개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 325개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 253개다. 접근성 테스트는 화면 23개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -122,6 +122,13 @@
 - `cart: ticked lines are removed together by 선택 삭제`
 - `cart: a line removed with 삭제 fades out, then leaves`
 - `checkout: ordering more than the remaining stock shows the OUT_OF_STOCK message`
+
+## 주문 내역
+
+`e2e/orders.spec.ts`
+
+- `orders: the status chip stays in the same place on every row, whatever the amount`
+- `orders: the browser writes the order time as the server did, so the page is not drawn again`
 
 ## 토스페이먼츠 결제
 

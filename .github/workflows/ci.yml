@@ -18,32 +18,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    strategy:
-      # One browser failing does not stop the others, so a run shows every browser's result.
-      fail-fast: false
-      matrix:
-        include:
-          - browser: chromium
-            os: ubuntu-latest
-            workers: 4
-          - browser: firefox
-            os: ubuntu-latest
-            workers: 4
-          # WebKit runs on macOS, Safari's own platform. On Linux three of its tests failed.
-          # That runner has 3 cores and 7 GB, and two pages at once still made it swap now and then. So WebKit is
-          # split over two runners, one page at a time on each, which takes about as long.
-          - browser: webkit
-            os: macos-latest
-            workers: 1
-            shard: 1
-          - browser: webkit
-            os: macos-latest
-            workers: 1
-            shard: 2
-    name: check (${{ matrix.browser }}${{ matrix.shard && format(' {0}/2', matrix.shard) || '' }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  # Once, not per browser: these do not depend on one.
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,13 +35,38 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=${{ matrix.workers }}${{ matrix.shard && format(' --shard={0}/2', matrix.shard) || '' }}
+
+  e2e:
+    strategy:
+      # One browser failing does not stop the others, so a run shows every browser's result.
+      fail-fast: false
+      matrix:
+        # WebKit too runs on Linux: macOS runners kept a deploy waiting for hours, or never came.
+        browser: [chromium, firefox, webkit]
+    name: e2e (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    # Playwright's own image holds the browsers and their system libraries. Installing those from Ubuntu's mirror
+    # once took 24 minutes. Its version must be that of @playwright/test in package.json; if not, no browser is found.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
+      options: --user 1001 --ipc=host --init
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e -- --project=${{ matrix.browser }}
       - name: Upload traces of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ matrix.browser }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
+          name: test-results-${{ matrix.browser }}
           path: test-results
           retention-days: 7
 
@@ -77,7 +80,14 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - run: bash scripts/verify-specs.sh
+      # The result depends on these files alone, so a set that passed is not checked again. A failed job saves nothing.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: passed
+        with:
+          path: .tools/specs-passed
+          key: specs-passed-${{ hashFiles('spec/**', 'docs/planning/**', 'contract/openapi.yaml', 'scripts/verify-specs.sh') }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        run: bash scripts/verify-specs.sh && touch .tools/specs-passed
       - name: Upload the TLC logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,7 +98,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    needs: [check, specs]
+    needs: [static, e2e, specs]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

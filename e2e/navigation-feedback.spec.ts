@@ -54,6 +54,7 @@ test.describe("desktop", () => {
     const before = await boxes(page, 'nav[aria-label="정렬"] a');
     const brand = await sorts.locator('[aria-current="page"]').evaluate((element) => getComputedStyle(element).color);
     const release = await holdPages(page);
+    await hydrated(low);
 
     await low.click();
 
@@ -89,7 +90,10 @@ test.describe("mobile", () => {
     const before = await boxes(page, 'nav[aria-label="카테고리"] a');
     const release = await holdPages(page);
 
-    await page.getByRole("navigation", { name: "카테고리" }).getByRole("link", { name: "상의" }).click();
+    const tops = page.getByRole("navigation", { name: "카테고리" }).getByRole("link", { name: "상의" });
+    // The page dims only once React has taken over the link.
+    await hydrated(tops);
+    await tops.click();
 
     await expect.poll(() => page.locator("main").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(1);
     expect(await boxes(page, 'nav[aria-label="카테고리"] a')).toEqual(before);
