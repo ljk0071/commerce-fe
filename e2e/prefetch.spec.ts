@@ -53,7 +53,7 @@ test("prefetch: a pointer passing over a category fetches nothing", async ({ pag
 
 /**
  * Cloudflare counts each visitor IP's requests for these pages and blocks them for a moment when there are many
- * (50 in 10 seconds). People in one office share an IP, so the links every page carries must not add to the count.
+ * (200 in 10 seconds). People in one office share an IP, so the links every page carries must not add to the count.
  */
 test("prefetch: login links in view fetch nothing, and resting the pointer on one fetches the login page", async ({ page }) => {
   const asked: string[] = [];
