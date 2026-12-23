@@ -11,7 +11,7 @@ import { LinkPending } from "./LinkPending";
 export const HOVER_DWELL_MS = 300;
 
 /**
- * Pages Cloudflare limits per visitor IP (50 requests in 10 seconds, prefetches included). Every page links to
+ * Pages Cloudflare limits per visitor IP (200 requests in 10 seconds, prefetches included). Every page links to
  * them, so prefetching those links in view would let a few people behind one IP lock each other out of the login.
  */
 const LIMITED_PAGE = /^\/(login|signup|password-reset)(?![^?#])/;
