@@ -27,18 +27,18 @@ test("ux: the site header hides while scrolling down and returns on scrolling up
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  // It slides away rather than jumping, unless the reader has asked for less motion. The slide's length is
-  // read the moment it starts.
+  // It slides away rather than jumping, unless the reader has asked for less motion. The end event carries the
+  // slide's length. Reading the running animation as it starts would miss it on a slow machine, where the start
+  // event can arrive after the slide is over.
   await header(page).evaluate((element) => {
-    element.addEventListener("transitionrun", (event) => {
-      // The event bubbles: a link or button inside starting its own transition must not overwrite the slide with 0.
+    element.addEventListener("transitionend", (event) => {
+      // The event bubbles: a link or button inside ending its own transition must not overwrite the slide.
       if (event.target !== element || (event as TransitionEvent).propertyName !== "translate") return;
-      const durations = element.getAnimations().map((animation) => Number(animation.effect?.getTiming().duration));
-      element.dataset.slide = String(Math.max(0, ...durations));
+      element.dataset.slide = String(Math.round((event as TransitionEvent).elapsedTime * 1000));
     });
   });
   await scrollUntilHeaderHides(page, browserName);
-  expect(await header(page).evaluate((element) => Number(element.dataset.slide ?? 0))).toBeGreaterThanOrEqual(300);
+  await expect.poll(() => header(page).evaluate((element) => Number(element.dataset.slide ?? 0))).toBeGreaterThanOrEqual(300);
 
   await scrollPage(page, -100, browserName);
   await expect.poll(() => headerBottom(page)).toBeGreaterThan(0);
