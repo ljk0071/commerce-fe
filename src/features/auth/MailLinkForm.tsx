@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/form/SubmitButton";
 import { TextField } from "@/components/form/TextField";
 import { useServerForm } from "@/components/form/useServerForm";
 import type { FormState } from "@/lib/form-state";
+import { HumanCheck } from "./HumanCheck";
 
 interface MailLinkFormProps {
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
@@ -22,7 +23,8 @@ interface MailLinkFormProps {
 
 /**
  * Asks for an email and mails a link to it, for signing up and for a new password. The form stays after sending,
- * with the email in it, so the mail can be sent again.
+ * with the email in it, so the mail can be sent again. When too many mails were asked for from the same IP address,
+ * it asks for a human check instead of making the reader wait for what others did.
  */
 export function MailLinkForm({ action, lead, submitLabel, next, children }: MailLinkFormProps) {
   const { formRef, alertRef, statusRef, formAction, pending, failed, succeeded, values, fieldErrors, blockWhilePending } = useServerForm(action);
@@ -53,6 +55,7 @@ export function MailLinkForm({ action, lead, submitLabel, next, children }: Mail
         errorText="you@example.com 형식으로 입력해 주세요."
         serverError={fieldErrors.email}
       />
+      {failed?.humanCheckSiteKey ? <HumanCheck siteKey={failed.humanCheckSiteKey} attempt={failed} /> : null}
       <div className={formStyles.submitRow}>
         <SubmitButton pending={pending} label={succeeded ? "메일 다시 받기" : submitLabel} pendingLabel="메일을 보내는 중" />
         {children}

@@ -33,6 +33,11 @@ describe("parseProblem", () => {
     expect(error.message).not.toBe("");
   });
 
+  it("keeps the site key of a human check", () => {
+    expect(parseProblem(429, { code: "HUMAN_CHECK_REQUIRED", humanCheckSiteKey: "site-key" })).toMatchObject({ code: "HUMAN_CHECK_REQUIRED", humanCheckSiteKey: "site-key" });
+    expect(parseProblem(429, { code: "TOO_MANY_REQUESTS" }).humanCheckSiteKey).toBeUndefined();
+  });
+
   it("does not trust an unknown code and falls back to the status's code", () => {
     expect(parseProblem(409, { code: "SOMETHING_NEW", detail: "x" }).code).toBe("CONFLICT");
     expect(parseProblem(500, { code: "SOMETHING_NEW", detail: "x" }).code).toBe("INTERNAL_ERROR");

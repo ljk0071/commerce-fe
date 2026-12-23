@@ -24,6 +24,7 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   IDEMPOTENCY_KEY_REUSED: "같은 요청을 다른 내용으로 다시 보냈습니다. 페이지를 새로 고쳐 주세요.",
   OAUTH_CODE_INVALID: "로그인 코드가 올바르지 않거나 만료되었습니다. 다시 로그인해 주세요.",
   TOO_MANY_REQUESTS: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+  HUMAN_CHECK_REQUIRED: "같은 네트워크에서 메일 요청이 많았습니다. 사람인지 확인한 뒤 다시 보내 주세요.",
   INTERNAL_ERROR: "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -36,14 +37,17 @@ export class ApiError extends Error {
   readonly fieldErrors: readonly FieldError[];
   /** The Toss Payments error code of a PAYMENT_REJECTED, such as REJECT_CARD_PAYMENT. */
   readonly tossCode: string | undefined;
+  /** The key to draw the Turnstile widget of a HUMAN_CHECK_REQUIRED with. */
+  readonly humanCheckSiteKey: string | undefined;
 
-  constructor(status: number, code: ErrorCode, detail: string, fieldErrors: readonly FieldError[] = [], tossCode?: string) {
+  constructor(status: number, code: ErrorCode, detail: string, fieldErrors: readonly FieldError[] = [], extra: { tossCode?: string; humanCheckSiteKey?: string } = {}) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fieldErrors = fieldErrors;
-    this.tossCode = tossCode;
+    this.tossCode = extra.tossCode;
+    this.humanCheckSiteKey = extra.humanCheckSiteKey;
   }
 }
 
@@ -81,8 +85,11 @@ export function parseProblem(status: number, body: unknown): ApiError {
     isRecord(body) && typeof body.detail === "string" && body.detail.trim() !== ""
       ? body.detail
       : FALLBACK_DETAIL[code];
-  const tossCode = isRecord(body) && typeof body.tossCode === "string" && body.tossCode !== "" ? body.tossCode : undefined;
-  return new ApiError(status, code, detail, isRecord(body) ? parseFieldErrors(body.errors) : [], tossCode);
+  const text = (name: string) => (isRecord(body) && typeof body[name] === "string" && body[name] !== "" ? body[name] : undefined);
+  return new ApiError(status, code, detail, isRecord(body) ? parseFieldErrors(body.errors) : [], {
+    tossCode: text("tossCode"),
+    humanCheckSiteKey: text("humanCheckSiteKey"),
+  });
 }
 
 export function unreachableBackend(): ApiError {
