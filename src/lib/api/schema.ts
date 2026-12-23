@@ -643,6 +643,8 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+            /** @description 429 HUMAN_CHECK_REQUIRED를 받은 뒤 다시 보낼 때만 넣는다. 화면의 Turnstile 위젯이 준 값이고 한 번만 쓸 수 있다 */
+            humanCheckToken?: string;
         };
         /** @description 로그인한 사용자. 세션은 Set-Cookie로 온다 */
         AuthResponse: {
@@ -1071,7 +1073,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
-            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 로그인을 너무 많이 시도했다. 비밀번호가 맞아도 429다 */
+            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 로그인을 너무 많이 시도했다. 비밀번호가 맞아도 429다. 같은 IP에서 로그인에 너무 많이 실패했으면 code: HUMAN_CHECK_REQUIRED이고, 사람인지 확인한 humanCheckToken을 넣어 바로 다시 할 수 있다 */
             429: {
                 headers: {
                     /** @description 다시 시도할 수 있을 때까지 남은 초 */

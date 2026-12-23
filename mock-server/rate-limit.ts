@@ -14,3 +14,26 @@ export function createRateLimit(capacity: number, perMs: number) {
     return 0;
   };
 }
+
+/**
+ * Counts only what `count` is told, such as failed logins: up to `capacity` per key, all given back together `perMs`
+ * after the first. `wait` returns 0 while there is room, or how many seconds until there is.
+ */
+export function createFailureLimit(capacity: number, perMs: number) {
+  const windows = new Map<string, { used: number; endsAt: number }>();
+  const current = (key: string, at: Date) => {
+    const window = windows.get(key);
+    return window && window.endsAt > at.getTime() ? window : undefined;
+  };
+  return {
+    wait: (key: string, at: Date): number => {
+      const window = current(key, at);
+      return window && window.used >= capacity ? Math.ceil((window.endsAt - at.getTime()) / 1000) : 0;
+    },
+    count: (key: string, at: Date): void => {
+      const window = current(key, at);
+      if (window) window.used++;
+      else windows.set(key, { used: 1, endsAt: at.getTime() + perMs });
+    },
+  };
+}

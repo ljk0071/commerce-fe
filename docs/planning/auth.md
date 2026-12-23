@@ -200,11 +200,19 @@ properties: []
 - Then 확인하고 다시 내면 메일이 간다. 확인은 한 번만 쓸 수 있어 다음 요청에서는 새로 확인한다
 - 검증: e2e: AU-23 edge: a visitor whose shared IP used up its mails passes a human check and gets the mail
 
+### AU-24 IP를 같이 쓰는 사람의 로그인
+
+- Given 같은 IP에서 로그인에 10분 동안 20번 실패했다. 성공한 로그인은 세지 않으므로, 회사에서 여러 명이 한꺼번에 로그인하는 것은 여기에 들지 않는다
+- When 로그인한다
+- Then 비밀번호가 맞아도 429 `HUMAN_CHECK_REQUIRED`의 "사람인지 확인한 뒤 다시 로그인해 주세요."가 폼 위 `role="alert"`에, Turnstile 위젯이 버튼 위에 보인다. 이메일은 남는다
+- Then 확인하고 다시 내면 로그인된다. 확인한 뒤 비밀번호를 틀리면 401 안내와 함께 위젯이 새로 보인다
+- 검증: e2e: AU-24 edge: a visitor whose shared IP failed many logins passes a human check and logs in
+
 ## 화면 상태
 
 | 상태 | 화면 |
 | --- | --- |
 | loading | 제출 중에는 버튼이 비활성이고 "로그인 중" 또는 "가입 중"을 보여 준다 |
 | empty | 없다 |
-| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17, AU-18, 끝난 메일 링크는 AU-21, 횟수 제한은 AU-22. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
+| error | 입력 오류는 AU-03, 로그인 실패는 AU-05, 소셜 로그인 실패는 AU-15, AU-16, AU-17, AU-18, 끝난 메일 링크는 AU-21, 횟수 제한은 AU-22, AU-23, AU-24. 네트워크 오류는 폼 위 `role="alert"`에 "잠시 후 다시 시도해 주세요"를 보여 준다 |
 | success | `next`나 `/`로 이동하고 헤더에 사용자 이름이 보인다 |

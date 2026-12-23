@@ -50,6 +50,25 @@ const productNotFoundHeading = (page: Page) => page.getByRole("heading", { level
 /** A well-formed UUID that no row has. */
 const MISSING_ID = "01a05a43-fc00-7000-8900-000000000001";
 
+const randomIp = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+
+/** Stands in for Cloudflare's script, with the token its always-passing test key gives. */
+async function fakeTurnstile(page: Page) {
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `window.turnstile = {
+        render(box, options) {
+          box.innerHTML = '<label><input type="checkbox"> 사람입니다</label><input type="hidden" name="' + options["response-field-name"] + '">';
+          box.querySelector("label input").onchange = () => { box.lastChild.value = "XXXX.DUMMY.TOKEN.XXXX"; options.callback(box.lastChild.value); };
+          window.turnstile.remove = () => box.replaceChildren();
+          return "widget";
+        },
+      };`,
+    }),
+  );
+}
+
 /** False when the browser's own form check refuses the field's value. */
 const browserAccepts = (input: Locator) => input.evaluate((element: HTMLInputElement) => element.validity.valid);
 
@@ -260,24 +279,11 @@ test.describe("회원가입과 로그인", () => {
 
   test("edge: a visitor whose shared IP used up its mails passes a human check and gets the mail", async ({ page, request }) => {
     test.skip(!USES_MOCK, "a local backend allows far more mails per IP and has no Turnstile keys");
-    const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+    const ip = randomIp();
     const email = `edge-shared-${crypto.randomUUID()}@example.com`;
     // The header Cloudflare sets on what reaches the shop.
     await page.setExtraHTTPHeaders({ "cf-connecting-ip": ip });
-    // Stands in for Cloudflare's script, with the token its always-passing test key gives.
-    await page.route("https://challenges.cloudflare.com/**", (route) =>
-      route.fulfill({
-        contentType: "text/javascript",
-        body: `window.turnstile = {
-          render(box, options) {
-            box.innerHTML = '<label><input type="checkbox"> 사람입니다</label><input type="hidden" name="' + options["response-field-name"] + '">';
-            box.querySelector("label input").onchange = () => { box.lastChild.value = "XXXX.DUMMY.TOKEN.XXXX"; options.callback(box.lastChild.value); };
-            window.turnstile.remove = () => box.replaceChildren();
-            return "widget";
-          },
-        };`,
-      }),
-    );
+    await fakeTurnstile(page);
     await step(page, "같은 IP의 다른 사람들이 가입 메일을 스무 번 요청", async () => {
       const headers = { "X-XSRF-TOKEN": await xsrfToken(request), "X-Forwarded-For": ip };
       for (let n = 0; n < 20; n++) {
@@ -307,6 +313,46 @@ test.describe("회원가입과 로그인", () => {
       await main.getByRole("button", { name: "메일 다시 받기" }).click();
       await expect(human).toBeVisible();
       await expect(human).not.toBeChecked();
+    });
+  });
+
+  test("edge: a visitor whose shared IP failed many logins passes a human check and logs in", async ({ page, request }) => {
+    test.skip(!USES_MOCK, "a local backend allows far more failed logins per IP and has no Turnstile keys");
+    const user = await createUser(request);
+    const ip = randomIp();
+    await page.setExtraHTTPHeaders({ "cf-connecting-ip": ip });
+    await fakeTurnstile(page);
+    await step(page, "같은 IP의 다른 사람들이 로그인에 스무 번 실패", async () => {
+      const headers = { "X-XSRF-TOKEN": await xsrfToken(request), "X-Forwarded-For": ip };
+      for (let n = 0; n < 20; n++) {
+        const refused = await request.post(`${API_BASE_URL}/api/v1/auth/login`, { headers, data: { email: `other-${n}-${user.email}`, password: "wrong-password" } });
+        expect(refused.status()).toBe(401);
+      }
+    });
+    const main = page.getByRole("main");
+    const human = main.getByRole("checkbox", { name: "사람입니다" });
+    const logIn = async (password: string) => {
+      await main.getByRole("textbox", { name: "비밀번호" }).fill(password);
+      await main.getByRole("button", { name: "로그인", exact: true }).click();
+    };
+    await step(page, "비밀번호가 맞아도 사람인지 확인하게 한다", async () => {
+      await page.goto("/login");
+      await main.getByLabel("이메일").fill(user.email);
+      await logIn(user.password);
+      await expect(formAlert(page)).toContainText("사람인지 확인한 뒤 다시 로그인해 주세요.");
+      await expect(human).toBeVisible();
+    });
+    await step(page, "비밀번호를 틀려도 확인할 자리는 남는다", async () => {
+      await human.check();
+      await logIn("wrong-password");
+      await expect(formAlert(page)).toContainText("이메일 또는 비밀번호가 맞지 않습니다.");
+      await expect(human).toBeVisible();
+      await expect(human).not.toBeChecked();
+    });
+    await step(page, "확인하고 로그인", async () => {
+      await human.check();
+      await logIn(user.password);
+      await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
     });
   });
 

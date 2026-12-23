@@ -116,7 +116,6 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
     test(`${name}: back puts the header as it was when the list was left, from the first frame`, async ({ page }) => {
       await page.goto("/");
       const listLinks = page.locator('#all-products ul[role="list"] article h2 a');
-      // Safari's script hides the header, so scrolling before it runs would leave the list with the header in view.
       await hydrated(listLinks.first());
       // Down the list the way a reader goes there, so the header slides away as it does for them. Chrome hides it
       // on a real scroll (scroll-state query); Safari's script hides it on any scroll, and mobile WebKit has no wheel.
@@ -126,8 +125,18 @@ for (const [name, device] of [["desktop", DESKTOP], ["mobile", MOBILE]] as const
       } else {
         for (let y = 300; y <= 1800; y += 300) await page.evaluate((top) => window.scrollTo(0, top), y);
       }
-      await page.waitForTimeout(600);
       const headerHidden = () => page.evaluate(() => (document.querySelector("header")?.getBoundingClientRect().bottom ?? 1) <= 0);
+      // Safari's script starts listening in an effect, which a slow machine runs well after React has marked the links
+      // hydrated: all the scrolling above can be over by then. So scroll on until the header answers.
+      if (!(await page.evaluate(() => CSS.supports("container-type", "scroll-state")))) {
+        await expect
+          .poll(async () => {
+            await page.evaluate(() => window.scrollBy(0, 10));
+            return headerHidden();
+          })
+          .toBe(true);
+      }
+      await page.waitForTimeout(600);
       const hiddenWhenLeft = await headerHidden();
       let target = listLinks.first();
       for (const link of await listLinks.all()) {

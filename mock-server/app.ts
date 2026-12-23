@@ -8,7 +8,7 @@ import type { components, operations } from '../src/lib/api/schema.ts';
 import { byIdDesc, newId } from './ids.ts';
 import { createAccountEmails, type Mail } from './mail.ts';
 import { BINDING, cookie, createOAuth } from './oauth.ts';
-import { createRateLimit } from './rate-limit.ts';
+import { createFailureLimit, createRateLimit } from './rate-limit.ts';
 import { hashPassword, PAYMENT_WINDOW_MS, seed, type Order, type OrderLine, type Product, type User } from './seed.ts';
 import { createFakeToss, type TossFailure, type TossGateway } from './toss.ts';
 import { check, type FieldError, type FieldErrors, type Rule, type Shape } from './validate.ts';
@@ -36,6 +36,8 @@ const MAX_PASSWORD_BYTES = 72;
 /** Cloudflare's public test keys: this site key always passes and gives this token. */
 const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
 const TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+const MANY_MAILS = '같은 네트워크에서 메일 요청이 많았습니다. 사람인지 확인한 뒤 다시 보내 주세요.';
+const MANY_FAILED_LOGINS = '같은 네트워크에서 로그인 실패가 많았습니다. 사람인지 확인한 뒤 다시 로그인해 주세요.';
 const LINK_INVALID = '링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.';
 /** Toss statuses of a payment that was not approved. */
 const NOT_APPROVED = new Set(['ABORTED', 'EXPIRED', 'CANCELED', 'PARTIAL_CANCELED']);
@@ -95,6 +97,7 @@ const SIGNUP: Shape<Schemas['SignupRequest']> = {
 const LOGIN: Shape<Schemas['LoginRequest']> = {
   email: { type: 'string', label: '이메일', email: true },
   password: { type: 'string', label: '비밀번호' },
+  humanCheckToken: { type: 'string', label: '사람 확인', maxLength: 2048, optional: true },
 };
 const OAUTH_TOKEN: Shape<Schemas['OAuthTokenRequest']> = {
   code: { type: 'string', label: '로그인 코드', minLength: 1, maxLength: 200 },
@@ -308,6 +311,7 @@ export function createApp(options: AppOptions = {}) {
   const loginLimit = createRateLimit(10, 10 * 60_000);
   const signupIpLimit = createRateLimit(20, 60 * 60_000);
   const passwordResetIpLimit = createRateLimit(20, 60 * 60_000);
+  const loginFailureIpLimit = createFailureLimit(20, 10 * 60_000);
   const carts = new Map<string, Map<string, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
   const customerKeys = new Map<string, string>();
@@ -393,14 +397,17 @@ export function createApp(options: AppOptions = {}) {
     throw error;
   }
 
-  /** Many people can share an IP, so over the limit a human check lets a request through. Without X-Forwarded-For (local) nothing is counted. */
-  function limitPerIp(take: ReturnType<typeof createRateLimit>, r: Req, humanCheckToken: string | undefined) {
-    const ip = String(r.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim();
+  /** The visitor's IP, or '' without X-Forwarded-For (local), and then nothing is counted per IP. */
+  const visitorIp = (r: Req) => String(r.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim();
+
+  /** Many people can share an IP, so over the limit a human check lets a request through. */
+  function limitPerIp(wait: (ip: string, at: Date) => number, r: Req, humanCheckToken: string | undefined, detail: string) {
+    const ip = visitorIp(r);
     if (ip === '' || humanCheckToken === TURNSTILE_TOKEN) return;
-    const wait = take(ip, r.now);
-    if (wait === 0) return;
-    const error = new ApiError(429, 'HUMAN_CHECK_REQUIRED', '같은 네트워크에서 메일 요청이 많았습니다. 사람인지 확인한 뒤 다시 보내 주세요.');
-    error.retryAfter = wait;
+    const seconds = wait(ip, r.now);
+    if (seconds === 0) return;
+    const error = new ApiError(429, 'HUMAN_CHECK_REQUIRED', detail);
+    error.retryAfter = seconds;
     error.humanCheckSiteKey = TURNSTILE_SITE_KEY;
     throw error;
   }
@@ -447,7 +454,7 @@ export function createApp(options: AppOptions = {}) {
     // 202 whoever the email belongs to: only the mail says whether it is registered.
     'POST /auth/signup/email': (r) => {
       const { email, humanCheckToken } = parseBody(r, ACCOUNT_EMAIL);
-      limitPerIp(signupIpLimit, r, humanCheckToken);
+      limitPerIp(signupIpLimit, r, humanCheckToken, MANY_MAILS);
       limit(signupEmailLimit, email, r.now);
       emails.sendSignup(email, findUser(email), r.now);
       return { status: 202, body: undefined };
@@ -474,14 +481,18 @@ export function createApp(options: AppOptions = {}) {
     'POST /auth/login': (r) => {
       const body = parseBody(r, LOGIN);
       limit(loginLimit, body.email, r.now);
+      limitPerIp(loginFailureIpLimit.wait, r, body.humanCheckToken, MANY_FAILED_LOGINS);
       const user = findUser(body.email);
-      if (!user || user.passwordHash !== hashPassword(body.password)) throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않습니다.');
+      if (!user || user.passwordHash !== hashPassword(body.password)) {
+        if (body.humanCheckToken !== TURNSTILE_TOKEN) loginFailureIpLimit.count(visitorIp(r), r.now);
+        throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않습니다.');
+      }
       return logIn(r, user);
     },
 
     'POST /auth/password-reset/email': (r) => {
       const { email, humanCheckToken } = parseBody(r, ACCOUNT_EMAIL);
-      limitPerIp(passwordResetIpLimit, r, humanCheckToken);
+      limitPerIp(passwordResetIpLimit, r, humanCheckToken, MANY_MAILS);
       limit(passwordResetEmailLimit, email, r.now);
       emails.sendPasswordReset(email, findUser(email), r.now);
       return { status: 202, body: undefined };
