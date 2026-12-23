@@ -2,7 +2,7 @@
 id: auth
 title: 회원가입과 로그인
 status: ready
-api: [requestSignupEmail, signup, requestPasswordResetEmail, resetPassword, login, logout, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
+api: [requestSignupEmail, readSignupToken, signup, requestPasswordResetEmail, readPasswordResetToken, resetPassword, login, logout, getMe, startOAuthLogin, oauthCallback, oauthCallbackFormPost, exchangeOAuthCode]
 spec: none
 properties: []
 ---
@@ -36,6 +36,7 @@ properties: []
 - Then 화면은 가입하지 않은 이메일일 때와 같다. 가입 여부를 화면으로 알 수 없고, 이미 가입했다는 안내는 메일로만 간다
 - Then 메일을 보낸 뒤 같은 이메일로 먼저 가입했으면 링크에서 가입할 때 409 `EMAIL_TAKEN`의 `detail` 문장이 폼 위 `role="alert"`에 보인다
 - 검증: e2e: AU-02 edge: signing up with an email already registered looks the same on screen, and only its mailbox is told
+- 검증: e2e: AU-02 edge: an email registered from an earlier mail while the form was open says so
 
 ### AU-03 입력 검증
 
@@ -43,7 +44,9 @@ properties: []
 - When 사용자가 잘못된 값을 내거나 서버가 400 `VALIDATION_FAILED`와 `errors[]`를 준다
 - Then 입력마다 오류 문장이 `aria-describedby`로 연결되고 `aria-invalid="true"`가 붙는다. 포커스는 첫 오류 입력으로 간다
 - Then 브라우저 검증용으로 `type="email"`, `required`, `minlength`, `maxlength`를 계약 값대로 둔다
+- Then 브라우저가 제출을 막으면 입력 아래의 오류 문장만 보이고 첫 오류 입력으로 포커스가 간다. 브라우저 말풍선은 같은 말을 되풀이하고 암호 앱의 목록을 가려서 띄우지 않는다
 - 검증: e2e: AU-03 서버 검증 오류가 입력마다 보이고 첫 오류에 포커스가 간다
+- 검증: e2e: AU-03 auth: a login without a password shows the field's own message, not the browser's bubble, and moves there
 
 ### AU-04 로그인
 
@@ -92,8 +95,10 @@ properties: []
 
 - Given 가입 폼과 로그인 폼이다
 - When 비밀번호 관리자가 폼을 읽는다
-- Then 이메일은 `autocomplete="email"`, 로그인 비밀번호는 `autocomplete="current-password"`, 가입 비밀번호는 `autocomplete="new-password"`다
+- Then 메일을 받을 이메일은 `autocomplete="email"`, 로그인 이메일은 `autocomplete="username"`, 로그인 비밀번호는 `autocomplete="current-password"`, 새 비밀번호는 `autocomplete="new-password"`다
+- Then 메일의 링크에서 비밀번호를 정하는 두 화면은 그 링크를 받은 이메일을 고칠 수 없는 `autocomplete="username"` 칸으로 새 비밀번호 바로 앞에 보인다. 이 칸이 없으면 암호 앱이 이름을 id로 저장한다. 이메일은 `readSignupToken`과 `readPasswordResetToken`이 알려 준다
 - 검증: e2e: AU-10 폼 입력에 맞는 autocomplete 값이 있다
+- 검증: e2e: AU-10 auth: the forms that set a password name the account right before it, so a password manager saves it under the email
 
 ### AU-11 소셜 로그인 버튼
 
@@ -176,13 +181,13 @@ properties: []
 ### AU-21 끝난 링크
 
 - Given 메일의 링크를 이미 썼거나, 10분이 지났거나, 없는 token이다
-- When 사용자가 그 링크에서 폼을 낸다
-- Then 400 `SIGNUP_TOKEN_INVALID`나 `PASSWORD_RESET_TOKEN_INVALID`의 `detail` 문장이 폼 위 `role="alert"`에 보이고, 그 안에 메일을 다시 받는 링크가 있다
+- When 사용자가 그 링크를 열거나, 열어 둔 사이에 끝난 링크에서 폼을 낸다
+- Then 400 `SIGNUP_TOKEN_INVALID`나 `PASSWORD_RESET_TOKEN_INVALID`면 폼 대신 "링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요."와 메일을 다시 받는 링크가 `role="alert"`에 보인다. 채운 뒤에야 알게 하지 않는다
 - 검증: e2e: AU-21 edge: a mailed link that was used or never existed says so and leads to a new mail
 
 ### AU-22 횟수 제한
 
-- Given 같은 이메일로 메일을 3번 이어서 요청했거나 로그인을 10번 이어서 시도했다
+- Given 같은 이메일로 메일을 3번 이어서 요청했거나, 같은 IP에서 가입 메일이나 재설정 메일을 한 시간에 10번 요청했거나, 로그인을 10번 이어서 시도했다. IP는 Cloudflare가 준 `CF-Connecting-IP`를 `X-Forwarded-For`로 백엔드에 보낸다
 - When 한 번 더 한다
 - Then 429 `TOO_MANY_REQUESTS`의 "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."가 폼 위 `role="alert"`에 보이고 이메일은 남는다
 - 검증: e2e: AU-22 edge: asking for a fourth mail in a row says to wait and keeps the email

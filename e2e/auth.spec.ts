@@ -201,6 +201,44 @@ test("auth: a forgotten password is changed from the mailed link, which ends the
   await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
 });
 
+test("auth: the forms that set a password name the account right before it, so a password manager saves it under the email", async ({ page, request }) => {
+  const user = await createUser(request);
+  const fresh = `e2e-${crypto.randomUUID()}@example.com`;
+  for (const [path, email, button] of [
+    ["/signup", fresh, "가입 메일 받기"],
+    ["/password-reset", user.email, "재설정 메일 받기"],
+  ] as const) {
+    await page.goto(path);
+    await page.getByLabel("이메일").fill(email);
+    await page.getByRole("button", { name: button }).click();
+    await page.goto(await mailedLink(request, email, path));
+
+    const account = page.getByRole("main").getByLabel("이메일");
+    await expect(account).toHaveValue(email);
+    await expect(account).toHaveAttribute("autocomplete", "username");
+    await expect(account).not.toBeEditable();
+    const fields = await page.locator("main form").evaluate((form: HTMLFormElement) =>
+      [...form.elements].filter((element) => element instanceof HTMLInputElement && element.type !== "hidden").map((element) => element.id),
+    );
+    expect(fields.slice(-2)).toEqual(["email", "new-password"]);
+  }
+});
+
+test("auth: a login without a password shows the field's own message, not the browser's bubble, and moves there", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "로그인" }).click();
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  const password = dialog.locator('input[autocomplete="current-password"]');
+  await dialog.getByLabel("이메일").fill("someone@example.com");
+  // The browser shows its bubble unless the invalid event is cancelled.
+  await password.evaluate((input) => input.addEventListener("invalid", (event) => (input.dataset.bubble = event.defaultPrevented ? "cancelled" : "shown")));
+  await dialog.getByLabel("이메일").press("Enter");
+
+  await expect(password).toHaveAttribute("data-bubble", "cancelled");
+  await expect(password).toBeFocused();
+  await expect(dialog.getByText("비밀번호를 입력해 주세요.")).toBeVisible();
+});
+
 test("auth: asking to reset the password of an unknown email answers the same, and only the mail says so", async ({ page, request }) => {
   const email = `e2e-nobody-${crypto.randomUUID()}@example.com`;
   await page.goto("/password-reset");

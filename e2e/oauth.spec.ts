@@ -44,8 +44,8 @@ test.describe("through the mock consent page", () => {
   });
 
   test("oauth: a cart add pressed while logged out is made after a social login, back on the product with the toast", async ({ page, request }) => {
-    const product = await (await request.get(`${API_BASE_URL}/api/v1/products?size=1`)).json();
-    const item = product.content[0];
+    // Not simply the first one: that is a limited edition other tests buy up.
+    const item = await findProduct(request, (product) => product.stockQuantity >= 20);
     await page.goto(`/products/${item.id}`);
     await page.getByRole("button", { name: "장바구니 담기" }).click();
     await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "Google로 로그인" }).click();

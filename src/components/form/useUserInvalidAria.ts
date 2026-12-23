@@ -25,6 +25,8 @@ function sync(field: Field, invalid: boolean) {
 /**
  * Bridges :user-invalid to aria-invalid and aria-describedby, so assistive technology hears the
  * same error the user sees. Errors are announced on blur, cleared on input, and marked on a failed submit.
+ * A failed submit shows only the field's own message: the browser's bubble says it again and covers the password
+ * manager's list, which opens on the same field.
  */
 export function useUserInvalidAria(formRef: RefObject<HTMLFormElement | null>) {
   useEffect(() => {
@@ -48,7 +50,13 @@ export function useUserInvalidAria(formRef: RefObject<HTMLFormElement | null>) {
       if (isField(event.target) && !event.target.matches(":user-invalid")) sync(event.target, false);
     };
     const onInvalid = (event: Event) => {
-      if (isField(event.target)) sync(event.target, true);
+      if (!isField(event.target)) return;
+      const field = event.target;
+      sync(field, true);
+      if (!field.dataset.error) return;
+      // This also cancels the focus the browser would give the first invalid field, so give it here.
+      event.preventDefault();
+      if (field === [...form.elements].find((element) => isField(element) && !element.validity.valid)) field.focus();
     };
 
     form.addEventListener("blur", onBlur, true);

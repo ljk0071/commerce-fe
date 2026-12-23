@@ -174,29 +174,65 @@ test.describe("회원가입과 로그인", () => {
     });
   });
 
+  test("edge: an email registered from an earlier mail while the form was open says so", async ({ page, request }) => {
+    const email = `edge-race-${crypto.randomUUID()}@example.com`;
+    let link = "";
+    await step(page, "메일을 두 번 받아 두 번째 링크에서 채우기", async () => {
+      await requestSignupMail(page, email);
+      const first = await mailedLink(request, email, "/signup");
+      await requestSignupMail(page, email);
+      await expect.poll(async () => (link = await mailedLink(request, email, "/signup"))).not.toBe(first);
+      await page.goto(link);
+      await page.getByLabel("이름").fill("나중");
+      await page.locator("#new-password").fill("edge-password-1");
+
+      const xsrf = await xsrfToken(request);
+      const signup = await request.post(`${API_BASE_URL}/api/v1/auth/signup`, {
+        headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
+        data: { token: new URLSearchParams(first.split("?")[1]).get("token"), password: "edge-password-1", name: "먼저" },
+      });
+      expect(signup.status()).toBe(201);
+    });
+    await step(page, "이미 가입한 이메일이라고 알리고 폼은 그대로", async () => {
+      await page.getByRole("button", { name: "회원가입", exact: true }).click();
+      await expect(formAlert(page)).toContainText("이미 가입한 이메일입니다.");
+      await expect(page.getByLabel("이름")).toHaveValue("나중");
+      await expect(page.getByRole("main").getByLabel("이메일")).toHaveValue(email);
+    });
+  });
+
   test("edge: a mailed link that was used or never existed says so and leads to a new mail", async ({ page, request }) => {
     const email = `edge-used-${crypto.randomUUID()}@example.com`;
-    await step(page, "링크 하나로 가입한 뒤 로그아웃하고 같은 링크를 다시 열기", async () => {
+    await step(page, "같은 링크를 두 탭에서 열고 한 탭에서 가입한 뒤 로그아웃하기", async () => {
       await requestSignupMail(page, email);
       const link = await mailedLink(request, email, "/signup");
-      for (const name of ["처음", "다시"]) {
-        await page.goto(link);
-        await page.getByLabel("이름").fill(name);
-        await page.locator("#new-password").fill("edge-password-1");
-        await page.getByRole("button", { name: "회원가입", exact: true }).click();
-        if (name === "처음") await page.getByRole("button", { name: "로그아웃" }).click();
+      const other = await page.context().newPage();
+      for (const tab of [page, other]) {
+        await tab.goto(link);
+        await tab.getByLabel("이름").fill("두 탭");
+        await tab.locator("#new-password").fill("edge-password-1");
       }
+      await other.getByRole("button", { name: "회원가입", exact: true }).click();
+      await other.getByRole("button", { name: "로그아웃" }).click();
+      await expect(other.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+      await other.close();
+    });
+    await step(page, "남은 탭에서 가입을 누르면 끝난 링크라고 알림", async () => {
+      await page.getByRole("button", { name: "회원가입", exact: true }).click();
+      await expect(formAlert(page)).toContainText("링크가 만료되었거나 이미 사용되었습니다.");
+      await expect(formAlert(page)).toBeFocused();
+    });
+    await step(page, "쓴 링크를 다시 열면 채우기 전에 알림", async () => {
+      await page.reload();
     });
     await step(page, "다시 받을 수 있는 안내가 보임", async () => {
       await expect(formAlert(page)).toContainText("링크가 만료되었거나 이미 사용되었습니다.");
-      await expect(page.getByLabel("이름")).toHaveValue("다시");
+      await expect(page.getByLabel("이름")).toHaveCount(0);
       await formAlert(page).getByRole("link", { name: "메일 다시 받기" }).click();
       await expect(page.getByRole("button", { name: "가입 메일 받기" })).toBeVisible();
     });
     await step(page, "비밀번호 재설정의 없는 링크도 같음", async () => {
       await page.goto("/password-reset?token=no-such-token");
-      await page.locator("#new-password").fill("edge-password-2");
-      await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
       await expect(formAlert(page)).toContainText("링크가 만료되었거나 이미 사용되었습니다.");
       await formAlert(page).getByRole("link", { name: "메일 다시 받기" }).click();
       await expect(page.getByRole("button", { name: "재설정 메일 받기" })).toBeVisible();

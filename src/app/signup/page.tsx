@@ -7,6 +7,7 @@ import { MailLinkForm } from "@/features/auth/MailLinkForm";
 import { OAUTH_ERROR_MESSAGES, parseOAuthError } from "@/features/auth/oauth";
 import { SignupForm } from "@/features/auth/SignupForm";
 import { SocialLogin } from "@/features/auth/SocialLogin";
+import { signupTokenEmail } from "@/lib/api/auth";
 import { mailToken } from "@/lib/mail-token";
 import { safeNextPath } from "@/lib/safe-next";
 import { signupNext } from "@/lib/signup-next";
@@ -22,7 +23,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
     return (
       <div className={styles.page}>
         <PageHeading>회원가입</PageHeading>
-        <SignupForm token={token} next={await signupNext()} />
+        <SignupForm key={token} token={token} mailedTo={await signupTokenEmail(token)} next={await signupNext()} />
       </div>
     );
   }

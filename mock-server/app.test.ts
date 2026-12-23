@@ -239,6 +239,21 @@ describe('auth', () => {
     expect((await use(late)).code).toBe('SIGNUP_TOKEN_INVALID');
   });
 
+  it('tells which email a mailed token was sent to, for its own flow only, and leaves it usable', async () => {
+    const time = clock();
+    const { call, mailedToken } = await start({ now: time.now });
+    const read = (flow: string, token: string | undefined) => call('POST', `/api/v1/auth/${flow}/token`, { body: { token } });
+    const [signup, reset] = [await mailedToken('signup', 'New@example.com'), await mailedToken('password-reset', 'demo@example.com')];
+
+    expect(await read('signup', signup)).toMatchObject({ status: 200, body: { email: 'new@example.com' } });
+    expect(await read('password-reset', reset)).toMatchObject({ status: 200, body: { email: 'demo@example.com' } });
+    expect(await read('signup', reset)).toMatchObject({ status: 400, body: { code: 'SIGNUP_TOKEN_INVALID' } });
+    expect(await read('password-reset', signup)).toMatchObject({ status: 400, body: { code: 'PASSWORD_RESET_TOKEN_INVALID' } });
+    expect((await call('POST', '/api/v1/auth/signup', { body: { token: signup, password: 'password123', name: 'x' } })).status).toBe(201);
+    time.advance(10 * MINUTE);
+    expect((await read('password-reset', reset)).status).toBe(400);
+  });
+
   it('resets a password with a mailed token, ends that user\'s sessions and starts none', async () => {
     const { call, login, signup, mailedToken } = await start();
     const [demo, other] = [await login(), await signup('other@example.com')];
