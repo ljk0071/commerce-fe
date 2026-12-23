@@ -607,6 +607,8 @@ export interface components {
         SignupEmailRequest: {
             /** Format: email */
             email: string;
+            /** @description 429 HUMAN_CHECK_REQUIRED를 받은 뒤 다시 보낼 때만 넣는다. 화면의 Turnstile 위젯이 준 값이고 한 번만 쓸 수 있다 */
+            humanCheckToken?: string;
         };
         SignupRequest: {
             /** @description 확인 메일 링크의 token */
@@ -629,6 +631,8 @@ export interface components {
         PasswordResetEmailRequest: {
             /** Format: email */
             email: string;
+            /** @description 429 HUMAN_CHECK_REQUIRED를 받은 뒤 다시 보낼 때만 넣는다. 화면의 Turnstile 위젯이 준 값이고 한 번만 쓸 수 있다 */
+            humanCheckToken?: string;
         };
         PasswordResetRequest: {
             /** @description 재설정 메일 링크의 token */
@@ -820,7 +824,7 @@ export interface components {
             page: components["schemas"]["PageMetadata"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "UNSUPPORTED_REQUEST" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "SIGNUP_TOKEN_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "OUT_OF_STOCK" | "CART_EMPTY" | "CART_CHANGED" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "UNSUPPORTED_REQUEST" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "SIGNUP_TOKEN_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "OUT_OF_STOCK" | "CART_EMPTY" | "CART_CHANGED" | "ORDER_NOT_PAYABLE" | "PAYMENT_AMOUNT_MISMATCH" | "PAYMENT_REJECTED" | "ORDER_NOT_CANCELLABLE" | "IDEMPOTENCY_KEY_REUSED" | "OAUTH_CODE_INVALID" | "TOO_MANY_REQUESTS" | "HUMAN_CHECK_REQUIRED" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON 경로. 예 shippingAddress.phone */
             field: string;
@@ -842,6 +846,8 @@ export interface components {
             code: components["schemas"]["ErrorCode"];
             /** @description PAYMENT_REJECTED일 때 토스페이먼츠 오류 코드 (예 REJECT_CARD_PAYMENT) */
             tossCode?: string;
+            /** @description HUMAN_CHECK_REQUIRED일 때 Turnstile 위젯을 그릴 공개 사이트 키 */
+            humanCheckSiteKey?: string;
             errors?: components["schemas"]["FieldError"][];
         };
     };
@@ -942,7 +948,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
-            /** @description code: TOO_MANY_REQUESTS. 같은 이메일이나 같은 IP로 메일을 너무 많이 요청했다 */
+            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 메일을 너무 많이 요청했다. 같은 IP로 너무 많이 요청했으면 code: HUMAN_CHECK_REQUIRED이고, 사람인지 확인한 humanCheckToken을 넣어 바로 다시 보낼 수 있다 */
             429: {
                 headers: {
                     /** @description 다시 시도할 수 있을 때까지 남은 초 */
@@ -1100,7 +1106,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
-            /** @description code: TOO_MANY_REQUESTS. 같은 이메일이나 같은 IP로 재설정 메일을 너무 많이 요청했다 */
+            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 재설정 메일을 너무 많이 요청했다. 같은 IP로 너무 많이 요청했으면 code: HUMAN_CHECK_REQUIRED이고, 사람인지 확인한 humanCheckToken을 넣어 바로 다시 보낼 수 있다 */
             429: {
                 headers: {
                     /** @description 다시 시도할 수 있을 때까지 남은 초 */

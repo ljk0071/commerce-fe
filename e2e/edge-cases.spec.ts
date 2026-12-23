@@ -258,6 +258,58 @@ test.describe("회원가입과 로그인", () => {
     });
   });
 
+  test("edge: a visitor whose shared IP used up its mails passes a human check and gets the mail", async ({ page, request }) => {
+    test.skip(!USES_MOCK, "a local backend allows far more mails per IP and has no Turnstile keys");
+    const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+    const email = `edge-shared-${crypto.randomUUID()}@example.com`;
+    // The header Cloudflare sets on what reaches the shop.
+    await page.setExtraHTTPHeaders({ "cf-connecting-ip": ip });
+    // Stands in for Cloudflare's script, with the token its always-passing test key gives.
+    await page.route("https://challenges.cloudflare.com/**", (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `window.turnstile = {
+          render(box, options) {
+            box.innerHTML = '<label><input type="checkbox"> 사람입니다</label><input type="hidden" name="' + options["response-field-name"] + '">';
+            box.querySelector("label input").onchange = () => { box.lastChild.value = "XXXX.DUMMY.TOKEN.XXXX"; options.callback(box.lastChild.value); };
+            window.turnstile.remove = () => box.replaceChildren();
+            return "widget";
+          },
+        };`,
+      }),
+    );
+    await step(page, "같은 IP의 다른 사람들이 가입 메일을 스무 번 요청", async () => {
+      const headers = { "X-XSRF-TOKEN": await xsrfToken(request), "X-Forwarded-For": ip };
+      for (let n = 0; n < 20; n++) {
+        const sent = await request.post(`${API_BASE_URL}/api/v1/auth/signup/email`, { headers, data: { email: `other-${n}-${email}` } });
+        expect(sent.status()).toBe(202);
+      }
+    });
+    const main = page.getByRole("main");
+    const send = main.getByRole("button", { name: "가입 메일 받기" });
+    const human = main.getByRole("checkbox", { name: "사람입니다" });
+    await step(page, "막지 않고 사람인지 확인하게 한다", async () => {
+      await page.goto("/signup");
+      await page.getByLabel("이메일").fill(email);
+      await send.click();
+      await expect(formAlert(page)).toContainText("사람인지 확인한 뒤 다시 보내 주세요.");
+      await expect(human).toBeVisible();
+      await expect(page.getByLabel("이메일")).toHaveValue(email);
+    });
+    await step(page, "확인하면 메일이 온다", async () => {
+      await human.check();
+      await send.click();
+      await expect(main.getByRole("status").filter({ hasText: "메일을 보냈습니다." })).toBeVisible();
+      await expect(human).toHaveCount(0);
+      await mailedLink(request, email, "/signup");
+    });
+    await step(page, "확인은 한 번만 쓸 수 있어, 다시 보내면 새로 확인한다", async () => {
+      await main.getByRole("button", { name: "메일 다시 받기" }).click();
+      await expect(human).toBeVisible();
+      await expect(human).not.toBeChecked();
+    });
+  });
+
   test("edge: a session the backend dropped sends the next page to login, and the login returns there", async ({ page, request }) => {
     const user = await createUser(request);
     await signIn(page.context(), user);

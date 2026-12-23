@@ -32,9 +32,9 @@ export async function loginAction(_previous: FormState, formData: FormData): Pro
 
 /** The first step of signing up. The answer is the same for a registered email: only its mailbox learns which it is. */
 export async function requestSignupEmailAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { email, next } = readFields(formData, ["email", "next"]);
+  const { email, next, humanCheckToken } = readFields(formData, ["email", "next", "humanCheckToken"]);
   try {
-    await requestSignupEmail({ email });
+    await requestSignupEmail({ email, humanCheckToken: humanCheckToken || undefined });
   } catch (error) {
     if (error instanceof ApiError) return failure(error, { email });
     throw error;
@@ -59,9 +59,9 @@ export async function signupAction(_previous: FormState, formData: FormData): Pr
 
 /** Like requestSignupEmailAction, the answer does not tell whether the email is registered. */
 export async function requestPasswordResetEmailAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { email } = readFields(formData, ["email"]);
+  const { email, humanCheckToken } = readFields(formData, ["email", "humanCheckToken"]);
   try {
-    await requestPasswordResetEmail({ email });
+    await requestPasswordResetEmail({ email, humanCheckToken: humanCheckToken || undefined });
   } catch (error) {
     if (error instanceof ApiError) return failure(error, { email });
     throw error;

@@ -10,6 +10,8 @@ export type FormState =
       message: string;
       fieldErrors: Record<string, string>;
       values: Record<string, string>;
+      /** With HUMAN_CHECK_REQUIRED: the form shows the check, and goes through once it is passed. */
+      humanCheckSiteKey?: string;
     };
 
 export const IDLE: FormState = { status: "idle" };
@@ -26,7 +28,7 @@ export function failure(error: ApiError, values: Record<string, string> = {}): F
     const name = field.split(".").at(-1) ?? field;
     fieldErrors[name] ??= message;
   }
-  return { status: "error", code: error.code, message: error.message, fieldErrors, values };
+  return { status: "error", code: error.code, message: error.message, fieldErrors, values, humanCheckSiteKey: error.humanCheckSiteKey };
 }
 
 export function readFields<K extends string>(formData: FormData, names: readonly K[]): Record<K, string> {

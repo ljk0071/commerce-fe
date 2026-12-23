@@ -33,6 +33,9 @@ const MAX_UNPAID_ORDERS = 5;
 const SHIPPING_FEE = 3_000;
 /** BCrypt's limit, which the backend checks on top of the contract's 64 characters. */
 const MAX_PASSWORD_BYTES = 72;
+/** Cloudflare's public test keys: this site key always passes and gives this token. */
+const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+const TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 const LINK_INVALID = '링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.';
 /** Toss statuses of a payment that was not approved. */
 const NOT_APPROVED = new Set(['ABORTED', 'EXPIRED', 'CANCELED', 'PARTIAL_CANCELED']);
@@ -76,6 +79,7 @@ const NOT_BLANK = /^(?![ \t\r\n]+$)[\s\S]*$/;
 const notBlank = (object: string) => ({ regex: NOT_BLANK, message: `${object} 공백만으로 입력할 수 없습니다.` });
 const ACCOUNT_EMAIL: Shape<Schemas['SignupEmailRequest'] & Schemas['PasswordResetEmailRequest']> = {
   email: { type: 'string', label: '이메일', email: true, maxLength: 254 },
+  humanCheckToken: { type: 'string', label: '사람 확인', maxLength: 2048, optional: true },
 };
 const EMAIL_TOKEN: Shape<Schemas['EmailTokenRequest']> = {
   token: { type: 'string', label: '링크', maxLength: 100 },
@@ -128,6 +132,7 @@ class ApiError extends Error {
   readonly tossCode: string | undefined;
   /** Seconds, for a 429. */
   retryAfter: number | undefined;
+  humanCheckSiteKey: string | undefined;
   constructor(status: number, code: Schemas['ErrorCode'], detail: string, errors?: FieldError[], tossCode?: string) {
     super(detail);
     this.status = status;
@@ -301,6 +306,8 @@ export function createApp(options: AppOptions = {}) {
   const signupEmailLimit = createRateLimit(3, 10 * 60_000);
   const passwordResetEmailLimit = createRateLimit(3, 10 * 60_000);
   const loginLimit = createRateLimit(10, 10 * 60_000);
+  const signupIpLimit = createRateLimit(20, 60 * 60_000);
+  const passwordResetIpLimit = createRateLimit(20, 60 * 60_000);
   const carts = new Map<string, Map<string, number>>();
   const idempotencyKeys = new Map<string, { fingerprint: string; order: Order }>();
   const customerKeys = new Map<string, string>();
@@ -386,6 +393,18 @@ export function createApp(options: AppOptions = {}) {
     throw error;
   }
 
+  /** Many people can share an IP, so over the limit a human check lets a request through. Without X-Forwarded-For (local) nothing is counted. */
+  function limitPerIp(take: ReturnType<typeof createRateLimit>, r: Req, humanCheckToken: string | undefined) {
+    const ip = String(r.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim();
+    if (ip === '' || humanCheckToken === TURNSTILE_TOKEN) return;
+    const wait = take(ip, r.now);
+    if (wait === 0) return;
+    const error = new ApiError(429, 'HUMAN_CHECK_REQUIRED', '같은 네트워크에서 메일 요청이 많았습니다. 사람인지 확인한 뒤 다시 보내 주세요.');
+    error.retryAfter = wait;
+    error.humanCheckSiteKey = TURNSTILE_SITE_KEY;
+    throw error;
+  }
+
   /** Checked before the token is used, so the same link works again with a shorter password. */
   function checkPasswordBytes(password: string) {
     if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
@@ -427,7 +446,8 @@ export function createApp(options: AppOptions = {}) {
   const routes: Record<string, Route> = {
     // 202 whoever the email belongs to: only the mail says whether it is registered.
     'POST /auth/signup/email': (r) => {
-      const { email } = parseBody(r, ACCOUNT_EMAIL);
+      const { email, humanCheckToken } = parseBody(r, ACCOUNT_EMAIL);
+      limitPerIp(signupIpLimit, r, humanCheckToken);
       limit(signupEmailLimit, email, r.now);
       emails.sendSignup(email, findUser(email), r.now);
       return { status: 202, body: undefined };
@@ -460,7 +480,8 @@ export function createApp(options: AppOptions = {}) {
     },
 
     'POST /auth/password-reset/email': (r) => {
-      const { email } = parseBody(r, ACCOUNT_EMAIL);
+      const { email, humanCheckToken } = parseBody(r, ACCOUNT_EMAIL);
+      limitPerIp(passwordResetIpLimit, r, humanCheckToken);
       limit(passwordResetEmailLimit, email, r.now);
       emails.sendPasswordReset(email, findUser(email), r.now);
       return { status: 202, body: undefined };
@@ -726,6 +747,7 @@ export function createApp(options: AppOptions = {}) {
         instance: url.pathname,
         code: e.code,
         ...(e.tossCode && { tossCode: e.tossCode }),
+        ...(e.humanCheckSiteKey && { humanCheckSiteKey: e.humanCheckSiteKey }),
         ...(e.errors && { errors: e.errors }),
       };
       send(res, e.status, 'application/problem+json', JSON.stringify(problem), {

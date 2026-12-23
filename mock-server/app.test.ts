@@ -16,7 +16,7 @@ afterEach(() => {
  * token is the SESSION cookie. Every call also sends the CSRF token as a well-behaved client does, as the XSRF-TOKEN
  * cookie and the X-XSRF-TOKEN header; csrf: false sends neither, and xsrfHeader sends a header that does not match.
  */
-type CallOptions = { token?: string; key?: string; body?: unknown; raw?: string; csrf?: false; xsrfHeader?: string };
+type CallOptions = { token?: string; key?: string; body?: unknown; raw?: string; csrf?: false; xsrfHeader?: string; ip?: string };
 const XSRF = 'test-xsrf-token';
 
 /** The value of the named cookie in a response's Set-Cookie, or undefined. */
@@ -30,12 +30,13 @@ async function start(options: AppOptions = {}) {
   const address = server.address();
   if (address === null || typeof address === 'string') throw new Error('server has no port');
   const origin = `http://127.0.0.1:${address.port}`;
-  async function call(method: string, path: string, { token, key, body, raw, csrf, xsrfHeader }: CallOptions = {}) {
+  async function call(method: string, path: string, { token, key, body, raw, csrf, xsrfHeader, ip }: CallOptions = {}) {
     const headers: Record<string, string> = {};
     const cookies = [...(token ? [`SESSION=${token}`] : []), ...(csrf === false ? [] : [`XSRF-TOKEN=${XSRF}`])];
     if (cookies.length > 0) headers.cookie = cookies.join('; ');
     if (csrf !== false) headers['x-xsrf-token'] = xsrfHeader ?? XSRF;
     if (key) headers['idempotency-key'] = key;
+    if (ip) headers['x-forwarded-for'] = ip;
     if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json';
     const res = await fetch(origin + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
     const text = await res.text();
@@ -297,6 +298,21 @@ describe('auth', () => {
     time.advance(MINUTE);
     expect((await call('POST', '/api/v1/auth/login', right)).status).toBe(200);
     expect((await call('POST', '/api/v1/auth/login', right)).status).toBe(429);
+  });
+
+  it('asks for a human check after 20 mails from one IP, and lets each passed check through', async () => {
+    const { call } = await start();
+    let n = 0;
+    const ask = (flow: string, ip: string, humanCheckToken?: string) =>
+      call('POST', `/api/v1/auth/${flow}/email`, { ip, body: { email: `shared-${n++}@example.com`, humanCheckToken } });
+    for (const flow of ['signup', 'password-reset']) {
+      for (let i = 0; i < 20; i++) expect((await ask(flow, '203.0.113.7')).status).toBe(202);
+      const refused = await ask(flow, '203.0.113.7, 2a06:98c0:3600::103');
+      expect([refused.status, refused.body.code, refused.body.humanCheckSiteKey]).toEqual([429, 'HUMAN_CHECK_REQUIRED', '1x00000000000000000000AA']);
+      expect((await ask(flow, '203.0.113.7', 'forged')).body.code).toBe('HUMAN_CHECK_REQUIRED');
+      expect((await ask(flow, '203.0.113.7', 'XXXX.DUMMY.TOKEN.XXXX')).status).toBe(202);
+      expect((await ask(flow, '203.0.113.8')).status).toBe(202);
+    }
   });
 
   it('ends a session 12 hours after its login, however busy it is', async () => {

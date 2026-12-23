@@ -187,10 +187,18 @@ properties: []
 
 ### AU-22 횟수 제한
 
-- Given 같은 이메일로 메일을 3번 이어서 요청했거나, 같은 IP에서 가입 메일이나 재설정 메일을 한 시간에 10번 요청했거나, 로그인을 10번 이어서 시도했다. IP는 Cloudflare가 준 `CF-Connecting-IP`를 `X-Forwarded-For`로 백엔드에 보낸다
+- Given 같은 이메일로 메일을 3번 이어서 요청했거나, 로그인을 10번 이어서 시도했다
 - When 한 번 더 한다
 - Then 429 `TOO_MANY_REQUESTS`의 "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."가 폼 위 `role="alert"`에 보이고 이메일은 남는다
 - 검증: e2e: AU-22 edge: asking for a fourth mail in a row says to wait and keeps the email
+
+### AU-23 IP를 같이 쓰는 사람
+
+- Given 같은 IP에서 가입 메일이나 재설정 메일을 한 시간에 20번 요청했다. 통신사망이나 회사에서는 남이 요청한 것일 수 있다. IP는 Cloudflare가 준 `CF-Connecting-IP`를 `X-Forwarded-For`로 백엔드에 보낸다
+- When 한 번 더 요청한다
+- Then 429 `HUMAN_CHECK_REQUIRED`면 막지 않고, "사람인지 확인한 뒤 다시 보내 주세요."가 폼 위 `role="alert"`에, Turnstile 위젯이 버튼 위에 보인다. 이메일은 남는다. 위젯은 이때만 불러온다
+- Then 확인하고 다시 내면 메일이 간다. 확인은 한 번만 쓸 수 있어 다음 요청에서는 새로 확인한다
+- 검증: e2e: AU-23 edge: a visitor whose shared IP used up its mails passes a human check and gets the mail
 
 ## 화면 상태
 
