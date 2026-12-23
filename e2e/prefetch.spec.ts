@@ -50,3 +50,26 @@ test("prefetch: a pointer passing over a category fetches nothing", async ({ pag
 
   expect(asked.length).toBe(before);
 });
+
+/**
+ * Cloudflare counts each visitor IP's requests for these pages and blocks them for a moment when there are many
+ * (50 in 10 seconds). People in one office share an IP, so the links every page carries must not add to the count.
+ */
+test("prefetch: login links in view fetch nothing, and resting the pointer on one fetches the login page", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (/^\/(login|signup|password-reset)$/.test(pathname) && request.headers()["rsc"] === "1") asked.push(request.url());
+  });
+  for (const path of ["/", "/login", "/signup", "/password-reset"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  expect(asked).toEqual([]);
+
+  const login = page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "로그인" });
+  await login.hover();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await login.click();
+  await expect(page.getByRole("heading", { name: "로그인" }).first()).toBeVisible();
+});
