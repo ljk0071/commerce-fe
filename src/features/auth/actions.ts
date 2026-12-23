@@ -18,13 +18,18 @@ async function leaveLogin(session: Session, next: string): Promise<never> {
   redirect(safeNextPath(await completePendingAdd(session, safeNextPath(next))), RedirectType.replace);
 }
 
-export async function loginAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const fields = readFields(formData, ["email", "password", "next"]);
+/** Once the backend asked for a human check, the form keeps showing it: a mistyped password would otherwise hide it for one turn. */
+export async function loginAction(previous: FormState, formData: FormData): Promise<FormState> {
+  const fields = readFields(formData, ["email", "password", "next", "humanCheckToken"]);
   let session: Session;
   try {
-    session = await login({ email: fields.email, password: fields.password });
+    session = await login({ email: fields.email, password: fields.password, humanCheckToken: fields.humanCheckToken || undefined });
   } catch (error) {
-    if (error instanceof ApiError) return failure(error, { email: fields.email });
+    if (error instanceof ApiError) {
+      const failed = failure(error, { email: fields.email });
+      if (failed.status === "error" && previous.status === "error") failed.humanCheckSiteKey ??= previous.humanCheckSiteKey;
+      return failed;
+    }
     throw error;
   }
   return leaveLogin(session, fields.next);

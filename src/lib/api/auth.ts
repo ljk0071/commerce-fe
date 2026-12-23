@@ -32,11 +32,11 @@ async function startSession(logIn: (headers: Record<string, string>) => Promise<
 }
 
 export function login(body: components["schemas"]["LoginRequest"]): Promise<Session> {
-  return startSession((headers) => api.POST("/api/v1/auth/login", { headers, body }));
+  return startSession(async (headers) => api.POST("/api/v1/auth/login", { headers: { ...headers, ...(await visitorAddress()) }, body }));
 }
 
 /**
- * The visitor's address, for the backend's per-IP limit on mail. Cloudflare sets CF-Connecting-IP on what reaches the
+ * The visitor's address, for the backend's per-IP limits on mail and failed logins. Cloudflare sets CF-Connecting-IP on what reaches the
  * Worker and refuses a request that brings its own, but gives the Worker's own calls an address shared by all Workers.
  * Not there when this runs locally, and then the backend counts this server.
  */

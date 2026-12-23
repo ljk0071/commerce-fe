@@ -60,8 +60,8 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
 
   <ul class="stats" aria-label="현재 검증 수치">
     <li><b>26</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>227</b><span>단위 테스트</span></li>
-    <li><b>255</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
+    <li><b>228</b><span>단위 테스트</span></li>
+    <li><b>256</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
     <li><b>0</b><span>axe 위반 · 23화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
@@ -727,6 +727,13 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>둘다 고쳐줘.</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>#107을 실제 사이트에서 확인하다 찾은 두 문제입니다. Cloudflare는 로그인·가입·재설정 페이지를 IP마다 10초에 50번까지만 받는데, 상단 메뉴의 링크가 이 페이지들을 미리 불러와 재설정 페이지를 한 번 여는 데 7번을 썼습니다. 이제 이 세 페이지로 가는 링크는 보이는 것만으로는 불러오지 않고, 마우스를 올리거나 손가락을 댈 때 불러옵니다.</li><li>다른 하나는 서버가 다시 뜰 때 비밀 저장소(Vault) 연결이 자주 끊기던 것입니다. 이 서버에서만 Cloudflare DNS가 다른 주소를 주었고, 그 주소로 가는 연결은 절반쯤 응답이 없었습니다. 항상 응답하는 원래 주소를 먼저 쓰고, DNS가 준 주소는 예비로 남겼습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>새 E2E 테스트가 고치기 전 실패, 고친 뒤 통과</li><li>Vault 연결 40번 중 40번 성공 (고치기 전 40번 중 21번)</li><li>서버 재시작 약 2분 → 3초 이내</li><li>E2E 255 × 세 브라우저 CI 통과</li></ul>
+    </article>
+    <article class="entry" id="p109">
+      <header><span class="no">#109</span><h3>회사에서 여러 명이 한꺼번에 로그인해도 막히지 않게</h3><time datetime="2026-12-24">2026-12-24</time></header>
+      <blockquote class="prompt"><p>흠.. 회사에거 여러명이 하면 금방 막힝거같은데 아닌가</p></blockquote>
+      <blockquote class="prompt"><p>ㅇㅇ</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>재 보니 로그인 한 번에 요청이 PC 4번, 휴대폰 5번이어서, 같은 IP의 10~12명이 10초 안에 로그인하면 Cloudflare의 "10초에 50번" 제한에 걸렸습니다. 이 제한은 로그인에 성공했는지 알 수 없어 숫자만 올리면 비밀번호 대입도 그만큼 통과합니다.</li><li>그래서 백엔드가 로그인 실패만 IP별로 셉니다. 10분에 20번을 넘으면 막지 않고 #107의 Turnstile로 사람인지 확인합니다. 성공한 로그인은 세지 않습니다.</li><li>횟수 제한 라이브러리의 "실행한 뒤 조건이 맞으면 세기" 설정을 썼습니다. 뒤에 세는 방식은 동시에 온 요청을 놓칠 수 있어, 횟수를 하나씩이 아니라 10분마다 한꺼번에 채워 그 틈을 줄였습니다.</li><li>#108의 배포를 막은 Safari 테스트 실패도 원인을 찾아 고쳤습니다. 느린 CI에서 헤더의 스크롤 코드가 테스트의 스크롤보다 늦게 붙었습니다. 같은 지연을 만들어 옛 테스트는 3번 모두 실패, 고친 테스트는 3번 모두 통과하는 것을 확인했습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>목 서버와 백엔드 테스트로 성공은 세지 않음을 확인</li><li>E2E 256 × 세 브라우저 CI 통과</li><li>단위 테스트 228 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>

@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/form/SubmitButton";
 import { TextField } from "@/components/form/TextField";
 import { useServerForm } from "@/components/form/useServerForm";
 import { loginAction } from "./actions";
+import { HumanCheck } from "./HumanCheck";
 
 interface LoginFormProps {
   next: string;
@@ -50,6 +51,7 @@ export function LoginForm({ next, framed = true, idPrefix = "" }: LoginFormProps
         errorText="비밀번호를 입력해 주세요."
         serverError={fieldErrors.password}
       />
+      {failed?.humanCheckSiteKey ? <HumanCheck siteKey={failed.humanCheckSiteKey} attempt={failed} /> : null}
       <div className={formStyles.submitRow}>
         <SubmitButton pending={pending} label="로그인" pendingLabel="로그인하는 중" />
         <p>

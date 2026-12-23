@@ -315,6 +315,27 @@ describe('auth', () => {
     }
   });
 
+  it('asks for a human check after 20 failed logins from one IP, and counts no login that works', async () => {
+    const time = clock();
+    const { call, signup } = await start({ now: time.now });
+    let n = 0;
+    const logIn = (email: string, humanCheckToken?: string, ip = '203.0.113.7') =>
+      call('POST', '/api/v1/auth/login', { ip, body: { email, password: 'password123', humanCheckToken } });
+    const fail = () => logIn(`nobody-${n++}@example.com`);
+    await signup('member@example.com');
+    for (let i = 0; i < 19; i++) expect((await fail()).status).toBe(401);
+    for (let i = 0; i < 5; i++) expect((await logIn('member@example.com')).status).toBe(200);
+    expect((await fail()).status).toBe(401);
+
+    const refused = await logIn('member@example.com');
+    expect([refused.status, refused.body.code, refused.body.humanCheckSiteKey]).toEqual([429, 'HUMAN_CHECK_REQUIRED', '1x00000000000000000000AA']);
+    expect(refused.headers.get('retry-after')).toBe('600');
+    expect((await logIn('member@example.com', 'XXXX.DUMMY.TOKEN.XXXX')).status).toBe(200);
+    expect((await logIn('member@example.com', undefined, '203.0.113.8')).status).toBe(200);
+    time.advance(10 * MINUTE);
+    expect((await fail()).status).toBe(401);
+  });
+
   it('ends a session 12 hours after its login, however busy it is', async () => {
     const time = clock();
     const { call, login } = await start({ now: time.now });
