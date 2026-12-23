@@ -77,8 +77,11 @@ const notBlank = (object: string) => ({ regex: NOT_BLANK, message: `${object} �
 const ACCOUNT_EMAIL: Shape<Schemas['SignupEmailRequest'] & Schemas['PasswordResetEmailRequest']> = {
   email: { type: 'string', label: '이메일', email: true, maxLength: 254 },
 };
-const PASSWORD_RESET: Shape<Schemas['PasswordResetRequest']> = {
+const EMAIL_TOKEN: Shape<Schemas['EmailTokenRequest']> = {
   token: { type: 'string', label: '링크', maxLength: 100 },
+};
+const PASSWORD_RESET: Shape<Schemas['PasswordResetRequest']> = {
+  ...EMAIL_TOKEN,
   password: { type: 'string', label: '비밀번호', minLength: 8, maxLength: 64 },
 };
 const SIGNUP: Shape<Schemas['SignupRequest']> = {
@@ -430,6 +433,13 @@ export function createApp(options: AppOptions = {}) {
       return { status: 202, body: undefined };
     },
 
+    'POST /auth/signup/token': (r) => {
+      const email = emails.peek('signup', parseBody(r, EMAIL_TOKEN).token, r.now);
+      if (email === undefined) throw new ApiError(400, 'SIGNUP_TOKEN_INVALID', LINK_INVALID);
+      const body: Schemas['EmailTokenResponse'] = { email };
+      return ok(body);
+    },
+
     'POST /auth/signup': (r) => {
       const body = parseBody(r, SIGNUP);
       checkPasswordBytes(body.password);
@@ -454,6 +464,13 @@ export function createApp(options: AppOptions = {}) {
       limit(passwordResetEmailLimit, email, r.now);
       emails.sendPasswordReset(email, findUser(email), r.now);
       return { status: 202, body: undefined };
+    },
+
+    'POST /auth/password-reset/token': (r) => {
+      const email = emails.peek('password-reset', parseBody(r, EMAIL_TOKEN).token, r.now);
+      if (email === undefined) throw new ApiError(400, 'PASSWORD_RESET_TOKEN_INVALID', LINK_INVALID);
+      const body: Schemas['EmailTokenResponse'] = { email };
+      return ok(body);
     },
 
     // Ends every session of the user and starts none.

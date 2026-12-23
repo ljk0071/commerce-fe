@@ -6,7 +6,7 @@
 - 앱은 프로덕션 빌드(`next build` 후 `next start -p 3100`)로 띄운다.
 - 가입과 비밀번호 재설정 메일은 `MAIL_URL`의 `GET /view/latest.txt?query=to:<이메일>`로 읽는다. 목 서버는 이 주소를 직접 주고, `API_BASE_URL`을 주면 백엔드 compose의 Mailpit(`http://localhost:8025`)에서 읽는다.
 - 테스트마다 새 사용자를 가입시키므로 장바구니와 주문 내역을 서로 공유하지 않는다.
-- 총 963개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 321개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 249개다. 접근성 테스트는 화면 23개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
+- 총 972개다. chromium(Desktop Chrome), firefox(Desktop Firefox), webkit(iPhone 13) 프로젝트가 같은 324개를 하나씩 돈다. 스크린숏 70개(`UPDATE_SCREENSHOTS=1`일 때 7개, `UX_SHOTS=before` 또는 `UX_SHOTS=after`일 때 20개, `DESIGN_SHOTS=before` 또는 `DESIGN_SHOTS=after`일 때 43개)는 환경 변수가 있을 때만 돌고, 실제 백엔드에서만 도는 2개는 목 서버에서 건너뛴다. 기본 실행은 브라우저마다 252개다. 접근성 테스트는 화면 23개를 390x844와 1280x800, 라이트와 다크에서 각각 검사하고, 320x256에서 가로로 넘치지 않는지도 본다.
 
 ## 상품 목록: 데스크톱 페이지네이션과 모바일 무한 스크롤
 
@@ -67,6 +67,8 @@
 - `auth: signup from a protected page goes on from the mailed link, signs in and returns there`
 - `auth: a waiting add to cart happens when the signup it started finishes from the mailed link`
 - `auth: a forgotten password is changed from the mailed link, which ends the login in every browser`
+- `auth: the forms that set a password name the account right before it, so a password manager saves it under the email`
+- `auth: a login without a password shows the field's own message, not the browser's bubble, and moves there`
 - `auth: asking to reset the password of an unknown email answers the same, and only the mail says so`
 
 ## 소셜 로그인 (Google, Apple, 네이버)
@@ -169,6 +171,7 @@
 - `edge: the browser stops a malformed email, a short password and an empty name, and no account is made`
 - `edge: a name of only spaces sent past the browser check is refused by the backend, next to the field`
 - `edge: signing up with an email already registered looks the same on screen, and only its mailbox is told`
+- `edge: an email registered from an earlier mail while the form was open says so`
 - `edge: a mailed link that was used or never existed says so and leads to a new mail`
 - `edge: asking for a fourth mail in a row says to wait and keeps the email`
 - `edge: a session the backend dropped sends the next page to login, and the login returns there`

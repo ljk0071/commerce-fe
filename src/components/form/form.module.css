@@ -95,6 +95,10 @@
  * Inline on the baseline and sized from the capital height, like the notice's mark (see notice.module.css). The
  * message is semibold, so its stroke is 2px.
  */
+.input:read-only {
+  background: var(--sunken);
+}
+
 .error > svg {
   inline-size: auto;
   block-size: 1.4cap;

@@ -43,11 +43,17 @@ export function createAccountEmails(frontendUrl: string, onMail: (mail: Mail) =>
       }
     },
 
+    /** The same answer as redeem, but the token stays usable. */
+    peek(purpose: Purpose, token: string, at: Date): string | undefined {
+      const issued = tokens.get(token);
+      return issued?.purpose === purpose && at.getTime() < issued.expiresAt ? issued.email : undefined;
+    },
+
     /** The email the token was sent to, in lower case. A token that is unknown, used, expired or for the other purpose gives undefined, and any use burns it. */
     redeem(purpose: Purpose, token: string, at: Date): string | undefined {
-      const issued = tokens.get(token);
+      const email = this.peek(purpose, token, at);
       tokens.delete(token);
-      return issued?.purpose === purpose && at.getTime() < issued.expiresAt ? issued.email : undefined;
+      return email;
     },
 
     /** Mailpit's `GET /view/latest.txt`, for the one search the tests make. */

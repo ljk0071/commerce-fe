@@ -1,6 +1,8 @@
 import "server-only";
+import { headers } from "next/headers";
 import { backendCookies, keepBackendCookies } from "@/lib/session";
 import { api, call, credentials, send, type BackendCookies, type FetchResult, type Session } from "./client";
+import { ApiError } from "./errors";
 import type { components } from "./schema";
 import type { User } from "./types";
 
@@ -33,10 +35,38 @@ export function login(body: components["schemas"]["LoginRequest"]): Promise<Sess
   return startSession((headers) => api.POST("/api/v1/auth/login", { headers, body }));
 }
 
+/**
+ * The visitor's address, for the backend's per-IP limit on mail. Cloudflare sets CF-Connecting-IP on what reaches the
+ * Worker and refuses a request that brings its own, but gives the Worker's own calls an address shared by all Workers.
+ * Not there when this runs locally, and then the backend counts this server.
+ */
+async function visitorAddress(): Promise<Record<string, string>> {
+  const address = (await headers()).get("cf-connecting-ip");
+  return address === null ? {} : { "X-Forwarded-For": address };
+}
+
+/** The email a mailed token was sent to, without using the token. Undefined when the link no longer works. */
+async function mailedTo(answer: Promise<FetchResult<components["schemas"]["EmailTokenResponse"]>>): Promise<string | undefined> {
+  try {
+    return (await call(answer)).email;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return undefined;
+    throw error;
+  }
+}
+
+export function signupTokenEmail(token: string): Promise<string | undefined> {
+  return mailedTo(api.POST("/api/v1/auth/signup/token", { body: { token } }));
+}
+
+export function passwordResetTokenEmail(token: string): Promise<string | undefined> {
+  return mailedTo(api.POST("/api/v1/auth/password-reset/token", { body: { token } }));
+}
+
 /** Mails a sign-up link to the address. Accepted whether or not the address is registered: only the mail says which. */
 export async function requestSignupEmail(body: components["schemas"]["SignupEmailRequest"]): Promise<void> {
   const held = await withXsrfToken(await backendCookies());
-  await send(api.POST("/api/v1/auth/signup/email", { headers: credentials(held), body }));
+  await send(api.POST("/api/v1/auth/signup/email", { headers: { ...credentials(held), ...(await visitorAddress()) }, body }));
 }
 
 /** Signs up with the token of the mailed link; the account's email is the address the link was sent to. */
@@ -52,7 +82,7 @@ export function exchangeOAuthCode(body: components["schemas"]["OAuthTokenRequest
 /** Mails a password reset link to the address. Accepted whether or not the address is registered, like requestSignupEmail. */
 export async function requestPasswordResetEmail(body: components["schemas"]["PasswordResetEmailRequest"]): Promise<void> {
   const held = await withXsrfToken(await backendCookies());
-  await send(api.POST("/api/v1/auth/password-reset/email", { headers: credentials(held), body }));
+  await send(api.POST("/api/v1/auth/password-reset/email", { headers: { ...credentials(held), ...(await visitorAddress()) }, body }));
 }
 
 /** Changes the password with the token of the mailed link. The backend ends all of the user's sessions and starts none. */

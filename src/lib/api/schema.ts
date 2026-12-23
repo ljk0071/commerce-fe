@@ -25,6 +25,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/signup/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 가입 확인 메일의 token 확인
+         * @description token을 보낸 이메일을 알려 준다. token은 쓰지 않으므로 그 뒤에 `signup`에 쓸 수 있다. 화면이 어느 계정의 비밀번호를 정하는지 보여 주고, 암호 앱이 비밀번호를 그 이메일로 저장하게 한다.
+         */
+        post: operations["readSignupToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/signup": {
         parameters: {
             query?: never;
@@ -77,6 +97,26 @@ export interface paths {
          *     가입하지 않은 이메일이나 소셜 로그인으로만 가입한 이메일이어도 똑같이 202로 답하고, 그 사실은 메일로만 알린다.
          */
         post: operations["requestPasswordResetEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 비밀번호 재설정 메일의 token 확인
+         * @description token을 보낸 이메일을 알려 준다. token은 쓰지 않으므로 그 뒤에 `resetPassword`에 쓸 수 있다. 화면이 어느 계정의 비밀번호를 정하는지 보여 주고, 암호 앱이 비밀번호를 그 이메일로 저장하게 한다.
+         */
+        post: operations["readPasswordResetToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -575,6 +615,17 @@ export interface components {
             /** @description 공백(스페이스, 탭, 줄바꿈)만으로 된 값은 받지 않는다 */
             name: string;
         };
+        EmailTokenRequest: {
+            /** @description 메일 링크의 token */
+            token: string;
+        };
+        EmailTokenResponse: {
+            /**
+             * Format: email
+             * @description 메일을 받은 이메일(소문자)
+             */
+            email: string;
+        };
         PasswordResetEmailRequest: {
             /** Format: email */
             email: string;
@@ -891,7 +942,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
-            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 메일을 너무 많이 요청했다 */
+            /** @description code: TOO_MANY_REQUESTS. 같은 이메일이나 같은 IP로 메일을 너무 많이 요청했다 */
             429: {
                 headers: {
                     /** @description 다시 시도할 수 있을 때까지 남은 초 */
@@ -902,6 +953,40 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    readSignupToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description 쓸 수 있는 token이다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTokenResponse"];
+                };
+            };
+            /** @description code: VALIDATION_FAILED 또는 SIGNUP_TOKEN_INVALID. SIGNUP_TOKEN_INVALID면 메일을 다시 요청한다 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     signup: {
@@ -1015,7 +1100,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
-            /** @description code: TOO_MANY_REQUESTS. 같은 이메일로 재설정 메일을 너무 많이 요청했다 */
+            /** @description code: TOO_MANY_REQUESTS. 같은 이메일이나 같은 IP로 재설정 메일을 너무 많이 요청했다 */
             429: {
                 headers: {
                     /** @description 다시 시도할 수 있을 때까지 남은 초 */
@@ -1026,6 +1111,40 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    readPasswordResetToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description 쓸 수 있는 token이다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTokenResponse"];
+                };
+            };
+            /** @description code: VALIDATION_FAILED 또는 PASSWORD_RESET_TOKEN_INVALID. PASSWORD_RESET_TOKEN_INVALID면 메일을 다시 요청한다 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     resetPassword: {

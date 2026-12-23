@@ -8,6 +8,7 @@ import {
   createUser,
   DESKTOP,
   findProduct,
+  mailedLink,
   putInCart,
   signIn,
   type TestUser,
@@ -131,7 +132,18 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "회원가입", path: () => "/signup", signedIn: false },
-  { name: "회원가입: 메일의 링크", path: () => "/signup?token=any", signedIn: false },
+  {
+    name: "회원가입: 메일의 링크",
+    path: () => "/signup",
+    signedIn: false,
+    prepare: async (page) => {
+      const email = `a11y-${crypto.randomUUID()}@example.com`;
+      await page.getByLabel("이메일").fill(email);
+      await page.getByRole("button", { name: "가입 메일 받기" }).click();
+      await page.goto(await mailedLink(page.request, email, "/signup"));
+      await expect(page.locator("#new-password")).toBeVisible();
+    },
+  },
   {
     name: "비밀번호 재설정: 메일을 보낸 뒤",
     path: () => "/password-reset",
@@ -147,8 +159,6 @@ const SCREENS: Screen[] = [
     path: () => "/password-reset?token=any",
     signedIn: false,
     prepare: async (page) => {
-      await page.locator("#new-password").fill("a11y-password-1");
-      await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
       await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
     },
   },

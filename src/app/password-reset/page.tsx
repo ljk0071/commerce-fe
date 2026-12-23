@@ -4,6 +4,7 @@ import { PageHeading } from "@/components/PageHeading";
 import { requestPasswordResetEmailAction } from "@/features/auth/actions";
 import { MailLinkForm } from "@/features/auth/MailLinkForm";
 import { PasswordResetForm } from "@/features/auth/PasswordResetForm";
+import { passwordResetTokenEmail } from "@/lib/api/auth";
 import { mailToken } from "@/lib/mail-token";
 import styles from "../auth.module.css";
 
@@ -15,7 +16,7 @@ export default async function PasswordResetPage({ searchParams }: PageProps<"/pa
     <div className={styles.page}>
       <PageHeading>비밀번호 재설정</PageHeading>
       {token ? (
-        <PasswordResetForm token={token} />
+        <PasswordResetForm key={token} token={token} mailedTo={await passwordResetTokenEmail(token)} />
       ) : (
         <MailLinkForm action={requestPasswordResetEmailAction} lead="가입한 이메일로 비밀번호를 다시 정하는 링크를 보내 드립니다." submitLabel="재설정 메일 받기">
           <p>
