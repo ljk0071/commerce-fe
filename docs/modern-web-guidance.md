@@ -10,7 +10,7 @@ modern-web-guidance 1.0.2의 가이드 중 이 앱에 실제로 적용한 것만
 | forms/forms | `src/components/HeaderSearch.tsx`, `src/features/products/ListToolbar.tsx`, `src/app/globals.css` | 검색은 헤더의 `<search>` 안 GET 폼과 라벨, 제출 버튼으로 만들고, 정렬은 선택 즉시 제출하는 `select` 대신 링크로 바꾸고, 입력란 글자 크기를 `max(1rem, 1em)`으로 두었다. |
 | forms/autofill-address-form | `src/features/checkout/CheckoutForm.tsx` | 받는 분은 `shipping name` 한 칸, 연락처는 `type="tel"`과 `shipping tel`, 주소는 `shipping address-line1`과 `shipping address-line2`, 우편번호는 `type="text" inputmode="numeric"`과 `shipping postal-code`를 쓴다. |
 | forms/autofill-sign-in-form | `src/features/auth/LoginForm.tsx` | `id="email" autocomplete="username"`, `id="current-password" autocomplete="current-password"`, 두 칸 모두 `required`, 비밀번호 보기 토글, `enterkeyhint` next와 done을 넣었다. |
-| forms/autofill-sign-up-form | `src/features/auth/SignupForm.tsx` | 비밀번호는 `autocomplete="new-password"` 한 칸만 받고(확인 칸 없음), "8자 이상 64자 이하" 규칙을 입력란 위에 두고 `aria-describedby`로 연결했다. |
+| forms/autofill-sign-up-form | `src/features/auth/NewPasswordField.tsx` | 비밀번호는 `autocomplete="new-password"` 한 칸만 받고(확인 칸 없음), "8자 이상 64자 이하" 규칙을 입력란 위에 두고 `aria-describedby`로 연결했다. |
 | forms/validate-input-after-interaction | `src/components/form/form.module.css`, `src/components/form/TextField.tsx` | 오류는 `:user-invalid`일 때만 보이고, 오류 문장은 `role="img" aria-label="오류"` 아이콘으로 시작하고, 형식 안내는 입력란 위에 둔다. |
 | forms/required-field-feedback | `src/components/form/TextField.tsx`, `src/components/form/SubmitButton.tsx` | 필수 칸은 `required`와 `aria-hidden` 별표, 폼 위의 "* 표시는 필수 항목입니다." 안내로 표시하고, 제출 버튼은 검증 때문에 비활성화하지 않는다(요청 중에만 `aria-disabled`). |
 | forms/ime-safe-enter-submit | `src/components/HeaderSearch.tsx` | 검색창에 Enter 키 처리기를 달지 않고 브라우저 기본 제출에 맡겨서, 한글 조합을 확정하는 Enter가 검색을 보내지 않는다. |

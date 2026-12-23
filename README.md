@@ -70,9 +70,12 @@ npm run dev:all
 | `PORT` | `8080` | 목 서버 포트 |
 | `MOCK_LATENCY_MS` | `0` | `/api/v1` 요청마다 기다리는 시간. 로딩 상태를 볼 때 쓴다 |
 | `MOCK_FAIL_RATE` | `0` | 0에서 1 사이 비율로 `/api/v1` 요청에 500 INTERNAL_ERROR를 준다. 오류 상태를 볼 때 쓴다 |
-| `MOCK_QUIET` | 없음 | `1`이면 요청 로그를 찍지 않는다 |
+| `MOCK_QUIET` | 없음 | `1`이면 요청 로그와 메일을 찍지 않는다 |
+| `FRONTEND_URL` | `http://localhost:3000` | 가입과 비밀번호 재설정 메일의 링크가 여는 주소 |
 | `MOCK_TOSS` | `sandbox` | `sandbox`는 실제 토스페이먼츠 테스트 API로 결제를 승인하고 환불한다. `fake`는 네트워크 없이 아무 `paymentKey`나 승인하고 `fail_`로 시작하는 키는 거절한다(Playwright가 쓴다) |
 | `MOCK_TOSS_CLIENT_KEY`, `MOCK_TOSS_SECRET_KEY` | 토스 문서용 공개 테스트 키 | 내 토스 테스트 키(`test_gck_...`, `test_gsk_...`)로 바꾼다 |
+
+목 서버는 메일을 밖으로 보내지 않는다. 가입과 비밀번호 재설정 메일은 목 서버를 띄운 터미널에 찍히므로, 거기 있는 링크를 연다.
 
 예를 들어 느리고 가끔 실패하는 백엔드를 흉내 내려면 다음처럼 실행한다.
 
@@ -102,6 +105,8 @@ IMAGE_ORIGINS=https://cdn.example.com API_BASE_URL=https://api.example.com npm r
 ```bash
 API_BASE_URL=http://localhost:8080 npm run test:e2e
 ```
+
+가입 메일은 백엔드 compose의 Mailpit(`http://localhost:8025`)에서 읽는다. 주소가 다르면 `MAIL_URL`로 준다.
 
 테스트는 사용자를 새로 가입시키고 재고가 있는 상품을 API로 찾는다. 재고 테스트에는 재고가 1인 상품과, 재고가 2 이상 `maxPerOrder` 이하인 상품이 하나씩 있어야 한다.
 

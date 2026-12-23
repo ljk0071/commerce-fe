@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type APIResponse, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { API_BASE_URL, APP_URL } from "./env";
+import { API_BASE_URL, APP_URL, MAIL_URL } from "./env";
 
 export const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
 /**
@@ -36,6 +36,24 @@ export async function xsrfToken(request: APIRequestContext): Promise<string> {
   return token;
 }
 
+/** The text of the newest mail to an address, once it says what is expected. */
+export async function mailTo(request: APIRequestContext, email: string, expected: RegExp): Promise<string> {
+  let text = "";
+  await expect
+    .poll(async () => {
+      const mail = await request.get(`${MAIL_URL}/view/latest.txt`, { params: { query: `to:${email}` } });
+      return (text = mail.ok() ? await mail.text() : "");
+    })
+    .toMatch(expected);
+  return text;
+}
+
+/** The path and token of the link mailed to an address. Its origin is the backend's setting, not this run's app. */
+export async function mailedLink(request: APIRequestContext, email: string, path: "/signup" | "/password-reset"): Promise<string> {
+  const link = new RegExp(`${path}\\?token=[\\w-]+`);
+  return link.exec(await mailTo(request, email, link))![0];
+}
+
 /**
  * Signs up a fresh user through the backend, so tests never share a cart or order history. The signup sends only
  * the CSRF cookie: a SESSION left in the context by an earlier signup would be taken over by this login.
@@ -44,9 +62,12 @@ export async function createUser(request: APIRequestContext): Promise<TestUser> 
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   const password = "e2e-password-1";
   const xsrf = await xsrfToken(request);
+  const headers = { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf };
+  expect((await request.post(api("/auth/signup/email"), { headers, data: { email } })).status()).toBe(202);
+  const token = new URLSearchParams((await mailedLink(request, email, "/signup")).split("?")[1]).get("token");
   const response = await request.post(api("/auth/signup"), {
-    headers: { Cookie: `XSRF-TOKEN=${xsrf}`, "X-XSRF-TOKEN": xsrf },
-    data: { email, password, name: "테스트 사용자" },
+    headers,
+    data: { token, password, name: "테스트 사용자" },
   });
   expect(response.status()).toBe(201);
   return { email, password, session: setCookie(response, "SESSION")!, xsrf: setCookie(response, "XSRF-TOKEN")! };

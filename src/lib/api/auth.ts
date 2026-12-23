@@ -33,6 +33,13 @@ export function login(body: components["schemas"]["LoginRequest"]): Promise<Sess
   return startSession((headers) => api.POST("/api/v1/auth/login", { headers, body }));
 }
 
+/** Mails a sign-up link to the address. Accepted whether or not the address is registered: only the mail says which. */
+export async function requestSignupEmail(body: components["schemas"]["SignupEmailRequest"]): Promise<void> {
+  const held = await withXsrfToken(await backendCookies());
+  await send(api.POST("/api/v1/auth/signup/email", { headers: credentials(held), body }));
+}
+
+/** Signs up with the token of the mailed link; the account's email is the address the link was sent to. */
 export function signup(body: components["schemas"]["SignupRequest"]): Promise<Session> {
   return startSession((headers) => api.POST("/api/v1/auth/signup", { headers, body }));
 }
@@ -40,6 +47,18 @@ export function signup(body: components["schemas"]["SignupRequest"]): Promise<Se
 /** Trades the single-use code from the social login callback for a session, like login does. */
 export function exchangeOAuthCode(body: components["schemas"]["OAuthTokenRequest"]): Promise<Session> {
   return startSession((headers) => api.POST("/api/v1/auth/oauth/token", { headers, body }));
+}
+
+/** Mails a password reset link to the address. Accepted whether or not the address is registered, like requestSignupEmail. */
+export async function requestPasswordResetEmail(body: components["schemas"]["PasswordResetEmailRequest"]): Promise<void> {
+  const held = await withXsrfToken(await backendCookies());
+  await send(api.POST("/api/v1/auth/password-reset/email", { headers: credentials(held), body }));
+}
+
+/** Changes the password with the token of the mailed link. The backend ends all of the user's sessions and starts none. */
+export async function resetPassword(body: components["schemas"]["PasswordResetRequest"]): Promise<void> {
+  const held = await withXsrfToken(await backendCookies());
+  await send(api.POST("/api/v1/auth/password-reset", { headers: credentials(held), body }));
 }
 
 /** Ends the backend session; its answer deletes SESSION and XSRF-TOKEN here. 204 even without a live session. */

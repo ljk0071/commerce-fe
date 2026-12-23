@@ -32,7 +32,7 @@ export default defineConfig({
       ? [
           {
             command: "node mock-server/server.ts",
-            env: { PORT: String(MOCK_PORT), MOCK_QUIET: "1", MOCK_TOSS: "fake" },
+            env: { PORT: String(MOCK_PORT), MOCK_QUIET: "1", MOCK_TOSS: "fake", FRONTEND_URL: APP_URL },
             url: `${API_BASE_URL}/api/v1/categories`,
             reuseExistingServer: Boolean(process.env.REUSE_SERVER),
           },

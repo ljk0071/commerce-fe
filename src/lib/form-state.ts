@@ -3,7 +3,7 @@ import type { ApiError, ErrorCode } from "@/lib/api/errors";
 /** What a Server Action form returns to its client. Field keys are the input names. */
 export type FormState =
   | { status: "idle" }
-  | { status: "success"; message: string }
+  | { status: "success"; message: string; values?: Record<string, string> }
   | {
       status: "error";
       code: ErrorCode;

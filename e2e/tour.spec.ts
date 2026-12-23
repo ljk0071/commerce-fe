@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USES_MOCK } from "./env";
 import { CAPTION_KEY, installCaption, resetSteps, step, WATCHED } from "./steps";
-import { DESKTOP, findProduct, hydrated } from "./support";
+import { DESKTOP, findProduct, hydrated, mailedLink } from "./support";
 import { answerTossTestWindow, fakeToss } from "./toss";
 
 /**
@@ -69,6 +69,12 @@ test("tour: every feature from browsing to a refunded order, as one shopper", as
     await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "회원가입" }).click();
     await expect(page).toHaveURL(/\/signup/);
     await page.getByLabel("이메일").fill(email);
+    await page.getByRole("button", { name: "가입 메일 받기" }).click();
+    await expect(page.getByRole("main").getByRole("status")).toContainText("메일을 보냈습니다.");
+  });
+
+  await step(page, "메일의 링크를 열어 가입 마치기", async () => {
+    await page.goto(await mailedLink(request, email, "/signup"));
     await page.getByLabel("이름").fill("투어 사용자");
     await page.locator("#new-password").fill(password);
     await page.getByRole("button", { name: "회원가입", exact: true }).click();

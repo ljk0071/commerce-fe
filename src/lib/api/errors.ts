@@ -12,6 +12,8 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   UNSUPPORTED_REQUEST: "지원하지 않는 요청입니다.",
   INVALID_CREDENTIALS: "이메일 또는 비밀번호가 맞지 않습니다.",
   EMAIL_TAKEN: "이미 가입한 이메일입니다.",
+  SIGNUP_TOKEN_INVALID: "링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.",
+  PASSWORD_RESET_TOKEN_INVALID: "링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.",
   OUT_OF_STOCK: "재고가 부족합니다.",
   CART_EMPTY: "장바구니가 비어 있습니다.",
   CART_CHANGED: "주문서를 연 뒤 장바구니가 바뀌었습니다. 바뀐 내용을 확인하고 다시 주문해 주세요.",
@@ -21,6 +23,7 @@ const FALLBACK_DETAIL: Record<ErrorCode, string> = {
   ORDER_NOT_CANCELLABLE: "취소할 수 없는 주문입니다.",
   IDEMPOTENCY_KEY_REUSED: "같은 요청을 다른 내용으로 다시 보냈습니다. 페이지를 새로 고쳐 주세요.",
   OAUTH_CODE_INVALID: "로그인 코드가 올바르지 않거나 만료되었습니다. 다시 로그인해 주세요.",
+  TOO_MANY_REQUESTS: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
   INTERNAL_ERROR: "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -52,6 +55,7 @@ function codeForStatus(status: number): ErrorCode {
   if (status === 404) return "NOT_FOUND";
   if (status === 405 || status === 406 || status === 415) return "UNSUPPORTED_REQUEST";
   if (status === 409) return "CONFLICT";
+  if (status === 429) return "TOO_MANY_REQUESTS";
   return "INTERNAL_ERROR";
 }
 

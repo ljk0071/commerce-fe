@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { API_BASE_URL } from "./env";
-import { createUser, findProduct, getCartViaApi } from "./support";
+import { createUser, findProduct, getCartViaApi, mailedLink, mailTo, signIn } from "./support";
 
 test("auth: logged out, 장바구니 담기 opens the login dialog; logging in adds the item and confirms it on the product page, as a logged-in add does", async ({ page, request }) => {
   const user = await createUser(request);
@@ -98,13 +98,22 @@ test("auth: wrong password shows the error and keeps the email", async ({ page }
   await expect(page.getByLabel("이메일")).toHaveValue("demo@example.com");
 });
 
-test("auth: signup from a protected page signs in and returns there", async ({ page }) => {
+test("auth: signup from a protected page goes on from the mailed link, signs in and returns there", async ({ page, request }) => {
+  const email = `e2e-signup-${crypto.randomUUID()}@example.com`;
   await page.goto("/cart");
   await expect(page).toHaveURL("/login?next=%2Fcart");
   await page.getByRole("main").getByRole("link", { name: "회원가입" }).click();
   await expect(page).toHaveURL("/signup?next=%2Fcart");
 
-  await page.getByLabel("이메일").fill(`e2e-signup-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("이메일").fill(email);
+  await page.getByRole("button", { name: "가입 메일 받기" }).click();
+  // The notice takes the focus, and the form keeps the email for sending the mail again.
+  await expect(page.getByRole("main").getByRole("status")).toContainText(`${email} 주소로 메일을 보냈습니다.`);
+  await expect(page.getByRole("main").getByRole("status")).toBeFocused();
+  await expect(page.getByLabel("이메일")).toHaveValue(email);
+  await expect(page.getByRole("button", { name: "메일 다시 받기" })).toBeVisible();
+
+  await page.goto(await mailedLink(request, email, "/signup"));
   await page.getByLabel("이름").fill("새 사용자");
   await page.locator("#new-password").fill("new-password-1");
   await page.getByRole("button", { name: "회원가입", exact: true }).click();
@@ -137,4 +146,67 @@ test("auth: login keeps the backend's session cookies as the backend set them, a
   expect(left).not.toContain("XSRF-TOKEN");
   const me = await request.get(`${API_BASE_URL}/api/v1/me`, { headers: { Cookie: `SESSION=${decodeURIComponent(session.value)}` } });
   expect(me.status()).toBe(401);
+});
+
+test("auth: a waiting add to cart happens when the signup it started finishes from the mailed link", async ({ page, request }) => {
+  const email = `e2e-signup-${crypto.randomUUID()}@example.com`;
+  const product = await findProduct(request, (item) => item.stockQuantity >= 10 && item.maxPerOrder >= 2);
+  await page.goto(`/products/${product.id}`);
+  await page.getByLabel("수량").selectOption("2");
+  await page.getByRole("button", { name: "장바구니 담기" }).click();
+  await page.getByRole("dialog", { name: "로그인" }).getByRole("link", { name: "회원가입" }).click();
+  await expect(page).toHaveURL(/\/signup\?next=/);
+  await page.getByRole("main").getByLabel("이메일").fill(email);
+  await page.getByRole("button", { name: "가입 메일 받기" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toBeVisible();
+
+  await page.goto(await mailedLink(request, email, "/signup"));
+  await page.getByLabel("이름").fill("새 사용자");
+  await page.locator("#new-password").fill("new-password-1");
+  await page.getByRole("button", { name: "회원가입", exact: true }).click();
+
+  await expect(page).toHaveURL(`/products/${product.id}`);
+  await expect(page.getByRole("region", { name: "알림" })).toContainText("장바구니에 2개를 담았습니다.");
+});
+
+test("auth: a forgotten password is changed from the mailed link, which ends the login in every browser", async ({ page, request }) => {
+  const user = await createUser(request);
+  await signIn(page.context(), user);
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { level: 1, name: "주문 내역" })).toBeVisible();
+
+  // The way in is under the login form.
+  await page.goto("/login");
+  await page.getByRole("main").getByRole("link", { name: "비밀번호를 잊으셨나요?" }).click();
+  await expect(page).toHaveURL("/password-reset");
+  await page.getByLabel("이메일").fill(user.email);
+  await page.getByRole("button", { name: "재설정 메일 받기" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText(`${user.email} 주소로 메일을 보냈습니다.`);
+
+  await page.goto(await mailedLink(request, user.email, "/password-reset"));
+  await page.locator("#new-password").fill("changed-password-1");
+  await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+  const done = page.getByRole("main").getByRole("status");
+  await expect(done).toContainText("비밀번호를 바꿨습니다.");
+  await expect(done).toBeFocused();
+  await expect(page.getByRole("banner").getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+  const me = await request.get(`${API_BASE_URL}/api/v1/me`, { headers: { Cookie: `SESSION=${user.session}` } });
+  expect(me.status()).toBe(401);
+
+  await done.getByRole("link", { name: "로그인" }).click();
+  const dialog = page.getByRole("dialog", { name: "로그인" });
+  await dialog.getByLabel("이메일").fill(user.email);
+  await dialog.locator('input[autocomplete="current-password"]').fill("changed-password-1");
+  await dialog.getByRole("button", { name: "로그인", exact: true }).click();
+  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+});
+
+test("auth: asking to reset the password of an unknown email answers the same, and only the mail says so", async ({ page, request }) => {
+  const email = `e2e-nobody-${crypto.randomUUID()}@example.com`;
+  await page.goto("/password-reset");
+  await page.getByLabel("이메일").fill(email);
+  await page.getByRole("button", { name: "재설정 메일 받기" }).click();
+
+  await expect(page.getByRole("main").getByRole("status")).toContainText(`${email} 주소로 메일을 보냈습니다.`);
+  expect(await mailTo(request, email, /가입한 계정이 없습니다/)).not.toContain("token=");
 });

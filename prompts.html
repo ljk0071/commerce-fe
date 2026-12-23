@@ -59,10 +59,10 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
   <p class="lead">백엔드(Spring Boot + Kotlin)는 제가 직접 만들고, 프론트엔드는 AI 에이전트에게 맡겼습니다. 이 페이지는 제가 보낸 프롬프트 원문과 그에 따라 에이전트가 한 일, 그리고 검증 결과를 시간순으로 정리한 기록입니다.</p>
 
   <ul class="stats" aria-label="현재 검증 수치">
-    <li><b>21</b><span>API operation (OpenAPI 3.1)</span></li>
-    <li><b>201</b><span>단위 테스트</span></li>
-    <li><b>227</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
-    <li><b>0</b><span>axe 위반 · 20화면 × 2뷰포트 × 2테마</span></li>
+    <li><b>24</b><span>API operation (OpenAPI 3.1)</span></li>
+    <li><b>219</b><span>단위 테스트</span></li>
+    <li><b>249</b><span>E2E 테스트 (Playwright · Chrome·Firefox·WebKit 각각)</span></li>
+    <li><b>0</b><span>axe 위반 · 23화면 × 2뷰포트 × 2테마</span></li>
     <li><b>2,556,256</b><span>TLC가 검사한 주문 모델 상태 수</span></li>
   </ul>
 
@@ -697,6 +697,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
       <blockquote class="prompt"><p>ㅇㅇ</p></blockquote>
       <div class="did"><h4>Claude가 한 일</h4><ul><li>앞에서 제안한 대로 macOS에서 도는 webkit만 동시 실행을 4개에서 2개로 줄였습니다. RAM이 모자라 Next 서버가 스왑으로 밀려나던 것을 막기 위해서입니다. Linux에서 도는 chromium과 firefox는 4개 그대로입니다.</li><li>그래도 CI에서 장바구니 삭제 테스트 2개가 실패했습니다. 서버는 0.3초 만에 답했고, 줄이 흐려지는 짧은 순간을 테스트가 놓친 것이었습니다. 이 2개와, 같은 방식으로 정해진 시간만 기다리던 상품 목록 테스트를 확인이 끝날 때까지 요청을 붙잡도록 바꿨습니다.</li></ul></div>
       <ul class="chips" aria-label="검증"><li>같은 러너에서 잰 서버 멈춤의 합: 4개 35~72초, 2개 5초</li><li>삭제 테스트: 일부러 1.5초 늦게 보면 수정 전 18회 모두 실패, 수정 후 모두 통과</li></ul>
+    </article>
+    <article class="entry" id="p104">
+      <header><span class="no">#104</span><h3>메일로 확인하는 가입과 비밀번호 재설정</h3><time datetime="2026-12-23">2026-12-23</time></header>
+      <blockquote class="prompt"><p>지금 main에도 작업한것들 계약바뀌고 fe도 바꿔야하는것들 수정하고 push해 be도. main만!</p></blockquote>
+      <div class="did"><h4>Claude가 한 일</h4><ul><li>바뀐 계약에 맞춰 가입을 두 단계로 나눴습니다. 이메일을 내면 링크를 메일로 받고, 링크에서 이름과 비밀번호를 정합니다. 이미 가입한 이메일이어도 화면은 똑같고, 그 사실은 메일로만 알립니다. 화면으로 남의 가입 여부를 알아내지 못하게 하려는 것입니다.</li><li>비밀번호 재설정 화면을 새로 만들었습니다. 바꾸면 모든 브라우저의 로그인이 끝납니다.</li><li>메일을 보러 다녀와도 가려던 화면과 기다리던 장바구니 담기가 이어지도록, 갈 곳을 10분짜리 httpOnly 쿠키에 둡니다.</li><li>목 서버도 같은 규칙(1회용 토큰, 횟수 제한, 12시간 세션)으로 바꾸고, 메일은 백엔드의 Mailpit과 같은 주소로 읽게 해 같은 테스트가 양쪽에서 돕니다.</li><li>새 테스트가 버그 두 개를 찾았습니다. 서버 액션에서 지운 세션 쿠키가 화면을 다시 그릴 때 빈 값으로 읽혀 헤더에 로그아웃이 남았고, 긴 이메일이 320px 화면을 넘쳤습니다. 둘 다 고쳤습니다.</li></ul></div>
+      <ul class="chips" aria-label="검증"><li>E2E 249 × 세 브라우저 통과 (실패를 고친 뒤 해당 테스트 재실행)</li><li>실제 백엔드와 Mailpit으로 로그인·예외·전체 흐름 46개 통과</li><li>단위 테스트 219 통과</li><li>typecheck·lint 통과</li></ul>
     </article>
     <!-- APPEND-ENTRY-HERE -->
     </div>
