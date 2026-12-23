@@ -45,6 +45,11 @@ jobs:
         browser: [chromium, firefox, webkit]
     name: e2e (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    # Playwright's own image holds the browsers and their system libraries. Installing those from Ubuntu's mirror
+    # once took 24 minutes. Its version must be that of @playwright/test in package.json; if not, no browser is found.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute@sha256:f76885029244e5a384243a930ff283cef67d90653978ee27a77dd4cff8882fb4
+      options: --user 1001 --ipc=host --init
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,7 +61,6 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell ${{ matrix.browser }}
       - run: npm run test:e2e -- --project=${{ matrix.browser }}
       - name: Upload traces of failed tests
         if: failure()
